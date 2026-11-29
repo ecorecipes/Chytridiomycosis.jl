@@ -2,6 +2,7 @@
 # Jacobians agree, R₀ by the general next-generation method equals the closed forms, and
 # resilience falls to zero at the Hopf threshold (Schmidt) and at the fold (load tipping).
 using Chytridiomycosis
+import StructuredPopulationCore
 using Test
 
 const DR = Chytridiomycosis.DynamicalResilience
@@ -9,6 +10,22 @@ const RC = Chytridiomycosis.ResilienceCore
 const with_ = Chytridiomycosis.with
 
 @testset "resilience glue" begin
+    @testset "shared StructuredPopulationCore verbs" begin
+        @test Chytridiomycosis.to_ode_problem === StructuredPopulationCore.to_ode_problem
+        @test to_ode_problem === StructuredPopulationCore.to_ode_problem
+    end
+    @testset "unified ResilienceCore provenance ledger" begin
+        recs = parameter_records(:schmidt2017)
+        pl = RC.derivation_ledger(recs)
+        @test pl.model_name == :schmidt2017
+        @test length(pl.events) == length(recs)
+        @test occursin("schmidt2017", RC.ledger_markdown(pl))
+
+        ts = validation_targets()[1:min(5, end)]
+        tl = RC.derivation_ledger(ts; model_name = :chytrid_validation)
+        @test length(tl.events) == length(ts)
+        @test all(e -> e.kind == :validate, tl.events)
+    end
     @testset "Schmidt 2017: named equilibria, R₀ and the Hopf threshold" begin
         p = SchmidtParameters(:schmidt2017)
         prob = SchmidtSLIProblem(p)

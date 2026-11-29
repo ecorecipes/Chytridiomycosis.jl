@@ -21,8 +21,9 @@ using LogDensityProblems: LogDensityProblems
 using TOML
 using ResilienceCore: ResilienceCore, ContinuousJacobian
 using DynamicalResilience: DynamicalResilience
+import StructuredPopulationCore: to_ode_problem
 
-"""
+@doc """
     to_ode_problem(prob)
 
 The `SciMLBase.ODEProblem` that `solve(prob)` integrates, for the problems that lower to a
@@ -38,8 +39,7 @@ ageing and introduction callbacks), [`OverlappingHabitatProblem`](@ref) and
 [`LoucaDOIProblem`](@ref) (method of lines over
 DOI bins, with exposure, disturbance and end-of-run callbacks). Use it to solve with
 other options or to pass the model to other SciML tools.
-"""
-function to_ode_problem end
+""" to_ode_problem
 
 include("compendium.jl")
 include("models/schmidt2017.jl")

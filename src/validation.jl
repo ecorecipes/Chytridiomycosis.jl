@@ -119,3 +119,35 @@ function check_target(t::ValidationTarget)
           _within(v, t.regression["value"], filter(p -> p.first != "value", t.regression))
     return (; value = v, published = pub, regression = reg)
 end
+
+function _target_verification(t::ValidationTarget)
+    t.status === :reproduced && return :checked_runtime
+    t.status === :pending && return :unverified
+    return :heuristic
+end
+
+function ResilienceCore.derivation_events(t::ValidationTarget)
+    witness = Dict{Symbol,Any}(:id => t.id, :model => t.model, :status => t.status,
+                               :location => t.location, :published => t.published)
+    note = "$(t.quantity) ($(t.status); $(t.location))"
+    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:validate,
+                                                                         Symbol(t.id);
+                                                                         inputs = [t.source],
+                                                                         witness = witness,
+                                                                         verification = _target_verification(t),
+                                                                         note = note)]
+end
+
+function ResilienceCore.derivation_events(targets::AbstractVector{ValidationTarget})
+    evs = ResilienceCore.DerivationEvent[]
+    for t in targets
+        append!(evs, ResilienceCore.derivation_events(t))
+    end
+    return evs
+end
+
+function ResilienceCore.derivation_ledger(targets::AbstractVector{ValidationTarget};
+                                          model_name::Symbol = :validation_targets)
+    meta = Dict{Symbol,Any}(:ntargets => length(targets))
+    return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(targets), meta)
+end
