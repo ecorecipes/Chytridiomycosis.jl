@@ -212,7 +212,12 @@ export LoadTipping, LoadTippingProblem, pool_feedback, net_growth_rate, critical
 export BsalLarvalStage, BsalLarvalProblem, larval_reproduction_number, disease_free_larvae
 export PostMetamorphicInfection, ToadStageProblem
 export ProbioticLarvalProblem, ProbioticAbundanceProblem, StochasticFrogProblem
-export ChytridBiology, NestedChytridProblem, invasion_growth_rate, StochasticNestedProblem
+export ChytridBiology, NestedChytridProblem, invasion_growth_rate, StochasticNestedProblem,
+       NestedStratificationSpec, ChytridPullbackModel, chytrid_stratification_spec,
+       chytrid_type_net, chytrid_disease_factor, chytrid_stage_factor,
+       chytrid_treatment_factor, chytrid_species_factor, chytrid_season_factor,
+       chytrid_patch_factor, chytrid_pullback_model, chytrid_pullback_rhs!,
+       chytrid_pullback_invasion_growth_rate
 export KnappSwab, knapp2022_path, load_knapp2022, KnappLoadModel, parameter_names, predicted_loads,
     knapp_start, maximum_likelihood, profile_likelihood
 export MicrobiomeTreatment, load_reducing_treatment, protection, protection_duration, reversion_rate, microbiome_reproduction_number,
