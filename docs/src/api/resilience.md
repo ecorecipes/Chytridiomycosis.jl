@@ -22,3 +22,18 @@ to_ode_problem(::LoadTipping)
 
 The individual-based seasonal models (for example [`BriggsStagedProblem`](@ref)) have no ODE to
 linearise; their resilience is a question for simulation.
+
+## Observation kernels (`FiniteKernels` extension)
+
+Loading `FiniteKernels` activates the weak extension `ChytridiomycosisFiniteKernelsExt`, which
+compiles discrete occupancy, hidden Markov (including Wilber et al. 2022 outbreak states),
+multistate/multi-event capture–recapture, and swab-count surveillance models into typed
+column-stochastic `FiniteKernels.FiniteKernel` channels for Blackwell deficiency and EVSI
+comparisons.
+
+```@docs
+observation_kernel
+occupancy_observation_kernel
+hmm_observation_kernel
+multistate_observation_kernel
+```

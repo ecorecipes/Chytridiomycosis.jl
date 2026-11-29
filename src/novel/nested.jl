@@ -819,3 +819,146 @@ function ResilienceCore.derivation_ledger(prob::NestedChytridProblem;
     return ResilienceCore.ModelLedger(model_name,
         ResilienceCore.derivation_events(prob; name = model_name), meta)
 end
+
+# ---------------------------------------------------------------------------------------------
+# Bridge 3: Surrogate & model-coarsening fidelity bounds (`ResilienceCore.CoarseningBound`)
+
+# Piecewise-linear interpolation of a trajectory (ts, ys) at time t.
+function _interp_series(ts::AbstractVector{Float64}, ys::AbstractVector{Float64}, t::Float64)
+    n = length(ts)
+    t <= ts[1] && return ys[1]
+    t >= ts[n] && return ys[n]
+    idx = searchsortedlast(ts, t)
+    idx >= n && return ys[n]
+    t0, t1 = ts[idx], ts[idx + 1]
+    t1 == t0 && return ys[idx]
+    w = (t - t0) / (t1 - t0)
+    return (1.0 - w) * ys[idx] + w * ys[idx + 1]
+end
+
+# Three-class normalised adult outcome distribution [uninfected, infected, lost] relative to K.
+function _nested_state_dist(adults::Float64, infected::Float64, K::Float64)
+    a = max(adults, 0.0)
+    inf = clamp(infected, 0.0, a)
+    uninf = max(a - inf, 0.0)
+    denom = max(K, a)
+    denom > 0 || return (0.0, 0.0, 1.0)
+    lost = max(denom - a, 0.0)
+    return (uninf / denom, inf / denom, lost / denom)
+end
+
+"""
+    model_coarsening_bound(fine_prob::NestedChytridProblem, coarse_prob::NestedChytridProblem;
+                           metric = :tv, fine_model = :nested_fine, coarse_model = :nested_coarse,
+                           dt = 0.05, kwargs...) -> ResilienceCore.CoarseningBound
+    model_coarsening_bound(p::SchmidtParameters, fine_bio::ChytridBiology,
+                           coarse_bio::ChytridBiology; kwargs...) -> ResilienceCore.CoarseningBound
+
+Compute a `ResilienceCore.CoarseningBound` quantifying the worst-case discrepancy
+between a detailed biological model `fine_prob` (for example with `latent = true, load = true,
+environment = true`) and a reduced surrogate `coarse_prob` (for example the minimal S–I
+`ChytridBiology()`).
+
+Supported metrics:
+
+- `:tv` (default): worst-case total-variation distance over the common trajectory grid between
+  the two models' normalised three-class adult state distributions
+  `(uninfected / K, infected / K, lost / K)` in `[0, 1]`, directly consumable by
+  `CategoricalDecisionAnalysis.with_error` and `fidelity_bound`.
+- `:l1`: worst-case ℓ¹ distance (`2 × TV`) over the same trajectory distributions in `[0, 2]`.
+- `:spectral`: absolute difference `|λ_fine − λ_coarse|` between the two models' disease-free
+  [`invasion_growth_rate`](@ref)s.
+
+The returned `CoarseningBound` records both models' active biology switches and summary
+diagnostics in `witness`, and composes associatively via `ResilienceCore.compose_bounds`.
+"""
+function model_coarsening_bound(fine_prob::NestedChytridProblem,
+                                coarse_prob::NestedChytridProblem;
+                                metric::Symbol = :tv,
+                                fine_model::Symbol = :nested_fine,
+                                coarse_model::Symbol = :nested_coarse,
+                                dt::Real = 0.05,
+                                kwargs...)
+    metric in (:tv, :l1, :spectral) ||
+        throw(ArgumentError("metric must be :tv, :l1, or :spectral; got :$metric"))
+    fine_sw = _chytrid_active_switches(fine_prob.biology)
+    coarse_sw = _chytrid_active_switches(coarse_prob.biology)
+
+    if metric === :spectral
+        λ_fine = invasion_growth_rate(fine_prob.p, fine_prob.biology)
+        λ_coarse = invasion_growth_rate(coarse_prob.p, coarse_prob.biology)
+        err = abs(λ_fine - λ_coarse)
+        witness = Dict{Symbol,Any}(
+            :fine_invasion_rate => λ_fine,
+            :coarse_invasion_rate => λ_coarse,
+            :fine_switches => fine_sw,
+            :coarse_switches => coarse_sw,
+        )
+        note = "nested chytrid spectral invasion-rate coarsening bound " *
+               "(λ_fine=$(round(λ_fine; sigdigits = 4)), λ_coarse=$(round(λ_coarse; sigdigits = 4)))"
+        return ResilienceCore.coarsening_bound(fine_model, coarse_model, err;
+                                               metric = :spectral, method = :surrogate,
+                                               witness = witness, note = note)
+    end
+
+    fine_prob.tspan == coarse_prob.tspan ||
+        throw(ArgumentError("fine_prob.tspan ($(fine_prob.tspan)) != coarse_prob.tspan ($(coarse_prob.tspan))"))
+
+    sol_f = solve(fine_prob; dt = dt, kwargs...)
+    sol_c = solve(coarse_prob; dt = dt, kwargs...)
+
+    Kf = float(fine_prob.p.K)
+    Kc = float(coarse_prob.p.K)
+
+    same_grid = length(sol_f.t) == length(sol_c.t) && sol_f.t == sol_c.t
+    grid = same_grid ? sol_f.t : sort!(unique(vcat(sol_f.t, sol_c.t)))
+
+    max_l1 = 0.0
+    final_l1 = 0.0
+    max_adult_diff = 0.0
+    for (idx, t) in enumerate(grid)
+        af = same_grid ? sol_f.adults[idx] : _interp_series(sol_f.t, sol_f.adults, t)
+        inf_f = same_grid ? sol_f.infected[idx] : _interp_series(sol_f.t, sol_f.infected, t)
+        ac = same_grid ? sol_c.adults[idx] : _interp_series(sol_c.t, sol_c.adults, t)
+        inf_c = same_grid ? sol_c.infected[idx] : _interp_series(sol_c.t, sol_c.infected, t)
+        pf = _nested_state_dist(af, inf_f, Kf)
+        pc = _nested_state_dist(ac, inf_c, Kc)
+        l1 = abs(pf[1] - pc[1]) + abs(pf[2] - pc[2]) + abs(pf[3] - pc[3])
+        if l1 > max_l1
+            max_l1 = l1
+        end
+        if idx == length(grid)
+            final_l1 = l1
+        end
+        ad = abs(af / Kf - ac / Kc)
+        ad > max_adult_diff && (max_adult_diff = ad)
+    end
+
+    err = metric === :tv ? 0.5 * max_l1 : max_l1
+    witness = Dict{Symbol,Any}(
+        :max_tv => 0.5 * max_l1,
+        :max_l1 => max_l1,
+        :final_tv => 0.5 * final_l1,
+        :max_adult_fraction_diff => max_adult_diff,
+        :n_timepoints => length(grid),
+        :tspan => fine_prob.tspan,
+        :fine_switches => fine_sw,
+        :coarse_switches => coarse_sw,
+    )
+    note = "nested chytrid trajectory coarsening bound over t=$(fine_prob.tspan) " *
+           "(fine=$(fine_sw), coarse=$(coarse_sw), metric=:$metric)"
+    return ResilienceCore.coarsening_bound(fine_model, coarse_model, err;
+                                           metric = metric, method = :surrogate,
+                                           witness = witness, note = note)
+end
+
+function model_coarsening_bound(p::SchmidtParameters,
+                                fine_bio::ChytridBiology,
+                                coarse_bio::ChytridBiology;
+                                treatment::MicrobiomeTreatment = MicrobiomeTreatment(),
+                                tspan = (0.0, 10.0),
+                                kwargs...)
+    fine_prob = NestedChytridProblem(p, fine_bio, treatment; tspan = tspan)
+    coarse_prob = NestedChytridProblem(p, coarse_bio, treatment; tspan = tspan)
+    return model_coarsening_bound(fine_prob, coarse_prob; kwargs...)
+end

@@ -178,10 +178,13 @@ include("fitting/brannelly2018.jl")
 include("observation/hurdle_regression.jl")
 include("models/grear2025.jl")
 include("fitting/grear2025.jl")
+include("observation/kernels.jl")
 include("resilience.jl")
 
 export solve
 export equilibrium_state
+export observation_kernel, occupancy_observation_kernel, hmm_observation_kernel,
+       multistate_observation_kernel, model_coarsening_bound
 export ParameterRecord, compendium_sources, parameter_records, parameter_set
 export SchmidtParameters, SchmidtSLIProblem, to_ode_problem, invasion_threshold,
        removal_fraction, basic_reproduction_number, endemic_equilibrium, hopf_threshold,

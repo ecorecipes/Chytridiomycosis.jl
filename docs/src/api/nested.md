@@ -42,3 +42,14 @@ chytrid_pullback_model
 chytrid_pullback_rhs!
 chytrid_pullback_invasion_growth_rate
 ```
+
+## Surrogate coarsening bounds
+
+[`model_coarsening_bound`](@ref) emits a Catlab-free `ResilienceCore.CoarseningBound`
+comparing a detailed [`NestedChytridProblem`](@ref) against a reduced surrogate in total
+variation, ℓ¹, or spectral invasion-rate distance, ready for downstream compositional
+fidelity bounds.
+
+```@docs
+model_coarsening_bound
+```
