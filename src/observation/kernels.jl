@@ -1,11 +1,10 @@
-# Epidemiological observation functor stubs (Bridge 4; Catlab-free core layer per ADR 0009).
+# Epidemiological observation kernel stubs (Bridge 4).
 #
 # Loading `FiniteKernels` activates the package extension `ChytridiomycosisFiniteKernelsExt`
 # (`ext/ChytridiomycosisFiniteKernelsExt.jl`), compiling Chytridiomycosis's discrete detection
 # and surveillance models (single- and two-species occupancy, hidden Markov outbreak models,
 # multistate/multi-event capture–recapture, and swab-count surveys) into column-stochastic
-# `FiniteKernels.FiniteKernel` channels suitable for Blackwell deficiency and EVSI analysis
-# in `CategoricalDecisionAnalysis.jl`.
+# `FiniteKernels.FiniteKernel` channels suitable for Blackwell deficiency and EVSI analysis.
 
 """
     occupancy_observation_kernel(p_detect::Real, n_visits::Integer; fp_rate = 0,

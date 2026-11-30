@@ -18,13 +18,13 @@ invasion_growth_rate
 StochasticNestedProblem
 ```
 
-## Declarative Catlab pullback stratification
+## Declarative pullback stratification
 
 The 48-model family of [`NestedChytridProblem`](@ref) also decomposes declaratively into
 independent typed factors (`Disease ×_B Stage ×_B Treatment`) over a shared 2-type base net
 (`[:host, :env]`), plus composable multi-species, seasonal, and spatial extensions.
-[`NestedStratificationSpec`](@ref) and [`chytrid_stratification_spec`](@ref) work without
-Catlab; loading `CategoricalPopulationDynamics` activates the genuine Catlab pullback methods
+[`NestedStratificationSpec`](@ref) and [`chytrid_stratification_spec`](@ref) describe this
+factor decomposition; loading `CategoricalPopulationDynamics` activates the pullback methods
 below.
 
 ```@docs
@@ -45,7 +45,7 @@ chytrid_pullback_invasion_growth_rate
 
 ## Surrogate coarsening bounds
 
-[`model_coarsening_bound`](@ref) emits a Catlab-free `ResilienceCore.CoarseningBound`
+[`model_coarsening_bound`](@ref) emits a `ResilienceCore.CoarseningBound`
 comparing a detailed [`NestedChytridProblem`](@ref) against a reduced surrogate in total
 variation, ℓ¹, or spectral invasion-rate distance, ready for downstream compositional
 fidelity bounds.

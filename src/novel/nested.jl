@@ -309,15 +309,14 @@ function CommonSolve.solve(prob::NestedChytridProblem, alg = Tsit5(); dt = 0.01,
 end
 
 # ---------------------------------------------------------------------------------------------
-# Declarative Catlab pullback stratification specification, extension stubs, and provenance
-# ledger (Catlab-free core layer; ADR 0009 compliant).
-# Loading `CategoricalPopulationDynamics` activates the genuine Catlab pullback methods in
+# Declarative pullback stratification specification, extension stubs, and provenance ledger.
+# Loading `CategoricalPopulationDynamics` activates the pullback methods in
 # `ext/ChytridiomycosisCategoricalPopulationDynamicsExt.jl`.
 
 """
     NestedStratificationSpec
 
-Lightweight, Catlab-free description of the declarative factor decomposition of a
+Lightweight description of the declarative factor decomposition of a
 [`ChytridBiology`](@ref) (plus optional extra ecological strata):
 
 - `disease_classes::Vector{Symbol}`: active host disease classes (`:S`, optional `:L`,
@@ -332,7 +331,7 @@ Lightweight, Catlab-free description of the declarative factor decomposition of 
 - `active_processes::Vector{Symbol}`: exact typed transitions active in the composed model.
 
 Build one with [`chytrid_stratification_spec`](@ref). Load `CategoricalPopulationDynamics`
-and call [`chytrid_pullback_model`](@ref) to materialize the Catlab pullback ACSet.
+and call [`chytrid_pullback_model`](@ref) to materialize the composed pullback model.
 """
 struct NestedStratificationSpec
     disease_classes::Vector{Symbol}
@@ -375,10 +374,10 @@ end
                                 seasons = Symbol[], patches = Symbol[]) -> NestedStratificationSpec
     chytrid_stratification_spec(prob::NestedChytridProblem; kwargs...) -> NestedStratificationSpec
 
-Compute the declarative [`NestedStratificationSpec`](@ref) for `bio` without requiring
-Catlab or `CategoricalPopulationDynamics`. Summarizes the active disease classes, whether the
-shared environmental zoospore pool `:Z` is present, active stages, treatment strata, any extra
-species/seasonal/spatial strata, and the exact typed transitions active in the model.
+Compute the declarative [`NestedStratificationSpec`](@ref) for `bio`. Summarizes the active
+disease classes, whether the shared environmental zoospore pool `:Z` is present, active stages,
+treatment strata, any extra species/seasonal/spatial strata, and the exact typed transitions
+active in the model.
 """
 function chytrid_stratification_spec(bio::ChytridBiology;
                                      species::AbstractVector{Symbol} = Symbol[:host],
@@ -441,13 +440,13 @@ const ChytridStateCoord = NamedTuple{
 """
     ChytridPullbackModel
 
-Composed Catlab pullback representation of a [`NestedChytridProblem`](@ref) (or a
+Composed pullback representation of a [`NestedChytridProblem`](@ref) (or a
 multi-species, spatial, or seasonal extension of it), built by [`chytrid_pullback_model`](@ref)
 when `CategoricalPopulationDynamics` is loaded.
 
 Fields include the ecological parameters (`p`, `biology`, `treatment`, `retention`, `clock`),
 the declarative [`NestedStratificationSpec`](@ref) (`spec`), the shared 2-type base net
-(`type_net`), every named typed factor (`factors`), every intermediate and final Catlab
+(`type_net`), every named typed factor (`factors`), every intermediate and final
 `StratificationResult` (`steps`, `stratification`), the state coordinate table recovered
 purely from the pullback's natural projection legs (`state_coords`), and the precomputed flat
 transition table (`t_src`, `t_tgt`, `t_kind`, `t_weight`) used by
@@ -537,7 +536,7 @@ CommonSolve.solve(m::ChytridPullbackModel, alg = Tsit5();
 """
     chytrid_type_net(; environment::Bool = true, dispersal::Bool = false)
 
-Build the shared 2-type Catlab base net (`LabelledProjectionNet`) for declarative pullback
+Build the shared 2-type base net (`LabelledProjectionNet`) for declarative pullback
 stratification of [`NestedChytridProblem`](@ref) and its ecological extensions.
 
 - State types: `[:host, :env]` when `environment = true`, or `[:host]` when `environment = false`.
@@ -645,7 +644,7 @@ function chytrid_patch_factor end
                            host_dispersal = nothing, env_flow = nothing) -> ChytridPullbackModel
     chytrid_pullback_model(prob::NestedChytridProblem; kwargs...) -> ChytridPullbackModel
 
-Construct a [`ChytridPullbackModel`](@ref) by chaining genuine Catlab pullbacks
+Construct a [`ChytridPullbackModel`](@ref) by chaining pullbacks
 (`CategoricalPopulationDynamics.pullback_stratify`):
 `Disease ×_B Stage ×_B Treatment` (and optionally `×_B Species`, `×_B Patch`, `×_B Season`).
 
@@ -685,7 +684,7 @@ Requires `using CategoricalPopulationDynamics`.
 function chytrid_pullback_invasion_growth_rate end
 
 # ---------------------------------------------------------------------------------------------
-# Provenance ledger (ResilienceCore hard dep — works without Catlab)
+# Provenance ledger (ResilienceCore hard dep)
 
 function _chytrid_active_switches(bio::ChytridBiology)
     sw = Symbol[]
@@ -863,8 +862,7 @@ Supported metrics:
 
 - `:tv` (default): worst-case total-variation distance over the common trajectory grid between
   the two models' normalised three-class adult state distributions
-  `(uninfected / K, infected / K, lost / K)` in `[0, 1]`, directly consumable by
-  `CategoricalDecisionAnalysis.with_error` and `fidelity_bound`.
+  `(uninfected / K, infected / K, lost / K)` in `[0, 1]`.
 - `:l1`: worst-case ℓ¹ distance (`2 × TV`) over the same trajectory distributions in `[0, 2]`.
 - `:spectral`: absolute difference `|λ_fine − λ_coarse|` between the two models' disease-free
   [`invasion_growth_rate`](@ref)s.
