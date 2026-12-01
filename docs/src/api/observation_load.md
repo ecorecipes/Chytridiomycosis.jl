@@ -163,7 +163,7 @@ copy number.
 ```@docs
 SwabLoadDistribution
 swab_distribution
-detection_probability
+detection_probability(::SwabLoadDistribution)
 swab_logpdf
 swab_loglikelihood
 ```

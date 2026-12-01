@@ -141,9 +141,9 @@ function next_generation_matrix(p::EspiraParameters; reduced::Bool = true)
         V[2 + i, i] = -p.α[i] / p.ε[i]
         V[2 + i, 2 + i] = _loss(p, i)
     end
-    G = F / V
-    reduced || return G
-    return G[1:2, 1:2]   # rows 3:4 of F V⁻¹ are zero, so this block has the same spectral radius
+    ngm = WildlifeEpidemiology.next_generation_matrix(F, V)
+    reduced || return ngm.K
+    return ngm.K[1:2, 1:2]   # rows 3:4 of F V⁻¹ are zero, so this block has the same spectral radius
 end
 
 """

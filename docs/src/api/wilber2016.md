@@ -44,7 +44,7 @@ matrix). [`basic_reproduction_number`](@ref) has a method for a [`DiscretizedIPM
 
 ```@docs
 IPMMesh
-meshpoints
+meshpoints(::IPMMesh)
 meshwidth
 meshedges
 IPMKernel
@@ -61,9 +61,11 @@ mesh_convergence
 load_summary
 ```
 
-The machinery is written here rather than taken from IntegralProjectionModels.jl
-(ecorecipes), which sources a dependency by relative path (so CI cannot install it), takes
-Plots as a hard dependency and requires SciMLBase 2.
+The continuous mesh ([`IPMMesh`](@ref) / [`IPMMesh2D`](@ref)), midpoint kernel
+discretisation, block projection-matrix assembly, eigenanalysis and demographic
+stochasticity delegate to `StructuredPopulationCore` (`ContinuousDomain`, `ProductDomain`,
+`demographic_step!`) and `IntegralProjectionModels` (`PKernel`, `ProductKernel`,
+`MegaKernel`, `materialize`, `lambda`, `stable_distribution`, `sensitivity`, `elasticity`).
 
 ## The Bd–*Rana muscosa* model
 

@@ -38,18 +38,34 @@
 # ---------------------------------------------------------------------------------------
 # Single season
 
-"""
-    occupancy_loglikelihood(y::AbstractVector, ψ, p) -> Real
-    occupancy_loglikelihood(Y::AbstractMatrix, ψ, p) -> Real
+_occ_eltype(p::Real) = typeof(p)
+_occ_eltype(p) = eltype(p)
 
-Single-season occupancy log-likelihood (MacKenzie et al. 2002). `y` is one site's detection
-history (`1` detected, `0` not, `missing` no survey); `ψ` is the occupancy probability and
-`p` the detection probability, one number or one per survey. For a matrix `Y` (rows are
-sites) the site log-likelihoods are summed; `ψ` may then be a number or a vector over sites
-and `p` a number, a vector over sites or a matrix the size of `Y`. Assumes no false
-positives and closure within the season.
-"""
-function occupancy_loglikelihood(y::AbstractVector, ψ::Real, p)
+function _occ_binary_matrix(Y::AbstractMatrix)
+    S, K = size(Y)
+    out = Matrix{Union{Missing,Int}}(undef, S, K)
+    for j in 1:K, i in 1:S
+        v = Y[i, j]
+        if v === missing
+            out[i, j] = missing
+        elseif v == 1
+            out[i, j] = 1
+        elseif v == 0
+            out[i, j] = 0
+        else
+            throw(ArgumentError("detections must be 0, 1 or missing; got $v"))
+        end
+    end
+    return out
+end
+
+function _occ_interior_float(x::Real)
+    return x isa Union{Float64,Float32,Float16,Int,Rational} &&
+           isfinite(x) && 0 < x < 1
+end
+_occ_interior_float(xs::AbstractArray) = !isempty(xs) && all(_occ_interior_float, xs)
+
+function _occ_ll_direct(y::AbstractVector, ψ::Real, p)
     lp = zero(promote_type(typeof(ψ), _occ_eltype(p)))
     detected = false
     for j in eachindex(y)
@@ -68,15 +84,56 @@ function occupancy_loglikelihood(y::AbstractVector, ψ::Real, p)
     return detected ? log(ψ) + lp : log(ψ * exp(lp) + (1 - ψ))
 end
 
-_occ_eltype(p::Real) = typeof(p)
-_occ_eltype(p) = eltype(p)
+"""
+    occupancy_loglikelihood(y::AbstractVector, ψ, p) -> Real
+    occupancy_loglikelihood(Y::AbstractMatrix, ψ, p) -> Real
+
+Single-season occupancy log-likelihood (MacKenzie et al. 2002), backed by
+`EcologicalMonitoring.occupancy_loglikelihood`. `y` is one site's detection history (`1`
+detected, `0` not, `missing` no survey); `ψ` is the occupancy probability and `p` the
+detection probability, one number or one per survey. For a matrix `Y` (rows are sites) the
+site log-likelihoods are summed; `ψ` may then be a number or a vector over sites and `p` a
+number, a vector over sites or a matrix the size of `Y`. Assumes no false positives and
+closure within the season.
+"""
+function occupancy_loglikelihood(y::AbstractVector, ψ::Real, p)
+    if !isempty(y) && _occ_interior_float(ψ) && _occ_interior_float(p)
+        Y = reshape(collect(y), 1, length(y))
+        p_arg = p isa AbstractVector ? reshape(p, 1, length(p)) : p
+        return occupancy_loglikelihood(Y, ψ, p_arg)
+    end
+    return _occ_ll_direct(y, ψ, p)
+end
 
 function occupancy_loglikelihood(Y::AbstractMatrix, ψ, p)
+    S, K = size(Y)
+    if S >= 1 && K >= 1 && _occ_interior_float(ψ) && _occ_interior_float(p)
+        Yb = _occ_binary_matrix(Y)
+        if ψ isa Real && p isa Real
+            data = EcologicalMonitoring.OccupancyData(Yb)
+            return EcologicalMonitoring.occupancy_loglikelihood(data,
+                                                                [_logit(Float64(ψ)),
+                                                                 _logit(Float64(p))])
+        end
+        Xψ = Matrix{Float64}(undef, S, 1)
+        for i in 1:S
+            ψi = ψ isa Real ? ψ : ψ[i]
+            Xψ[i, 1] = _logit(Float64(ψi))
+        end
+        Xp = Array{Float64,3}(undef, S, K, 1)
+        for j in 1:K, i in 1:S
+            pij = p isa Real ? p : (p isa AbstractMatrix ? p[i, j] : p[i])
+            Xp[i, j, 1] = _logit(Float64(pij))
+        end
+        data = EcologicalMonitoring.OccupancyData(Yb; site_covariates=Xψ, obs_covariates=Xp,
+                                                  intercept=false)
+        return EcologicalMonitoring.occupancy_loglikelihood(data, [1.0, 1.0])
+    end
     s = zero(promote_type(_occ_eltype(ψ), _occ_eltype(p)))
     for i in axes(Y, 1)
         ψi = ψ isa Real ? ψ : ψ[i]
         pi = p isa Real ? p : (p isa AbstractMatrix ? view(p, i, :) : p[i])
-        s += occupancy_loglikelihood(view(Y, i, :), ψi, pi)
+        s += _occ_ll_direct(view(Y, i, :), ψi, pi)
     end
     return s
 end
@@ -88,19 +145,16 @@ _expit(x) = 1 / (1 + exp(-x))
     occupancy_mle(Y) -> NamedTuple
 
 Maximum likelihood estimates of a single-season occupancy model with constant `ψ` and `p`
-from a detection matrix `Y` (rows sites, columns surveys, `missing` allowed). Fitted by BFGS
-on the logit scale. Returns `ψ`, `p`, their standard errors `se_ψ`, `se_p` (delta method
-from the observed information), `loglik` and `naive`, the fraction of sites with at least one
-detection.
+from a detection matrix `Y` (rows sites, columns surveys, `missing` allowed), delegating
+to `EcologicalMonitoring.fit_occupancy`. Returns `ψ`, `p`, their standard errors `se_ψ`,
+`se_p` (delta method from the observed Fisher information), `loglik` and `naive`, the
+fraction of sites with at least one detection.
 """
 function occupancy_mle(Y::AbstractMatrix)
-    nll(x) = -occupancy_loglikelihood(Y, _expit(x[1]), _expit(x[2]))
-    naive = count(i -> any(==(1), skipmissing(view(Y, i, :))), axes(Y, 1)) / size(Y, 1)
-    r = _ms_bfgs(nll, [_logit(clamp(naive, 0.05, 0.95)), 0.0]; gtol = 1e-8)
-    V, _ = _ms_vcov(-_ms_hessian(nll, r.x; h = 1e-4))
-    ψ, p = _expit(r.x[1]), _expit(r.x[2])
-    return (ψ = ψ, p = p, se_ψ = ψ * (1 - ψ) * sqrt(V[1, 1]),
-            se_p = p * (1 - p) * sqrt(V[2, 2]), loglik = -r.f, naive = naive)
+    Yb = _occ_binary_matrix(Y)
+    fit = EcologicalMonitoring.fit_occupancy(Yb)
+    return (ψ=fit.mean_psi, p=fit.mean_p, se_ψ=fit.mean_psi_se,
+            se_p=fit.mean_p_se, loglik=fit.loglik, naive=fit.naive_occupancy)
 end
 
 # ---------------------------------------------------------------------------------------
@@ -116,8 +170,11 @@ matrix of observation probabilities (or a function `(t, j) -> matrix` for survey
 season `t`), and `codes` a `T×J` matrix of observed column indices with `missing` for no
 survey. Computed with [`robust_design_likelihoods`](@ref) and [`hmm_loglikelihood`](@ref).
 """
-dynamic_occupancy_loglikelihood(initial, transitions, emission, codes::AbstractMatrix) =
-    hmm_loglikelihood(initial, transitions, robust_design_likelihoods(emission, codes))
+function dynamic_occupancy_loglikelihood(initial, transitions, emission,
+                                         codes::AbstractMatrix)
+    return hmm_loglikelihood(initial, transitions,
+                             robust_design_likelihoods(emission, codes))
+end
 
 """
     simulate_dynamic_occupancy(rng, initial, transitions, emission, nseasons, nsurveys;
@@ -130,7 +187,7 @@ observations are drawn from the columns `observed` (default: all) of `emission` 
 """
 function simulate_dynamic_occupancy(rng::AbstractRNG, initial::AbstractVector, transitions,
                                     emission, nseasons::Integer, nsurveys::Integer;
-                                    observed = nothing)
+                                    observed=nothing)
     states = zeros(Int, nseasons)
     codes = Matrix{Union{Missing,Int}}(undef, nseasons, nsurveys)
     states[1] = _occ_draw(rng, initial)
@@ -143,7 +200,7 @@ function simulate_dynamic_occupancy(rng::AbstractRNG, initial::AbstractVector, t
         w = [E[states[t], c] for c in cols]
         codes[t, j] = collect(cols)[_occ_draw(rng, w)]
     end
-    return (states = states, codes = codes)
+    return (states=states, codes=codes)
 end
 
 function _occ_draw(rng::AbstractRNG, w)
@@ -168,8 +225,9 @@ Initial state distribution of the two-species conditional occupancy model (Richm
 2010) in the state order `(A, B, U, AB)`: `ψA` is the occupancy probability of species A and
 `ψBA`, `ψBa` that of species B given A present or absent.
 """
-two_species_initial(ψA, ψBA, ψBa) =
-    [ψA * (1 - ψBA), (1 - ψA) * ψBa, (1 - ψA) * (1 - ψBa), ψA * ψBA]
+function two_species_initial(ψA, ψBA, ψBa)
+    return [ψA * (1 - ψBA), (1 - ψA) * ψBa, (1 - ψA) * (1 - ψBa), ψA * ψBA]
+end
 
 """
     two_species_transition(; γA, γAB, γB, γBA, εA, εAB, εB, εBA) -> Matrix
@@ -181,10 +239,10 @@ B is absent and `γAB`, `εAB` when B is present; `γB`, `εB` for B when A is a
 `εBA` when A is present.
 """
 function two_species_transition(; γA, γAB, γB, γBA, εA, εAB, εB, εBA)
-    return [(1-εA)*(1-γBA)  εA*γBA          εA*(1-γBA)        (1-εA)*γBA
-            γAB*εB          (1-γAB)*(1-εB)  (1-γAB)*εB        γAB*(1-εB)
-            γA*(1-γB)       (1-γA)*γB       (1-γA)*(1-γB)     γA*γB
-            (1-εAB)*εBA     εAB*(1-εBA)     εAB*εBA           (1-εAB)*(1-εBA)]
+    return [(1-εA)*(1-γBA) εA*γBA εA*(1-γBA) (1-εA)*γBA
+            γAB*εB (1-γAB)*(1-εB) (1-γAB)*εB γAB*(1-εB)
+            γA*(1-γB) (1-γA)*γB (1-γA)*(1-γB) γA*γB
+            (1-εAB)*εBA εAB*(1-εBA) εAB*εBA (1-εAB)*(1-εBA)]
 end
 
 """
@@ -198,7 +256,7 @@ the sums of the matching full columns: A detected and B not recorded, A not dete
 not recorded, B detected and A not recorded, B not detected and A not recorded. Use
 [`two_species_code`](@ref) to map a survey's records to a column.
 """
-function two_species_detection(; pA, rA, rBA, pB = 0.0, rBa = 0.0)
+function two_species_detection(; pA, rA, rBA, pB=0.0, rBa=0.0)
     T = promote_type(typeof(pA), typeof(rA), typeof(rBA), typeof(pB), typeof(rBa))
     D = zeros(T, 4, 8)
     D[1, 1], D[1, 3] = pA, 1 - pA
@@ -253,69 +311,95 @@ end
 """
     SingleSeasonOccupancyModel(Y, Xψ, Xp; ψnames, pnames)
 
-Single-season occupancy model with logit-linear covariates: `Y` is the `sites × surveys`
-detection matrix (`1`, `0`, `missing`), `Xψ` the `sites × kψ` design matrix of occupancy
-(include a column of ones for the intercept) and `Xp` the design of detection, either
-`sites × kp` (site covariates) or `sites × surveys × kp` (survey or animal covariates, as
-in Adams et al. 2010 where each survey is one animal tested). Coefficients are ordered
-`[βψ; βp]`. Implements the `LogDensityProblems` interface (the log-likelihood) and
-[`parameter_names`](@ref); fit with [`maximum_likelihood`](@ref).
+Single-season occupancy model with logit-linear covariates, backed by
+`EcologicalMonitoring.OccupancyData` and `EcologicalMonitoring.fit_occupancy`: `Y` is the
+`sites × surveys` detection matrix (`1`, `0`, `missing`), `Xψ` the `sites × kψ` design
+matrix of occupancy (include a column of ones for the intercept) and `Xp` the design of
+detection, either `sites × kp` (site covariates) or `sites × surveys × kp` (survey or
+animal covariates, as in Adams et al. 2010 where each survey is one animal tested).
+Coefficients are ordered `[βψ; βp]`. Implements the `LogDensityProblems` interface (the
+log-likelihood) and [`parameter_names`](@ref); fit with [`maximum_likelihood`](@ref).
 """
 struct SingleSeasonOccupancyModel{TY<:AbstractMatrix,TA<:AbstractMatrix,TB<:AbstractArray}
     Y::TY
     Xψ::TA
     Xp::TB
     names::Vector{String}
+    data::EcologicalMonitoring.OccupancyData
 end
 
-function SingleSeasonOccupancyModel(Y::AbstractMatrix, Xψ::AbstractMatrix, Xp::AbstractArray;
-        ψnames = ["ψ:" * string(k) for k in 1:size(Xψ, 2)],
-        pnames = ["p:" * string(k) for k in 1:size(Xp, ndims(Xp))])
+function _build_occupancy_data(Y::AbstractMatrix, Xψ::AbstractMatrix, Xp::AbstractArray,
+                               ψnames, pnames)
+    S, K = size(Y)
+    Yb = _occ_binary_matrix(Y)
+    Xp3 = if ndims(Xp) == 2
+        kp = size(Xp, 2)
+        A = Array{Float64,3}(undef, S, K, kp)
+        for c in 1:kp, j in 1:K, i in 1:S
+            A[i, j, c] = Float64(Xp[i, c])
+        end
+        A
+    else
+        Array{Float64,3}(Xp)
+    end
+    return EcologicalMonitoring.OccupancyData(Yb;
+                                              site_covariates=Matrix{Float64}(Xψ),
+                                              obs_covariates=Xp3,
+                                              site_cov_names=Symbol.(ψnames),
+                                              obs_cov_names=Symbol.(pnames),
+                                              intercept=false)
+end
+
+function SingleSeasonOccupancyModel(Y::AbstractMatrix, Xψ::AbstractMatrix,
+                                    Xp::AbstractArray,
+                                    names::Vector{String})
+    kψ = size(Xψ, 2)
+    data = _build_occupancy_data(Y, Xψ, Xp, names[1:kψ], names[(kψ + 1):end])
+    return SingleSeasonOccupancyModel(Y, Xψ, Xp, names, data)
+end
+
+function SingleSeasonOccupancyModel(Y::AbstractMatrix, Xψ::AbstractMatrix,
+                                    Xp::AbstractArray;
+                                    ψnames=["ψ:" * string(k) for k in 1:size(Xψ, 2)],
+                                    pnames=["p:" * string(k) for k in 1:size(Xp, ndims(Xp))])
     size(Xψ, 1) == size(Y, 1) || throw(DimensionMismatch("Xψ needs one row per site"))
     if ndims(Xp) == 2
         size(Xp, 1) == size(Y, 1) || throw(DimensionMismatch("Xp needs one row per site"))
     elseif ndims(Xp) == 3
-        size(Xp)[1:2] == size(Y) || throw(DimensionMismatch("Xp must be sites × surveys × k"))
+        size(Xp)[1:2] == size(Y) ||
+            throw(DimensionMismatch("Xp must be sites × surveys × k"))
     else
         throw(ArgumentError("Xp must be a matrix or a 3-d array"))
     end
-    return SingleSeasonOccupancyModel(Y, Xψ, Xp, vcat(string.(ψnames), string.(pnames)))
+    data = _build_occupancy_data(Y, Xψ, Xp, ψnames, pnames)
+    return SingleSeasonOccupancyModel(Y, Xψ, Xp, vcat(string.(ψnames), string.(pnames)),
+                                      data)
 end
 
 parameter_names(m::SingleSeasonOccupancyModel) = m.names
 LogDensityProblems.dimension(m::SingleSeasonOccupancyModel) = length(m.names)
-LogDensityProblems.capabilities(::Type{<:SingleSeasonOccupancyModel}) =
-    LogDensityProblems.LogDensityOrder{0}()
+function LogDensityProblems.capabilities(::Type{<:SingleSeasonOccupancyModel})
+    return LogDensityProblems.LogDensityOrder{0}()
+end
 
 function LogDensityProblems.logdensity(m::SingleSeasonOccupancyModel, θ::AbstractVector)
-    kψ = size(m.Xψ, 2)
-    βψ, βp = view(θ, 1:kψ), view(θ, kψ+1:length(θ))
-    s = zero(eltype(θ))
-    J = size(m.Y, 2)
-    for i in axes(m.Y, 1)
-        ψ = _expit(dot(view(m.Xψ, i, :), βψ))
-        p = ndims(m.Xp) == 2 ? _expit(dot(view(m.Xp, i, :), βp)) :
-            [_expit(dot(view(m.Xp, i, j, :), βp)) for j in 1:J]
-        s += occupancy_loglikelihood(view(m.Y, i, :), ψ, p)
-    end
-    return s
+    return EcologicalMonitoring.occupancy_loglikelihood(m.data, θ)
 end
 
 """
-    maximum_likelihood(m::SingleSeasonOccupancyModel; x0 = zeros(dim)) -> NamedTuple
+    maximum_likelihood(m::SingleSeasonOccupancyModel; x0 = nothing, iters = 2000, gtol = 1e-6) -> NamedTuple
 
-Maximum likelihood fit by BFGS. Returns `θ`, `names`, `se` (Wald), `loglik`, `deviance`
-(`−2 loglik`), `k`, `n` (sites, the AICc sample size) and `aicc`.
+Maximum likelihood fit delegating to `EcologicalMonitoring.fit_occupancy`. Returns `θ`,
+`names`, `se` (Wald), `loglik`, `deviance` (`−2 loglik`), `k`, `n` (sites, the AICc sample
+size) and `aicc`.
 """
-function maximum_likelihood(m::SingleSeasonOccupancyModel; x0 = nothing, iters::Integer = 2000,
-                            gtol::Real = 1e-6)
+function maximum_likelihood(m::SingleSeasonOccupancyModel; x0=nothing, iters::Integer=2000,
+                            gtol::Real=1e-6)
     k = length(m.names)
-    nll(θ) = -LogDensityProblems.logdensity(m, θ)
-    r = _ms_bfgs(nll, x0 === nothing ? zeros(k) : collect(float.(x0)); iters, gtol)
-    V, _ = _ms_vcov(-_ms_hessian(nll, r.x; h = 1e-4))
+    init = x0 === nothing ? nothing : collect(float.(x0))
+    fit = EcologicalMonitoring.fit_occupancy(m.data; init, maxiter=iters, g_tol=gtol)
     n = size(m.Y, 1)
-    ll = -r.f
-    return (θ = r.x, names = m.names, se = [v >= 0 ? sqrt(v) : NaN for v in LinearAlgebra.diag(V)],
-            loglik = ll, deviance = -2ll, k = k, n = n,
-            aicc = -2ll + 2k + 2k * (k + 1) / (n - k - 1))
+    ll = fit.loglik
+    return (θ=fit.coef, names=m.names, se=fit.se, loglik=ll, deviance=-2ll,
+            k=k, n=n, aicc=-2ll + 2k + 2k * (k + 1) / (n - k - 1))
 end

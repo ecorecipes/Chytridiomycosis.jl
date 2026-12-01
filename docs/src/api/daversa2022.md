@@ -56,7 +56,7 @@ DaversaParameters
 MultiHostPoolProblem
 daversa_doses
 species_reproduction_numbers
-next_generation_matrix
+next_generation_matrix(::DaversaParameters, ::AbstractVector)
 tank_reproduction_numbers
 ```
 

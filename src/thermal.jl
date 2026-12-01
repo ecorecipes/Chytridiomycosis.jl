@@ -11,15 +11,19 @@ const KELVIN_OFFSET = 273.15
 """
     ThermalPerformanceCurve
 
-Supertype of the thermal performance curves. Every curve `c` is callable as `c(T)` with `T` in
-°C, and returns a rate in the units of whatever it was built from. The curves are generic in
-the number type, so they work with automatic differentiation.
+Supertype of the thermal performance curves, subtyping `WildlifeEpidemiology.AbstractTPC`.
+Every curve `c` is callable as `c(T)` with `T` in °C (via
+`WildlifeEpidemiology.evaluate_tpc`), and returns a rate in the units of whatever it was
+built from. The curves are generic in the number type, so they work with automatic
+differentiation.
 
 Families: [`Briere`](@ref), [`CardinalTPC`](@ref), [`GaussianQuadratic`](@ref),
 [`SharpeSchoolfield`](@ref), [`Ratkowsky`](@ref), [`PolynomialTPC`](@ref) and
-[`InterpolatedTPC`](@ref). Use [`thermal_optimum`](@ref) to locate a curve's peak.
+[`InterpolatedTPC`](@ref). Standard curves ([`Briere`](@ref), [`GaussianQuadratic`](@ref),
+and high-temperature [`SharpeSchoolfield`](@ref)) delegate evaluation and analytical optima
+to `WildlifeEpidemiology`. Use [`thermal_optimum`](@ref) to locate a curve's peak.
 """
-abstract type ThermalPerformanceCurve end
+abstract type ThermalPerformanceCurve <: WildlifeEpidemiology.AbstractTPC end
 
 """
     Briere(; a, Tmin, Tmax, m = 2)
@@ -32,6 +36,9 @@ left-skewed, with an abrupt fall near `Tmax`.
 The second form takes the cardinal temperatures and the peak rate, which is what most chytrid
 papers report. The optimum satisfies `1/m = (Tmax − Topt)(1/Topt + 1/(Topt − Tmin))`, which
 fixes `m`, and then `a` gives `r(Topt) = rmax`. It needs `0 ≤ Tmin < Topt < Tmax`.
+
+For standard positive `Float64` parameters with `Tmin ≥ 0`, evaluation and analytical optima
+delegate to `WildlifeEpidemiology.BriereTPC`.
 """
 struct Briere{R<:Real} <: ThermalPerformanceCurve
     a::R
@@ -40,7 +47,7 @@ struct Briere{R<:Real} <: ThermalPerformanceCurve
     m::R
 end
 
-function Briere(; Tmin, Tmax, a = nothing, m = nothing, Topt = nothing, rmax = nothing)
+function Briere(; Tmin, Tmax, a=nothing, m=nothing, Topt=nothing, rmax=nothing)
     Tmin < Tmax || throw(ArgumentError("need Tmin < Tmax"))
     if Topt === nothing
         a === nothing && throw(ArgumentError("give either a (and m) or Topt and rmax"))
@@ -56,8 +63,29 @@ function Briere(; Tmin, Tmax, a = nothing, m = nothing, Topt = nothing, rmax = n
     return Briere(promote(a, Tmin, Tmax, m)...)
 end
 
-(c::Briere)(T) = c.Tmin < T < c.Tmax ? c.a * T * (T - c.Tmin) * (c.Tmax - T)^(1 / c.m) :
-                 zero(c.a * T)
+function WildlifeEpidemiology.BriereTPC(c::Briere)
+    return WildlifeEpidemiology.BriereTPC(c.a, c.Tmin, c.Tmax; m=c.m)
+end
+
+function _briere_delegatable(c::Briere)
+    return c isa Briere{Float64} &&
+           isfinite(c.a) && c.a > 0.0 &&
+           isfinite(c.Tmin) && c.Tmin >= 0.0 &&
+           isfinite(c.Tmax) && c.Tmax > 0.0 &&
+           isfinite(c.m) && c.m > 0.0
+end
+
+function WildlifeEpidemiology.evaluate_tpc(c::Briere, T::Real)
+    if _briere_delegatable(c)
+        return WildlifeEpidemiology.evaluate_tpc(WildlifeEpidemiology.BriereTPC(c), T)
+    end
+    return c.Tmin < T < c.Tmax ? c.a * T * (T - c.Tmin) * (c.Tmax - T)^(1 / c.m) :
+           zero(c.a * T)
+end
+
+function WildlifeEpidemiology.tpc_optimum(c::Briere)
+    return WildlifeEpidemiology.tpc_optimum(WildlifeEpidemiology.BriereTPC(c))
+end
 
 """
     CardinalTPC(; Tmin, Topt, Tmax, rmax)
@@ -87,11 +115,15 @@ function CardinalTPC(; Tmin, Topt, Tmax, rmax)
     return CardinalTPC(promote(Tmin, Topt, Tmax, rmax)...)
 end
 
-function (c::CardinalTPC)(T)
+function WildlifeEpidemiology.evaluate_tpc(c::CardinalTPC, T::Real)
     c.Tmin < T < c.Tmax || return zero(c.rmax * T)
     d = (c.Topt - c.Tmin) * ((c.Topt - c.Tmin) * (T - c.Topt) -
                              (c.Topt - c.Tmax) * (c.Topt + c.Tmin - 2T))
     return c.rmax * (T - c.Tmax) * (T - c.Tmin)^2 / d
+end
+
+function WildlifeEpidemiology.tpc_optimum(c::CardinalTPC)
+    return (; Topt=Float64(c.Topt), rmax=Float64(c.rmax))
 end
 
 """
@@ -101,6 +133,9 @@ A Gaussian rise and a quadratic fall (Deutsch et al. 2008):
 `rmax exp(−((T − Topt)/(2σ))²)` for `T ≤ Topt`, and
 `rmax (1 − ((T − Topt)/(Topt − CTmax))²)` for `Topt < T < CTmax`. It is zero from `CTmax`
 up. The curve is asymmetric, with a long cool tail and an abrupt upper decline.
+
+For positive `Float64` parameters, the rising and falling flanks delegate to
+`WildlifeEpidemiology.GaussianTPC` and `WildlifeEpidemiology.QuadraticTPC`.
 """
 struct GaussianQuadratic{R<:Real} <: ThermalPerformanceCurve
     rmax::R
@@ -115,10 +150,39 @@ function GaussianQuadratic(; rmax, Topt, σ, CTmax)
     return GaussianQuadratic(promote(rmax, Topt, σ, CTmax)...)
 end
 
-function (c::GaussianQuadratic)(T)
+function _gq_delegatable(c::GaussianQuadratic)
+    return c isa GaussianQuadratic{Float64} &&
+           isfinite(c.rmax) && c.rmax > 0.0 &&
+           isfinite(c.Topt) && isfinite(c.σ) && c.σ > 0.0 &&
+           isfinite(c.CTmax) && c.CTmax > c.Topt
+end
+
+function WildlifeEpidemiology.evaluate_tpc(c::GaussianQuadratic, T::Real)
+    if _gq_delegatable(c)
+        if T <= c.Topt
+            return WildlifeEpidemiology.evaluate_tpc(WildlifeEpidemiology.GaussianTPC(c.rmax,
+                                                                                      c.Topt,
+                                                                                      sqrt(2.0) *
+                                                                                      c.σ),
+                                                     T)
+        end
+        scale = c.rmax / (c.CTmax - c.Topt)^2
+        return WildlifeEpidemiology.evaluate_tpc(WildlifeEpidemiology.QuadraticTPC(scale,
+                                                                                   2.0 *
+                                                                                   c.Topt -
+                                                                                   c.CTmax,
+                                                                                   c.CTmax),
+                                                 T)
+    end
     T <= c.Topt && return c.rmax * exp(-((T - c.Topt) / (2c.σ))^2)
     T < c.CTmax && return c.rmax * (1 - ((T - c.Topt) / (c.Topt - c.CTmax))^2)
     return zero(c.rmax * T)
+end
+
+function WildlifeEpidemiology.tpc_optimum(c::GaussianQuadratic)
+    return WildlifeEpidemiology.tpc_optimum(WildlifeEpidemiology.GaussianTPC(c.rmax, c.Topt,
+                                                                             sqrt(2.0) *
+                                                                             c.σ))
 end
 
 """
@@ -135,6 +199,9 @@ Temperatures are given in °C and converted to kelvin, and `k` is Boltzmann's co
 eV K⁻¹. `Eh, El > 0`, and each inactivation term equals 1 at its half-inactivation
 temperature `Th` or `Tl`. Leave out `El` and `Tl` to drop low-temperature inactivation.
 `r_ref` is the uninhibited rate at `Tref`.
+
+When low-temperature inactivation is omitted and `Eh > E > 0`, evaluation and analytical
+optima delegate to `WildlifeEpidemiology.SharpeSchoolfieldTPC`.
 """
 struct SharpeSchoolfield{R<:Real} <: ThermalPerformanceCurve
     r_ref::R
@@ -147,20 +214,49 @@ struct SharpeSchoolfield{R<:Real} <: ThermalPerformanceCurve
     low::Bool
 end
 
-function SharpeSchoolfield(; r_ref, E, Eh, Th, El = nothing, Tl = nothing, Tref = 20)
-    (El === nothing) == (Tl === nothing) || throw(ArgumentError("give both El and Tl, or neither"))
+function SharpeSchoolfield(; r_ref, E, Eh, Th, El=nothing, Tl=nothing, Tref=20)
+    (El === nothing) == (Tl === nothing) ||
+        throw(ArgumentError("give both El and Tl, or neither"))
     low = El !== nothing
     vals = promote(r_ref, E, Eh, Th, low ? El : 0, low ? Tl : 0, Tref)
     return SharpeSchoolfield(vals..., low)
 end
 
-function (c::SharpeSchoolfield)(T)
+function WildlifeEpidemiology.SharpeSchoolfieldTPC(c::SharpeSchoolfield)
+    c.low &&
+        throw(ArgumentError("WildlifeEpidemiology.SharpeSchoolfieldTPC supports high-temperature inactivation only"))
+    return WildlifeEpidemiology.SharpeSchoolfieldTPC(c.r_ref, c.E, c.Eh, c.Th, c.Tref;
+                                                     boltzmann=BOLTZMANN_EV)
+end
+
+function _ss_delegatable(c::SharpeSchoolfield)
+    return !c.low && c isa SharpeSchoolfield{Float64} &&
+           isfinite(c.r_ref) && c.r_ref > 0.0 &&
+           isfinite(c.E) && c.E > 0.0 &&
+           isfinite(c.Eh) && c.Eh > c.E &&
+           isfinite(c.Th) && c.Th > -KELVIN_OFFSET &&
+           isfinite(c.Tref) && c.Tref > -KELVIN_OFFSET
+end
+
+function WildlifeEpidemiology.evaluate_tpc(c::SharpeSchoolfield, T::Real)
+    if _ss_delegatable(c)
+        return WildlifeEpidemiology.evaluate_tpc(WildlifeEpidemiology.SharpeSchoolfieldTPC(c),
+                                                 T)
+    end
     K(x) = x + KELVIN_OFFSET
     k, TK = BOLTZMANN_EV, K(T)
     num = c.r_ref * exp(c.E / k * (1 / K(c.Tref) - 1 / TK))
     den = 1 + exp(c.Eh / k * (1 / K(c.Th) - 1 / TK))
     c.low && (den += exp(c.El / k * (1 / TK - 1 / K(c.Tl))))
     return num / den
+end
+
+function WildlifeEpidemiology.tpc_optimum(c::SharpeSchoolfield)
+    if _ss_delegatable(c)
+        return WildlifeEpidemiology.tpc_optimum(WildlifeEpidemiology.SharpeSchoolfieldTPC(c))
+    end
+    Topt = _golden_optimum(c, -5.0, 45.0, 0.01)
+    return (; Topt, rmax=Float64(c(Topt)))
 end
 
 """
@@ -181,8 +277,10 @@ function Ratkowsky(; b, Tmin, c, Tmax)
     return Ratkowsky(promote(b, Tmin, c, Tmax)...)
 end
 
-(c::Ratkowsky)(T) = c.Tmin < T < c.Tmax ?
-    (c.b * (T - c.Tmin) * (1 - exp(c.c * (T - c.Tmax))))^2 : zero(c.b * T)
+function WildlifeEpidemiology.evaluate_tpc(c::Ratkowsky, T::Real)
+    return c.Tmin < T < c.Tmax ?
+           (c.b * (T - c.Tmin) * (1 - exp(c.c * (T - c.Tmax))))^2 : zero(c.b * T)
+end
 
 """
     PolynomialTPC(coefficients; Tmin = -Inf, Tmax = Inf, nonnegative = true)
@@ -199,11 +297,14 @@ struct PolynomialTPC{R<:Real} <: ThermalPerformanceCurve
     nonnegative::Bool
 end
 
-PolynomialTPC(coefficients::AbstractVector{<:Real}; Tmin::Real = -Inf, Tmax::Real = Inf,
-              nonnegative::Bool = true) =
-    PolynomialTPC(collect(float.(coefficients)), Float64(Tmin), Float64(Tmax), nonnegative)
+function PolynomialTPC(coefficients::AbstractVector{<:Real}; Tmin::Real=-Inf,
+                       Tmax::Real=Inf,
+                       nonnegative::Bool=true)
+    return PolynomialTPC(collect(float.(coefficients)), Float64(Tmin), Float64(Tmax),
+                         nonnegative)
+end
 
-function (c::PolynomialTPC)(T)
+function WildlifeEpidemiology.evaluate_tpc(c::PolynomialTPC, T::Real)
     c.Tmin <= T <= c.Tmax || return zero(first(c.coefficients) * T)
     y = evalpoly(T, c.coefficients)
     return c.nonnegative ? max(y, zero(y)) : y
@@ -224,17 +325,19 @@ struct InterpolatedTPC{R<:Real} <: ThermalPerformanceCurve
     extrapolation::Symbol
 end
 
-function InterpolatedTPC(temperatures::AbstractVector{<:Real}, values::AbstractVector{<:Real};
-                         extrapolation::Symbol = :zero)
+function InterpolatedTPC(temperatures::AbstractVector{<:Real},
+                         values::AbstractVector{<:Real};
+                         extrapolation::Symbol=:zero)
     length(temperatures) == length(values) >= 2 ||
         throw(ArgumentError("need at least two temperatures, one value each"))
-    extrapolation in (:zero, :flat) || throw(ArgumentError("extrapolation is :zero or :flat"))
+    extrapolation in (:zero, :flat) ||
+        throw(ArgumentError("extrapolation is :zero or :flat"))
     i = sortperm(temperatures)
     allunique(temperatures) || throw(ArgumentError("temperatures must be distinct"))
     return InterpolatedTPC(Float64.(temperatures[i]), collect(values[i]), extrapolation)
 end
 
-function (c::InterpolatedTPC)(T)
+function WildlifeEpidemiology.evaluate_tpc(c::InterpolatedTPC, T::Real)
     ts, vs = c.temperatures, c.values
     if T < ts[1] || T > ts[end]
         c.extrapolation === :zero && return zero(vs[1] * T)
@@ -245,14 +348,7 @@ function (c::InterpolatedTPC)(T)
     return (1 - w) * vs[j] + w * vs[j + 1]
 end
 
-"""
-    thermal_optimum(c::ThermalPerformanceCurve; range = (-5, 45), step = 0.01) -> Float64
-
-The temperature (°C) at which `c` peaks within `range`. It searches a grid of spacing `step`
-and then refines with a golden-section search around the best grid point.
-"""
-function thermal_optimum(c::ThermalPerformanceCurve; range = (-5.0, 45.0), step::Real = 0.01)
-    lo, hi = float.(range)
+function _golden_optimum(c, lo::Float64, hi::Float64, step::Real)
     Ts = lo:step:hi
     i = argmax(c.(Ts))
     a, b = max(lo, Ts[i] - step), min(hi, Ts[i] + step)
@@ -262,6 +358,52 @@ function thermal_optimum(c::ThermalPerformanceCurve; range = (-5.0, 45.0), step:
         c(x1) >= c(x2) ? (b = x2) : (a = x1)
     end
     return (a + b) / 2
+end
+
+function _analytical_optimum(c::WildlifeEpidemiology.BriereTPC)
+    return WildlifeEpidemiology.tpc_optimum(c).Topt
+end
+function _analytical_optimum(c::WildlifeEpidemiology.QuadraticTPC)
+    return WildlifeEpidemiology.tpc_optimum(c).Topt
+end
+function _analytical_optimum(c::WildlifeEpidemiology.GaussianTPC)
+    return WildlifeEpidemiology.tpc_optimum(c).Topt
+end
+function _analytical_optimum(c::WildlifeEpidemiology.SharpeSchoolfieldTPC)
+    return WildlifeEpidemiology.tpc_optimum(c).Topt
+end
+function _analytical_optimum(c::Briere)
+    return _briere_delegatable(c) ? WildlifeEpidemiology.tpc_optimum(c).Topt : nothing
+end
+function _analytical_optimum(c::GaussianQuadratic)
+    return _gq_delegatable(c) ? WildlifeEpidemiology.tpc_optimum(c).Topt : nothing
+end
+function _analytical_optimum(c::CardinalTPC)
+    return c.rmax > 0 ? WildlifeEpidemiology.tpc_optimum(c).Topt : nothing
+end
+function _analytical_optimum(c::SharpeSchoolfield)
+    return _ss_delegatable(c) ? WildlifeEpidemiology.tpc_optimum(c).Topt : nothing
+end
+_analytical_optimum(::WildlifeEpidemiology.AbstractTPC) = nothing
+
+"""
+    thermal_optimum(c::WildlifeEpidemiology.AbstractTPC; range = (-5, 45), step = 0.01) -> Float64
+
+The temperature (°C) at which `c` peaks within `range`. For curves with a closed-form
+unimodal optimum in `WildlifeEpidemiology` ([`Briere`](@ref), [`GaussianQuadratic`](@ref),
+[`CardinalTPC`](@ref), high-temperature [`SharpeSchoolfield`](@ref), and the concrete
+`WildlifeEpidemiology.AbstractTPC` families) whose peak lies inside `range`, delegates to
+`WildlifeEpidemiology.tpc_optimum`; otherwise searches a grid of spacing `step` and refines
+with golden-section search.
+"""
+function thermal_optimum(c::WildlifeEpidemiology.AbstractTPC; range=(-5.0, 45.0),
+                         step::Real=0.01)
+    lo, hi = float.(range)
+    opt = _analytical_optimum(c)
+    if opt !== nothing && lo <= opt <= hi
+        return Float64(opt)
+    end
+    return _golden_optimum(c, lo, hi, step)
 end
 
 """
@@ -279,7 +421,7 @@ The keyed form builds the curve from the compendium. So far this means
 `IsolateTPC(:kelly2024, "Eifel2019")`: Kelly et al.'s (2024) fitted polynomial for that
 isolate, on the 0–30 °C range they tested.
 """
-struct IsolateTPC{C<:ThermalPerformanceCurve}
+struct IsolateTPC{C<:WildlifeEpidemiology.AbstractTPC}
     pathogen::String
     isolate::String
     lineage::String
@@ -296,12 +438,13 @@ function IsolateTPC(key::Symbol, isolate::AbstractString)
     recs = parameter_records(key)
     any(r -> r.set == isolate, recs) ||
         throw(ArgumentError("$key has no isolate \"$isolate\""))
-    p = parameter_set(key; set = isolate)
+    p = parameter_set(key; set=isolate)
     coefs = [getfield(p, Symbol("c$k")) for k in 0:4 if haskey(p, Symbol("c$k"))]
     sys = recs[findfirst(r -> r.set == isolate, recs)].system
-    return IsolateTPC(get(sys, "pathogen", "Bsal"), String(isolate), get(sys, "lineage", ""),
-        "growth rate r (day⁻¹), total counts (GrowthCurver)",
-        PolynomialTPC(coefs; Tmin = p.T_tested_min, Tmax = p.T_tested_max), key)
+    return IsolateTPC(get(sys, "pathogen", "Bsal"), String(isolate),
+                      get(sys, "lineage", ""),
+                      "growth rate r (day⁻¹), total counts (GrowthCurver)",
+                      PolynomialTPC(coefs; Tmin=p.T_tested_min, Tmax=p.T_tested_max), key)
 end
 
 """
@@ -312,7 +455,7 @@ survival of infection. It is kept separate from pathogen curves ([`IsolateTPC`](
 that thermal mismatch can be built from the two. It is callable like its `curve`. No host
 curve has yet been verified for the compendium.
 """
-struct HostTPC{C<:ThermalPerformanceCurve}
+struct HostTPC{C<:WildlifeEpidemiology.AbstractTPC}
     species::String
     trait::String
     curve::C
@@ -330,13 +473,18 @@ records whose `system.temperature_C` is a number and whose parameter set starts 
 set_prefix = "table1")` gives the encystment rates of Table 1. Pass them to
 [`InterpolatedTPC`](@ref) or to a fit.
 """
-function thermal_data(key::Symbol, symbol::Symbol; set_prefix::AbstractString = "")
-    recs = [r for r in parameter_records(key) if r.symbol === symbol &&
-            startswith(r.set, set_prefix) && get(r.system, "temperature_C", "") isa Real]
-    isempty(recs) && throw(ArgumentError("$key has no $symbol records at stated temperatures"))
+function thermal_data(key::Symbol, symbol::Symbol; set_prefix::AbstractString="")
+    recs = [r
+            for r in parameter_records(key)
+            if r.symbol === symbol &&
+                   startswith(r.set, set_prefix) &&
+                   get(r.system, "temperature_C", "") isa Real]
+    isempty(recs) &&
+        throw(ArgumentError("$key has no $symbol records at stated temperatures"))
     Ts = [Float64(r.system["temperature_C"]) for r in recs]
-    allunique(Ts) || throw(ArgumentError("$key.$symbol: several records at one temperature; " *
-        "narrow them with set_prefix"))
+    allunique(Ts) ||
+        throw(ArgumentError("$key.$symbol: several records at one temperature; " *
+                            "narrow them with set_prefix"))
     i = sortperm(Ts)
     return Ts[i], [r.value for r in recs][i]
 end
@@ -355,8 +503,9 @@ Base.@kwdef struct SeasonalTemperature{R<:Real}
     period::R = 365.0
 end
 
-SeasonalTemperature(mean, amplitude, peak, period) =
-    SeasonalTemperature(promote(mean, amplitude, peak, period)...)
+function SeasonalTemperature(mean, amplitude, peak, period)
+    return SeasonalTemperature(promote(mean, amplitude, peak, period)...)
+end
 
 (s::SeasonalTemperature)(t) = s.mean + s.amplitude * cos(2π * (t - s.peak) / s.period)
 
@@ -392,8 +541,10 @@ end
 
 Stinner(; C, k1, k2, Topt) = Stinner(promote(C, k1, k2, Topt)...)
 
-(c::Stinner)(T) = T < c.Topt ? c.C / (1 + exp(c.k1 + c.k2 * T)) :
-                  c.C / (1 + exp(c.k1 + c.k2 * (2c.Topt - T)))
+function WildlifeEpidemiology.evaluate_tpc(c::Stinner, T::Real)
+    return T < c.Topt ? c.C / (1 + exp(c.k1 + c.k2 * T)) :
+           c.C / (1 + exp(c.k1 + c.k2 * (2c.Topt - T)))
+end
 
 """
     Logan10(; α, c, b, Tmax, ΔT)
@@ -412,8 +563,10 @@ end
 
 Logan10(; α, c, b, Tmax, ΔT) = Logan10(promote(α, c, b, Tmax, ΔT)...)
 
-(c::Logan10)(T) = T < c.Tmax ?
-    c.α * (1 / (1 + c.c * exp(-c.b * T)) - exp(-(c.Tmax - T) / c.ΔT)) : zero(c.α * T)
+function WildlifeEpidemiology.evaluate_tpc(c::Logan10, T::Real)
+    return T < c.Tmax ?
+           c.α * (1 / (1 + c.c * exp(-c.b * T)) - exp(-(c.Tmax - T) / c.ΔT)) : zero(c.α * T)
+end
 
 """
     SharpeSchoolfieldIkemoto(; ρ, TΦ, ΔHA, ΔHL, TL, ΔHH, TH, R = 1.987,
@@ -441,10 +594,13 @@ struct SharpeSchoolfieldIkemoto{R<:Real} <: ThermalPerformanceCurve
     kelvin_offset::R
 end
 
-SharpeSchoolfieldIkemoto(; ρ, TΦ, ΔHA, ΔHL, TL, ΔHH, TH, R = 1.987, kelvin_offset = KELVIN_OFFSET) =
-    SharpeSchoolfieldIkemoto(promote(ρ, TΦ, ΔHA, ΔHL, TL, ΔHH, TH, R, kelvin_offset)...)
+function SharpeSchoolfieldIkemoto(; ρ, TΦ, ΔHA, ΔHL, TL, ΔHH, TH, R=1.987,
+                                  kelvin_offset=KELVIN_OFFSET)
+    return SharpeSchoolfieldIkemoto(promote(ρ, TΦ, ΔHA, ΔHL, TL, ΔHH, TH, R,
+                                            kelvin_offset)...)
+end
 
-function (c::SharpeSchoolfieldIkemoto)(T)
+function WildlifeEpidemiology.evaluate_tpc(c::SharpeSchoolfieldIkemoto, T::Real)
     x = T + c.kelvin_offset
     num = c.ρ * (x / c.TΦ) * exp(c.ΔHA / c.R * (1 / c.TΦ - 1 / x))
     den = 1 + exp(c.ΔHL / c.R * (1 / c.TL - 1 / x)) + exp(c.ΔHH / c.R * (1 / c.TH - 1 / x))

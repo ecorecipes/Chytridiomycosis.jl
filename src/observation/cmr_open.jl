@@ -53,7 +53,8 @@ struct ArnasonSchwarzProblem
 end
 
 function ArnasonSchwarzProblem(histories::AbstractMatrix, st::MultiEventStructure;
-                               intervals::AbstractVector{<:Real} = ones(size(histories, 2) - 1))
+                               intervals::AbstractVector{<:Real}=ones(size(histories, 2) -
+                                                                      1))
     K = st.nstates
     size(st.assignment) == (K, K) && st.assignment == Matrix{Bool}(LinearAlgebra.I(K)) ||
         throw(ArgumentError("an Arnason–Schwarz model needs the identity state assignment"))
@@ -62,12 +63,14 @@ function ArnasonSchwarzProblem(histories::AbstractMatrix, st::MultiEventStructur
     all(>(0), intervals) || throw(ArgumentError("interval lengths must be positive"))
     inner = MultiEventProblem(histories, st)
     free = setdiff(1:length(inner.names), inner.blocks.initial)
-    return ArnasonSchwarzProblem(inner, collect(Float64, intervals), free, inner.names[free])
+    return ArnasonSchwarzProblem(inner, collect(Float64, intervals), free,
+                                 inner.names[free])
 end
 
 LogDensityProblems.dimension(p::ArnasonSchwarzProblem) = length(p.free)
-LogDensityProblems.capabilities(::Type{<:ArnasonSchwarzProblem}) =
-    LogDensityProblems.LogDensityOrder{0}()
+function LogDensityProblems.capabilities(::Type{<:ArnasonSchwarzProblem})
+    return LogDensityProblems.LogDensityOrder{0}()
+end
 
 function _as_full(prob::ArnasonSchwarzProblem, θ::AbstractVector)
     x = zeros(eltype(θ), length(prob.inner.names))
@@ -84,7 +87,7 @@ interval length for the interval survival), `transition` (`K×K×(T − 1)`) and
 """
 function arnason_schwarz_parameters(prob::ArnasonSchwarzProblem, θ::AbstractVector)
     par = multievent_parameters(prob.inner, _as_full(prob, θ))
-    return (survival = par.survival, transition = par.transition, detection = par.detection)
+    return (survival=par.survival, transition=par.transition, detection=par.detection)
 end
 
 function _as_logliks(prob::ArnasonSchwarzProblem, θ::AbstractVector)
@@ -93,7 +96,7 @@ function _as_logliks(prob::ArnasonSchwarzProblem, θ::AbstractVector)
     K = prob.inner.structure.nstates
     T = size(H, 2)
     Φ = [survival_transition(view(par.survival, :, t) .^ prob.intervals[t],
-                             view(par.transition, :, :, t)) for t in 1:T-1]
+                             view(par.transition, :, :, t)) for t in 1:(T - 1)]
     δ = Matrix{eltype(par.detection)}(LinearAlgebra.I(K))
     B = [multievent_emission(view(par.detection, :, t - 1), δ) for t in 2:T]
     R = eltype(B[1])
@@ -103,17 +106,19 @@ function _as_logliks(prob::ArnasonSchwarzProblem, θ::AbstractVector)
         init = zeros(R, K + 1)
         init[H[r, f]] = 1
         L = ones(R, T - f + 1, K + 1)
-        for t in f+1:T
+        for t in (f + 1):T
             o = H[r, t]
             o === missing && continue
             L[t-f+1, :] .= view(B[t-1], :, o + 1)
         end
-        out[r] = hmm_loglikelihood(init, Φ[f:T-1], L)
+        out[r] = hmm_loglikelihood(init, Φ[f:(T - 1)], L)
     end
     return out
 end
 
-pointwise_loglikelihood(prob::ArnasonSchwarzProblem, θ::AbstractVector) = _as_logliks(prob, θ)
+function pointwise_loglikelihood(prob::ArnasonSchwarzProblem, θ::AbstractVector)
+    return _as_logliks(prob, θ)
+end
 
 function LogDensityProblems.logdensity(prob::ArnasonSchwarzProblem, θ::AbstractVector)
     ll = sum(prob.inner.counts .* _as_logliks(prob, θ))
@@ -143,8 +148,8 @@ end
 
 # solve(prob::ArnasonSchwarzProblem; x0 = zeros, iters = 2000). Documented in the problem.
 function CommonSolve.solve(prob::ArnasonSchwarzProblem;
-                           x0::AbstractVector = zeros(LogDensityProblems.dimension(prob)),
-                           iters::Integer = 2000)
+                           x0::AbstractVector=zeros(LogDensityProblems.dimension(prob)),
+                           iters::Integer=2000)
     f(θ) = -LogDensityProblems.logdensity(prob, θ)
     r = _ms_bfgs(f, x0; iters)
     V, def = _ms_vcov(-_ms_hessian(f, r.x))
@@ -183,13 +188,14 @@ struct PopanProblem
     names::Vector{Symbol}
 end
 
-function PopanProblem(histories::AbstractMatrix; survival::Symbol = :constant,
-                      detection::Symbol = :time, entry::Symbol = :time,
-                      intervals::AbstractVector{<:Real} = ones(size(histories, 2) - 1))
+function PopanProblem(histories::AbstractMatrix; survival::Symbol=:constant,
+                      detection::Symbol=:time, entry::Symbol=:time,
+                      intervals::AbstractVector{<:Real}=ones(size(histories, 2) - 1))
     n, T = size(histories)
     T >= 3 || throw(ArgumentError("need at least three occasions"))
     for s in (survival, detection, entry)
-        s in POPAN_STRUCTURES || throw(ArgumentError("structure :$s not in $POPAN_STRUCTURES"))
+        s in POPAN_STRUCTURES ||
+            throw(ArgumentError("structure :$s not in $POPAN_STRUCTURES"))
     end
     length(intervals) == T - 1 || throw(DimensionMismatch("need $(T - 1) interval lengths"))
     pooled = Dict{Vector{Bool},Int}()
@@ -205,8 +211,8 @@ function PopanProblem(histories::AbstractMatrix; survival::Symbol = :constant,
         S[r, :] .= h
     end
     counts = [pooled[h] for h in order]
-    sizes = (survival = survival === :time ? T - 1 : 1, detection = detection === :time ? T : 1,
-             entry = entry === :time ? T - 1 : 1, N = 1)
+    sizes = (survival=survival === :time ? T - 1 : 1, detection=detection === :time ? T : 1,
+             entry=entry === :time ? T - 1 : 1, N=1)
     names = Symbol[]
     blocks = Dict{Symbol,UnitRange{Int}}()
     for (c, m) in pairs(sizes)
@@ -219,7 +225,9 @@ function PopanProblem(histories::AbstractMatrix; survival::Symbol = :constant,
 end
 
 LogDensityProblems.dimension(p::PopanProblem) = length(p.names)
-LogDensityProblems.capabilities(::Type{<:PopanProblem}) = LogDensityProblems.LogDensityOrder{0}()
+function LogDensityProblems.capabilities(::Type{<:PopanProblem})
+    return LogDensityProblems.LogDensityOrder{0}()
+end
 
 """
     popan_parameters(prob::PopanProblem, θ) -> NamedTuple
@@ -239,7 +247,7 @@ function popan_parameters(prob::PopanProblem, θ::AbstractVector)
     w, w0 = _ms_softmax(η)
     pent = vcat(w0, w)
     N = prob.u + exp(θ[prob.blocks.N[1]])
-    return (survival = φ, detection = p, entry = pent, N = N)
+    return (survival=φ, detection=p, entry=pent, N=N)
 end
 
 function LogDensityProblems.logdensity(prob::PopanProblem, θ::AbstractVector)
@@ -251,12 +259,12 @@ function LogDensityProblems.logdensity(prob::PopanProblem, θ::AbstractVector)
     R = eltype(p)
     ψ = Vector{R}(undef, T)
     ψ[1] = pent[1]
-    for t in 1:T-1
+    for t in 1:(T - 1)
         ψ[t+1] = ψ[t] * (1 - p[t]) * φ[t] + pent[t+1]
     end
     χ = Vector{R}(undef, T)
     χ[T] = one(R)
-    for t in T-1:-1:1
+    for t in (T - 1):-1:1
         χ[t] = (1 - φ[t]) + φ[t] * (1 - p[t+1]) * χ[t+1]
     end
     P0 = 1 - sum(ψ .* p)
@@ -266,7 +274,7 @@ function LogDensityProblems.logdensity(prob::PopanProblem, θ::AbstractVector)
         f = findfirst(view(S, r, :))
         l = findlast(view(S, r, :))
         lp = log(ψ[f] * p[f]) + log(χ[l])
-        for t in f:l-1
+        for t in f:(l - 1)
             lp += log(φ[t]) + (S[r, t+1] ? log(p[t+1]) : log1p(-p[t+1]))
         end
         ll += prob.counts[r] * lp - lg(prob.counts[r] + 1)
@@ -298,16 +306,52 @@ struct PopanFit
     gradient::Vector{Float64}
 end
 
+function _popan_expand_histories(prob::PopanProblem)
+    T = size(prob.seen, 2)
+    H = Matrix{Int}(undef, prob.u, T)
+    row = 0
+    for r in axes(prob.seen, 1)
+        c = prob.counts[r]
+        for _ in 1:c
+            row += 1
+            for t in 1:T
+                H[row, t] = prob.seen[r, t] ? 1 : 0
+            end
+        end
+    end
+    return H
+end
+
 # solve(prob::PopanProblem; x0, iters = 3000). Documented in PopanProblem.
-function CommonSolve.solve(prob::PopanProblem; x0::Union{Nothing,AbstractVector} = nothing,
-                           iters::Integer = 3000)
+# Delegates to `EcologicalMonitoring.fit_popan` when `x0 === nothing` and `T >= 3`.
+function CommonSolve.solve(prob::PopanProblem; x0::Union{Nothing,AbstractVector}=nothing,
+                           iters::Integer=3000)
+    f(θ) = -LogDensityProblems.logdensity(prob, θ)
+    if x0 === nothing && size(prob.seen, 2) >= 3
+        H = _popan_expand_histories(prob)
+        em = EcologicalMonitoring.fit_popan(H; phi=prob.survival, p=prob.detection,
+                                            entry=prob.entry, intervals=prob.intervals,
+                                            maxiter=iters)
+        θ = em.coef
+        V = em.vcov
+        def = em.rank_deficiency
+        ll = em.loglik
+        k = length(θ) - def
+        par = popan_parameters(prob, θ)
+        iN = prob.blocks.N[1]
+        f0 = exp(θ[iN])
+        se = V[iN, iN] >= 0 ? sqrt(V[iN, iN]) : NaN
+        ci = isfinite(se) ? (prob.u + f0 * exp(-1.96se), prob.u + f0 * exp(1.96se)) :
+             (NaN, NaN)
+        grad = _ms_grad(f, θ)
+        return PopanFit(prob, θ, V, def, ll, -2ll, k, -2ll + 2k, par, par.N, ci, grad)
+    end
     if x0 === nothing
         x0 = zeros(LogDensityProblems.dimension(prob))
         x0[prob.blocks.survival] .= 2.0
         x0[prob.blocks.detection] .= -1.0
         x0[prob.blocks.N] .= log(prob.u)
     end
-    f(θ) = -LogDensityProblems.logdensity(prob, θ)
     r = _ms_bfgs(f, x0; iters)
     V, def = _ms_vcov(-_ms_hessian(f, r.x))
     ll = -r.f

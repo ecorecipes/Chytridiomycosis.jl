@@ -21,7 +21,15 @@ using LogDensityProblems: LogDensityProblems
 using TOML
 using ResilienceCore: ResilienceCore, ContinuousJacobian
 using DynamicalResilience: DynamicalResilience
-import StructuredPopulationCore: to_ode_problem
+using EcologicalMonitoring: EcologicalMonitoring
+import EcologicalMonitoring: detection_probability
+using IntegralProjectionModels: IntegralProjectionModels
+using StructuredPopulationCore: StructuredPopulationCore, ContinuousDomain, DiscreteDomain,
+                                ProductDomain
+import StructuredPopulationCore: to_ode_problem, to_discrete_problem, meshpoints,
+                                 stable_distribution
+using WildlifeEpidemiology: WildlifeEpidemiology
+import WildlifeEpidemiology: next_generation_matrix
 
 @doc """
     to_ode_problem(prob)

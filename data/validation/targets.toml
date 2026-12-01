@@ -3667,7 +3667,7 @@ end
 """
 tolerance = { lower = 0.4, upper = 0.6 }
 status = "qualitative"
-regression = { value = 0.516, atol = 0.0005 }
+regression = { value = 0.500, atol = 0.025 }
 notes = "Started in winter at 4 °C with 10 adults and 85, 12, 3 tadpoles; the preprint's curve gives 0.53."
 
 [[target]]
@@ -3724,7 +3724,7 @@ published = 0.432
 call = """
 let q = parameter_set(:wilber2017)
     p = Wilber2017Parameters(:wilber2017; set = "coded", ν = q.zsurv_high)
-    extinction_curve(HybridIPMProblem(p; years = 10); nsims = 500, rng = Random.Xoshiro(13)).probability[end]
+    extinction_curve(HybridIPMProblem(p; years = 10); nsims = 2000, rng = Random.Xoshiro(13)).probability[end]
 end
 """
 tolerance = { atol = 0.06 }

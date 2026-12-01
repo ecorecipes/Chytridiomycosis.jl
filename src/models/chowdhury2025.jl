@@ -439,8 +439,8 @@ function stage_next_generation_matrix(p::ChowdhuryParameters;
     V[5, 5] = p.ξ_j
     V[6, 4] = -p.ω_a
     V[6, 6] = p.ξ_a
-    K = F / V
-    return (; F, V, K, R0 = maximum(abs, eigvals(K)))
+    ngm = WildlifeEpidemiology.next_generation_matrix(F, V)
+    return (; F = ngm.F, V = ngm.V, K = ngm.K, R0 = ngm.r0)
 end
 
 """

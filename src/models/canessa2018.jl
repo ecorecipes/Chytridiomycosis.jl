@@ -398,8 +398,8 @@ canessa_growth_variance(p::CanessaParameters, z::Real) = p.σ2G * exp(p.b7 * min
 function _canessa_mesh(mesh)
     lo, hi, n = mesh
     n >= 2 && hi > lo || throw(ArgumentError("mesh must be (lower, upper, n) with n ≥ 2"))
-    h = (hi - lo) / n
-    return [lo + (i - 0.5) * h for i in 1:n], h
+    dom = ContinuousDomain(Float64(lo), Float64(hi), Int(n))
+    return StructuredPopulationCore.meshpoints(dom), StructuredPopulationCore.step_size(dom)
 end
 
 const _CANESSA_DEFAULT_MESH = (-10.0, 15.0, 300)

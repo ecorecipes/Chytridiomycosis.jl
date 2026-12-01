@@ -247,8 +247,8 @@ function next_generation_matrix(p::DaversaParameters, H::AbstractVector;
     J = _infected_jacobian(rhs, x0, inf)
     F = _infected_jacobian(newinf, x0, inf)
     V = F .- J
-    K = F / V
-    return (; K, R0 = maximum(abs, eigvals(K)))
+    ngm = WildlifeEpidemiology.next_generation_matrix(F, V)
+    return (; ngm.K, R0 = ngm.r0)
 end
 
 # Central-difference Jacobian of f at x0, restricted to the rows and columns in idx

@@ -8,6 +8,8 @@ CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 DynamicalResilience = "54629d0c-0bd5-4489-a333-4d325b057304"
+EcologicalMonitoring = "1696a08e-021a-45e1-98bc-6d19b02d7a40"
+IntegralProjectionModels = "00376763-44f4-49c9-a075-cdcba60854bb"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 LogDensityProblems = "6fdf6af0-433a-55f7-b3ed-c6c6e0b8df7c"
 OrdinaryDiffEqTsit5 = "b1df2697-797e-41e3-8120-5422d3b24e4a"
@@ -16,6 +18,7 @@ ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 StructuredPopulationCore = "33358fd2-7d60-4541-bded-caea801370e0"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+WildlifeEpidemiology = "ad171b5c-788d-4677-95a8-45fce9b447bb"
 
 [weakdeps]
 CategoricalPopulationDynamics = "04a5e6ed-5bdd-4eeb-ad4c-515b60df3359"
@@ -33,9 +36,12 @@ ChytridiomycosisTuringExt = "Turing"
 CategoricalPopulationDynamics = {url = "https://github.com/ecorecipes/CategoricalPopulationDynamics.jl"}
 DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
 DynamicalResilience = {url = "https://github.com/ecorecipes/DynamicalResilience.jl"}
+EcologicalMonitoring = {url = "https://github.com/ecorecipes/EcologicalMonitoring.jl"}
 FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
+IntegralProjectionModels = {url = "https://github.com/ecorecipes/IntegralProjectionModels.jl"}
 ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
 StructuredPopulationCore = {url = "https://github.com/ecorecipes/ProjectionModels.jl"}
+WildlifeEpidemiology = {url = "https://github.com/ecorecipes/WildlifeEpidemiology.jl"}
 
 [compat]
 CategoricalPopulationDynamics = "0.1"
@@ -44,17 +50,20 @@ Dates = "1.11.0"
 DecisionAnalysis = "0.1.1"
 Distributions = "0.25"
 DynamicalResilience = "0.3, 0.4"
+EcologicalMonitoring = "0.1"
 FiniteKernels = "0.1"
+IntegralProjectionModels = "0.2"
 LinearAlgebra = "1.12.0"
 LogDensityProblems = "2.2.1"
 OrdinaryDiffEqTsit5 = "2.1.5"
 Random = "1"
 ResilienceCore = "0.1"
 SciMLBase = "3.58.0"
-StructuredPopulationCore = "0.1"
+StructuredPopulationCore = "0.1.4"
 TOML = "1.0.3"
 Test = "1"
 Turing = "0.49"
+WildlifeEpidemiology = "0.1"
 julia = "1.13"
 
 [extras]

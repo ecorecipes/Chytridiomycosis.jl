@@ -1,14 +1,20 @@
 [deps]
-DynamicalResilience = "54629d0c-0bd5-4489-a333-4d325b057304"
-ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
-StructuredPopulationCore = "33358fd2-7d60-4541-bded-caea801370e0"
 Chytridiomycosis = "225de920-55da-40a7-8ddb-3f32ee84be8d"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DynamicalResilience = "54629d0c-0bd5-4489-a333-4d325b057304"
+EcologicalMonitoring = "1696a08e-021a-45e1-98bc-6d19b02d7a40"
+IntegralProjectionModels = "00376763-44f4-49c9-a075-cdcba60854bb"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+StructuredPopulationCore = "33358fd2-7d60-4541-bded-caea801370e0"
+WildlifeEpidemiology = "ad171b5c-788d-4677-95a8-45fce9b447bb"
 
 [sources]
 DynamicalResilience = {url = "https://github.com/ecorecipes/DynamicalResilience.jl"}
+EcologicalMonitoring = {url = "https://github.com/ecorecipes/EcologicalMonitoring.jl"}
+IntegralProjectionModels = {url = "https://github.com/ecorecipes/IntegralProjectionModels.jl"}
 ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
 StructuredPopulationCore = {url = "https://github.com/ecorecipes/ProjectionModels.jl"}
+WildlifeEpidemiology = {url = "https://github.com/ecorecipes/WildlifeEpidemiology.jl"}
 
 [compat]
 Documenter = "1"
