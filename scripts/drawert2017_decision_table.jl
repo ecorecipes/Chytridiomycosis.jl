@@ -24,8 +24,10 @@
 using Chytridiomycosis, Random, Statistics, TOML, Printf
 
 const C = Chytridiomycosis
-opts = Dict("draws" => "100", "actions" => "ten", "variants" => "baseline", "nrep" => "30", "threshold" => "0",
-            "out" => dirname(drawert2017_path()), "work" => "", "time" => "")
+opts = Dict(
+    "draws" => "100", "actions" => "ten", "variants" => "baseline", "nrep" => "30", "threshold" => "0",
+    "out" => dirname(drawert2017_path()), "work" => "", "time" => ""
+)
 for a in ARGS
     m = match(r"^--(\w+)=(.*)$", a)
     (m !== nothing && haskey(opts, m[1])) || error("unknown option $a")
@@ -51,12 +53,16 @@ if !isempty(opts["time"])
         Threads.@threads :dynamic for i in 1:n
             secs[i] = sum(C._drawert_decision_run(pts[i], v, a, 1; S_star)[2] for a in actions)
         end
-        @printf("%s: %d random points, %d actions, 1 replicate: %.2f s per point (median %.2f, max %.2f), %.3f s per run\n",
-                v, n, length(actions), mean(secs), median(secs), maximum(secs), mean(secs) / length(actions))
+        @printf(
+            "%s: %d random points, %d actions, 1 replicate: %.2f s per point (median %.2f, max %.2f), %.3f s per run\n",
+            v, n, length(actions), mean(secs), median(secs), maximum(secs), mean(secs) / length(actions)
+        )
         for g in (:A, :B, :C, :D, :E)
             k = findall(p -> p.group === g, pts)
-            isempty(k) || @printf("  group %s: %d points, %.3f s per run\n", g, length(k),
-                                  mean(secs[k]) / length(actions))
+            isempty(k) || @printf(
+                "  group %s: %d points, %.3f s per run\n", g, length(k),
+                mean(secs[k]) / length(actions)
+            )
         end
         flush(stdout)
     end
@@ -83,7 +89,7 @@ wall = @elapsed Threads.@threads :greedy for (v, d) in jobs
     k % 10 == 0 && (println(k, "/", length(jobs), " blocks"); flush(stdout))
 end
 
-total = Dict{String,Float64}()
+total = Dict{String, Float64}()
 nrows = 0
 open(joinpath(opts["out"], "decision_runs.csv"), "w") do f
     open(joinpath(opts["out"], "decision_runs_seconds.csv"), "w") do g
@@ -106,9 +112,13 @@ open(joinpath(opts["out"], "decision_draws.csv"), "w") do f
 end
 open(joinpath(opts["out"], "decision_design.toml"), "w") do f
     println(f, "# Written by scripts/drawert2017_decision_table.jl")
-    TOML.print(f, Dict("julia" => string(VERSION), "draws" => length(draws),
-        "actions" => C._drawert_action_label.(actions), "variants" => String.(variants),
-        "S_star" => S_star, "infection_threshold" => threshold,
-        "evaluation_days" => collect(C._DRAWERT_EVALUATION_DAYS), "replicates" => nrep, "rows" => nrows); sorted = true)
+    TOML.print(
+        f, Dict(
+            "julia" => string(VERSION), "draws" => length(draws),
+            "actions" => C._drawert_action_label.(actions), "variants" => String.(variants),
+            "S_star" => S_star, "infection_threshold" => threshold,
+            "evaluation_days" => collect(C._DRAWERT_EVALUATION_DAYS), "replicates" => nrep, "rows" => nrows
+        ); sorted = true
+    )
 end
 @printf("%d rows; CPU seconds by variant %s; wall %.0f s\n", nrows, total, wall)

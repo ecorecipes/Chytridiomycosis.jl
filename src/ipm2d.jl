@@ -22,7 +22,7 @@ and columns for `y`. `meshpoints(m)` returns the two vectors of bin midpoints vi
 `StructuredPopulationCore.axis_meshpoints`.
 """
 struct IPMMesh2D
-    domain::ProductDomain{2,Tuple{ContinuousDomain{Float64},ContinuousDomain{Float64}}}
+    domain::ProductDomain{2, Tuple{ContinuousDomain{Float64}, ContinuousDomain{Float64}}}
     x::IPMMesh
     y::IPMMesh
     function IPMMesh2D(x::IPMMesh, y::IPMMesh)
@@ -60,5 +60,5 @@ end
 # of y (summed over x), delegating to `StructuredPopulationCore.marginal`.
 function _mesh_marginals(m::IPMMesh2D, v::AbstractVector)
     return StructuredPopulationCore.marginal(m.domain, v, 1),
-           StructuredPopulationCore.marginal(m.domain, v, 2)
+        StructuredPopulationCore.marginal(m.domain, v, 2)
 end

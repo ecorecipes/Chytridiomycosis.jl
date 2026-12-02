@@ -31,12 +31,12 @@ using Random: Xoshiro
         @test size(prob.u0) == (1500, 3) && maximum(prob.u0[:, 3]) == ps.I0
         ode = to_ode_problem(prob)
         @test ode isa C.SciMLBase.ODEProblem
-        sol = solve(prob; saveat = 0.0:0.01:0.45, abstol = 1e-10, reltol = 1e-8)
+        sol = solve(prob; saveat = 0.0:0.01:0.45, abstol = 1.0e-10, reltol = 1.0e-8)
         @test C.SciMLBase.successful_retcode(sol)
         c = front_speed(prob, sol; window = (0.25, 0.45))
         @test isapprox(c, wave_speed(p); rtol = 0.01)                # 11.15 km/yr
         @test isapprox(c, C.discrete_wave_speed(p, prob.L / prob.n); rtol = 0.01)
-        @test C.discrete_wave_speed(p, 1e-4) ≈ wave_speed(p) rtol = 1e-4
+        @test C.discrete_wave_speed(p, 1.0e-4) ≈ wave_speed(p) rtol = 1.0e-4
         # behind the front the population has crashed ("almost zero", figure 1)
         u = sol.u[end]
         x = C.cell_centres(prob)
@@ -46,7 +46,7 @@ using Random: Xoshiro
         @test all(u[x .> xf + 0.2, 1] .> 0.99p.K)                   # untouched ahead of it
         # concentric spread in the plane (radial geometry) moves at the same speed
         rad = SchmidtPDEProblem(p; L = 6.0, n = 1500, geometry = :radial, tspan = (0.0, 0.45))
-        rsol = solve(rad; saveat = 0.0:0.01:0.45, abstol = 1e-10, reltol = 1e-8)
+        rsol = solve(rad; saveat = 0.0:0.01:0.45, abstol = 1.0e-10, reltol = 1.0e-8)
         @test isapprox(front_speed(rad, rsol; window = (0.25, 0.45)), wave_speed(p); rtol = 0.01)
         # lower carrying capacity, coarser grid: slower front, still eq. 2.4
         p5 = C.with(p; K = 5.0)
@@ -67,8 +67,8 @@ using Random: Xoshiro
             u0[1:10, 1] .= 1.0
             pc_prob = SchmidtPDEProblem(pc; L = 1.0, n = 100, geometry, u0, tspan = (0.0, 0.5))
             g = C.schmidt_grid(1.0, 100, geometry)
-            s = solve(pc_prob; abstol = 1e-12, reltol = 1e-10)
-            @test sum(s.u[end][:, 1] .* g.vol) ≈ sum(u0[:, 1] .* g.vol) rtol = 1e-8
+            s = solve(pc_prob; abstol = 1.0e-12, reltol = 1.0e-10)
+            @test sum(s.u[end][:, 1] .* g.vol) ≈ sum(u0[:, 1] .* g.vol) rtol = 1.0e-8
         end
         @test_throws ArgumentError SchmidtPDEProblem(p; geometry = :spherical)
         @test_throws ArgumentError SchmidtPDEProblem(p; n = 10, u0 = zeros(5, 3))
@@ -84,8 +84,10 @@ using Random: Xoshiro
         cp = SchmidtColonyProblem(p; μ = 1.0, tspan = (0.0, 3.0))
         rs = [solve(cp; rng = Xoshiro(i), saveat = [3.0], resolution = nothing) for i in 1:2000]
         @test isapprox(sum(r -> r.colonies[1], rs) / 2000, exp(3); rtol = 0.08)
-        @test isapprox(sum(r -> r.summed_area[1], rs) / 2000, scattered_colony_area(p, 3.0);
-            rtol = 0.08)
+        @test isapprox(
+            sum(r -> r.summed_area[1], rs) / 2000, scattered_colony_area(p, 3.0);
+            rtol = 0.08
+        )
         @test all(r -> isnan(r.infected_area[1]), rs)
         # ESM fig. S3 plots A(t)/habitat: 8.97 at μ = 1 and 0.128 at μ = 0.1 after 8 years,
         # reported as "≈9 %" and "≈0.1 %". As fractions, eq. 2.5 exceeds the habitat 9-fold.
@@ -94,8 +96,10 @@ using Random: Xoshiro
         @test round(scattered_colony_area(p, 8.0; μ = 0.1) / H, digits = 3) == 0.128
         # The explicit spatial process: overlaps and the habitat edge cap the infected area.
         big = SchmidtColonyProblem(p; μ = 1.0)
-        fr = [solve(big; rng = Xoshiro(i), saveat = [8.0], resolution = 4.0).fraction[1]
-              for i in 1:20]
+        fr = [
+            solve(big; rng = Xoshiro(i), saveat = [8.0], resolution = 4.0).fraction[1]
+                for i in 1:20
+        ]
         @test all(<=(1.0), fr)
         @test sum(fr) / 20 > 0.75                                   # far above "≈9 %"
         r1 = solve(big; rng = Xoshiro(3), saveat = 0:8, resolution = 4.0)
@@ -104,7 +108,9 @@ using Random: Xoshiro
         @test r1.colonies[end] == length(r1.times) && size(r1.positions) == (length(r1.times), 2)
         @test all(0 .<= r1.positions .<= sqrt(H))
         @test_throws ArgumentError SchmidtColonyProblem(p; origin = :nowhere)
-        @test_throws ErrorException solve(SchmidtColonyProblem(p; max_colonies = 5);
-            rng = Xoshiro(1), resolution = nothing)
+        @test_throws ErrorException solve(
+            SchmidtColonyProblem(p; max_colonies = 5);
+            rng = Xoshiro(1), resolution = nothing
+        )
     end
 end

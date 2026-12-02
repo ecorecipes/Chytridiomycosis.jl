@@ -29,13 +29,15 @@ Base.@kwdef struct RefugiaPrior
     β_max::Float64
     α_max::Float64
     ω_max::Float64
-    μ_max::Union{Nothing,Float64} = nothing
+    μ_max::Union{Nothing, Float64} = nothing
 end
 
 function RefugiaPrior(key::Symbol; set::AbstractString = "", μ_max = nothing)
     q = parameter_set(key; set)
-    return RefugiaPrior(; β_max = q.β_prior_max, α_max = q.α_prior_max, ω_max = q.ω_prior_max,
-                        μ_max)
+    return RefugiaPrior(;
+        β_max = q.β_prior_max, α_max = q.α_prior_max, ω_max = q.ω_prior_max,
+        μ_max
+    )
 end
 
 # Squared error of one simulated environment (8 × weeks) against every mesocosm in it.
@@ -59,8 +61,10 @@ The ABC summary statistic of Miller et al. (2025), Eq. (2). Each simulation is a
 with every mesocosm of its own environment, and the squared differences are summed. With
 `include_t0 = true` week 0 is included, as in the authors' `calc_summary_stats.R`.
 """
-function refugia_distance(d::RefugiaMesocosmData, sim_sh::AbstractMatrix,
-        sim_un::AbstractMatrix; include_t0::Bool = true)
+function refugia_distance(
+        d::RefugiaMesocosmData, sim_sh::AbstractMatrix,
+        sim_un::AbstractMatrix; include_t0::Bool = true
+    )
     size(sim_sh) == size(sim_un) == (8, length(d.weeks)) ||
         throw(DimensionMismatch("simulations must be 8 × $(length(d.weeks))"))
     k0 = include_t0 ? 1 : 2
@@ -96,11 +100,13 @@ Returns `(; names, accepted, distance, threshold, nsamples)`:
 
 See [`refugia_abc_summary`](@ref).
 """
-function refugia_abc(d::RefugiaMesocosmData = load_miller2025();
+function refugia_abc(
+        d::RefugiaMesocosmData = load_miller2025();
         prior::RefugiaPrior = RefugiaPrior(:miller2025), μ::Real = parameter_set(:miller2025).μ,
         nsamples::Integer = 10^6, acceptance::Real = 0.002, seed::Integer = 47,
         chunk::Integer = 10_000, include_t0::Bool = true,
-        base::RefugiaParameters = RefugiaParameters(:miller2025))
+        base::RefugiaParameters = RefugiaParameters(:miller2025)
+    )
     naccept = round(Int, acceptance * nsamples)
     1 <= naccept <= nsamples || throw(ArgumentError("acceptance × nsamples must be ≥ 1"))
     θ = zeros(nsamples, 5)
@@ -121,9 +127,12 @@ function refugia_abc(d::RefugiaMesocosmData = load_miller2025();
                 β_un = prior.β_max * rand(rng)
                 α = prior.α_max * rand(rng)
                 ω = prior.ω_max * rand(rng)
-                μi = prior.μ_max === nothing ? Float64(μ) : prior.μ_max * rand(rng)
-                p = RefugiaParameters(; β_sh, β_un, α, ω, μ = μi, γ1 = base.γ1, γ2 = base.γ2,
-                                      m = base.m)
+                μ_max = prior.μ_max
+                μi = μ_max === nothing ? Float64(μ) : μ_max * rand(rng)
+                p = RefugiaParameters(;
+                    β_sh, β_un, α, ω, μ = μi, γ1 = base.γ1, γ2 = base.γ2,
+                    m = base.m
+                )
                 _refugia_ssa!(out_sh, x, a, rng, p, β_sh, u0, tspan, d.weeks)
                 _refugia_ssa!(out_un, x, a, rng, p, β_un, u0, tspan, d.weeks)
                 θ[i, 1], θ[i, 2], θ[i, 3], θ[i, 4], θ[i, 5] = β_sh, β_un, α, ω, μi
@@ -133,8 +142,10 @@ function refugia_abc(d::RefugiaMesocosmData = load_miller2025();
     end
     foreach(wait, tasks)
     idx = sortperm(dist; alg = Base.Sort.DEFAULT_STABLE)[1:naccept]
-    return (; names = REFUGIA_ABC_NAMES, accepted = θ[idx, :], distance = dist[idx],
-            threshold = dist[idx[end]], nsamples = Int(nsamples))
+    return (;
+        names = REFUGIA_ABC_NAMES, accepted = θ[idx, :], distance = dist[idx],
+        threshold = dist[idx[end]], nsamples = Int(nsamples),
+    )
 end
 
 """
@@ -153,13 +164,19 @@ It also gives the effects of §3.2, which are ratios of posterior means:
 """
 function refugia_abc_summary(res)
     A = res.accepted
-    cols = (β_sh = A[:, 1], β_un = A[:, 2], α = A[:, 3], αβ_sh = A[:, 3] .* A[:, 1],
-            αβ_un = A[:, 3] .* A[:, 2], ω = A[:, 4], μ = A[:, 5])
-    summ(v) = (; mean = sum(v) / length(v), median = median(v), lo = quantile(v, 0.025),
-               hi = quantile(v, 0.975))
+    cols = (
+        β_sh = A[:, 1], β_un = A[:, 2], α = A[:, 3], αβ_sh = A[:, 3] .* A[:, 1],
+        αβ_un = A[:, 3] .* A[:, 2], ω = A[:, 4], μ = A[:, 5],
+    )
+    summ(v) = (;
+        mean = sum(v) / length(v), median = median(v), lo = quantile(v, 0.025),
+        hi = quantile(v, 0.975),
+    )
     s = map(summ, cols)
-    effects = (; refugia_effect = 1 - s.β_un.mean / s.β_sh.mean,
-               vaccination_effect_sh = 1 - s.αβ_sh.mean / s.β_sh.mean,
-               vaccination_effect_un = 1 - s.αβ_un.mean / s.β_un.mean)
+    effects = (;
+        refugia_effect = 1 - s.β_un.mean / s.β_sh.mean,
+        vaccination_effect_sh = 1 - s.αβ_sh.mean / s.β_sh.mean,
+        vaccination_effect_un = 1 - s.αβ_un.mean / s.β_un.mean,
+    )
     return merge(s, effects)
 end

@@ -100,8 +100,10 @@ Base.@kwdef struct DrawertParameters
     V::Float64 = 1.0
 end
 
-function DrawertParameters(key::Symbol; set::AbstractString = "",
-        point::Union{Nothing,Integer} = nothing, kwargs...)
+function DrawertParameters(
+        key::Symbol; set::AbstractString = "",
+        point::Union{Nothing, Integer} = nothing, kwargs...
+    )
     q = parameter_set(key; set)
     base = (; Smax = round(Int, q.Smax), S0 = round(Int, q.S0), Z0 = round(Int, q.Z0), V = q.V)
     if point !== nothing
@@ -109,8 +111,12 @@ function DrawertParameters(key::Symbol; set::AbstractString = "",
         r = _drawert_point(point)
         base = merge(base, (; N = r.N, γ = r.γ, η = r.η, ν0 = r.ν0, f = r.f, σ0 = r.σ0, μ = r.μ))
     elseif !isempty(set)
-        base = merge(base, (; N = round(Int, q.N), γ = q.γ, η = q.η, ν0 = q.ν0, f = q.f,
-                            σ0 = q.σ0, μ = q.μ))
+        base = merge(
+            base, (;
+                N = round(Int, q.N), γ = q.γ, η = q.η, ν0 = q.ν0, f = q.f,
+                σ0 = q.σ0, μ = q.μ,
+            )
+        )
     end
     return DrawertParameters(; merge(base, values(kwargs))...)
 end
@@ -156,8 +162,10 @@ sporangium_loss_rate(p::DrawertParameters, S) = p.σ0 + p.σ1 * S
 # The Briggs et al. (2010) parameters with the same Baseline dynamics: ν = ν0, σ = σ0 and the
 # same V, γ, f, μ, η and Smax (documented under DrawertParameters).
 BriggsParameters(p::DrawertParameters) =
-    BriggsParameters(; V = p.V, γ = p.γ, ν = p.ν0, f = p.f, μ = p.μ, η = p.η, σ = p.σ0,
-                     Smax = Float64(p.Smax))
+    BriggsParameters(;
+    V = p.V, γ = p.γ, ν = p.ν0, f = p.f, μ = p.μ, η = p.η, σ = p.σ0,
+    Smax = Float64(p.Smax)
+)
 
 """
     load_growth_rate(p::DrawertParameters) -> λ
@@ -181,10 +189,12 @@ The non-dimensional groups of Table 2 (ESM eqs 3–6), with `γ` read as `γ/V`:
 """
 function nondimensional_parameters(p::DrawertParameters)
     γ = p.γ / p.V
-    return (; c1 = p.η * p.ν0 * p.f / p.σ0,
-            c2 = γ * p.η * (1 - p.f) * p.ν0 * p.N / p.σ0^2,
-            c3 = γ * p.N / p.σ0,
-            c4 = p.μ / p.σ0)
+    return (;
+        c1 = p.η * p.ν0 * p.f / p.σ0,
+        c2 = γ * p.η * (1 - p.f) * p.ν0 * p.N / p.σ0^2,
+        c3 = γ * p.N / p.σ0,
+        c4 = p.μ / p.σ0,
+    )
 end
 
 """
@@ -198,8 +208,10 @@ function nondimensional_ranges(cs; as_printed::Bool = false)
     rng(f) = (v = [f(c) for c in cs]; maximum(v) - minimum(v))
     return as_printed ?
         (; c1 = rng(c -> c.c1), c2 = rng(c -> c.c2), c3 = rng(c -> c.c3), c4 = rng(c -> c.c4)) :
-        (; c1 = rng(c -> c.c1), c2 = rng(c -> log(c.c2)), c3 = rng(c -> log(c.c3)),
-         c4 = rng(c -> c.c4))
+        (;
+            c1 = rng(c -> c.c1), c2 = rng(c -> log(c.c2)), c3 = rng(c -> log(c.c3)),
+            c4 = rng(c -> c.c4),
+        )
 end
 
 """
@@ -223,8 +235,10 @@ function nondimensional_distance(a, b, r; as_printed::Bool = false)
         d2 = abs(log(r.c2))
         d3 = abs(log(r.c3))
     end
-    return sqrt(((a.c1 - b.c1) / r.c1)^2 + ((log(a.c2) - log(b.c2)) / d2)^2 +
-                ((log(a.c3) - log(b.c3)) / d3)^2 + ((a.c4 - b.c4) / r.c4)^2)
+    return sqrt(
+        ((a.c1 - b.c1) / r.c1)^2 + ((log(a.c2) - log(b.c2)) / d2)^2 +
+            ((log(a.c3) - log(b.c3)) / d3)^2 + ((a.c4 - b.c4) / r.c4)^2
+    )
 end
 
 # The quasi-steady per-frog gain K: with Z at γ/V Z = γη(1−f)N S/(γN + μV) for N frogs that
@@ -268,11 +282,15 @@ with `K` as in [`equilibrium_load_ratio`](@ref). ESM eq. (11) prints
 `as_printed = true` uses it. The printed ν1 does not give loads that level off at
 `S* × Smax`.
 """
-function drawert_variant(p::DrawertParameters, variant::Symbol; S_star::Real = 1.2,
-        as_printed::Bool = false)
+function drawert_variant(
+        p::DrawertParameters, variant::Symbol; S_star::Real = 1.2,
+        as_printed::Bool = false
+    )
     variant in DRAWERT_VARIANTS || throw(ArgumentError("variant must be one of $DRAWERT_VARIANTS"))
-    b = DrawertParameters(; N = p.N, γ = p.γ, η = p.η, ν0 = p.ν0, f = p.f, σ0 = p.σ0, μ = p.μ,
-        Smax = p.Smax, S0 = p.S0, Z0 = p.Z0, V = p.V)
+    b = DrawertParameters(;
+        N = p.N, γ = p.γ, η = p.η, ν0 = p.ν0, f = p.f, σ0 = p.σ0, μ = p.μ,
+        Smax = p.Smax, S0 = p.S0, Z0 = p.Z0, V = p.V
+    )
     variant === :baseline && return b
     S_star > 0 || throw(ArgumentError("S_star must be positive"))
     K = _drawert_K(b)
@@ -281,12 +299,16 @@ function drawert_variant(p::DrawertParameters, variant::Symbol; S_star::Real = 1
     scale = S_star * p.Smax
     if variant === :nu
         ν1 = as_printed ? p.ν0 * p.γ * p.η * (1 - p.f) * p.N / (p.σ0 * (p.γ * p.N + p.μ * p.V)) / scale :
-             log(p.ν0 * K / p.σ0) / scale
-        return DrawertParameters(; N = b.N, γ = b.γ, η = b.η, ν0 = b.ν0, f = b.f, σ0 = b.σ0,
-            μ = b.μ, ν1, Smax = b.Smax, S0 = b.S0, Z0 = b.Z0, V = b.V)
+            log(p.ν0 * K / p.σ0) / scale
+        return DrawertParameters(;
+            N = b.N, γ = b.γ, η = b.η, ν0 = b.ν0, f = b.f, σ0 = b.σ0,
+            μ = b.μ, ν1, Smax = b.Smax, S0 = b.S0, Z0 = b.Z0, V = b.V
+        )
     end
-    return DrawertParameters(; N = b.N, γ = b.γ, η = b.η, ν0 = b.ν0, f = b.f, σ0 = b.σ0,
-        μ = b.μ, σ1 = (p.ν0 * K - p.σ0) / scale, Smax = b.Smax, S0 = b.S0, Z0 = b.Z0, V = b.V)
+    return DrawertParameters(;
+        N = b.N, γ = b.γ, η = b.η, ν0 = b.ν0, f = b.f, σ0 = b.σ0,
+        μ = b.μ, σ1 = (p.ν0 * K - p.σ0) / scale, Smax = b.Smax, S0 = b.S0, Z0 = b.Z0, V = b.V
+    )
 end
 
 # --------------------------------------------------------------------------------------------
@@ -338,8 +360,10 @@ function drawert_interventions(key::Symbol = :drawert2017)
     q = parameter_set(key)
     days = (q.day_1, q.day_2, q.day_3)
     fracs = (q.fraction_1, q.fraction_2, q.fraction_3)
-    return [DrawertIntervention(k, d, x) for k in DRAWERT_INTERVENTION_KINDS for d in days
-            for x in fracs]
+    return [
+        DrawertIntervention(k, d, x) for k in DRAWERT_INTERVENTION_KINDS for d in days
+            for x in fracs
+    ]
 end
 
 # --------------------------------------------------------------------------------------------
@@ -352,7 +376,7 @@ Path of the bundled table of the 2132 Baseline parameter points, with the author
 30-run summaries for each (figshare 10.6084/m9.figshare.5328127, CC BY 4.0). See
 `data/drawert2017/README.md`.
 """
-drawert2017_path() = joinpath(pkgdir(@__MODULE__), "data", "drawert2017", "baseline_points.csv")
+drawert2017_path() = joinpath(_pkgdir(), "data", "drawert2017", "baseline_points.csv")
 
 """
     load_drawert2017_reproduction() -> Dict{String,Any}
@@ -364,7 +388,7 @@ seeded runs of the other `scripts/drawert2017_*.jl`. Tables include `baseline_sa
 authors' own per-point summaries are in [`load_drawert2017`](@ref).
 """
 load_drawert2017_reproduction() =
-    TOML.parsefile(joinpath(pkgdir(@__MODULE__), "data", "drawert2017", "reproduction.toml"))
+    TOML.parsefile(joinpath(_pkgdir(), "data", "drawert2017", "reproduction.toml"))
 
 const _DRAWERT_COLUMNS = (
     id = "ID", N = "param_Nfrogs", γ = "param_gamma", η = "param_eta", ν0 = "param_nu",
@@ -375,7 +399,8 @@ const _DRAWERT_COLUMNS = (
     mean_days_to_F0 = "data_meanDaysToF0", std_days_to_F0 = "data_stdDaysToF0",
     frac_persistence = "data_fracPersistence", frac_frogs_extinct = "data_fracFrogsExtinct",
     frac_fungus_extinct = "data_fracFungusExtinct", λ = "data_lambda",
-    simulation_time = "simulation_time")
+    simulation_time = "simulation_time",
+)
 
 const _DRAWERT_TABLE = Ref{Any}(nothing)
 
@@ -400,13 +425,21 @@ function load_drawert2017()
     _DRAWERT_TABLE[] === nothing || return _DRAWERT_TABLE[]::Vector
     lines = filter(!isempty ∘ strip, readlines(drawert2017_path()))
     header = split(lines[1], ',')
-    idx = map(c -> (i = findfirst(==(c), header);
-                    i === nothing ? throw(ArgumentError("column $c missing")) : i), _DRAWERT_COLUMNS)
+    idx = map(
+        c -> (
+            i = findfirst(==(c), header);
+            i === nothing ? throw(ArgumentError("column $c missing")) : i
+        ), _DRAWERT_COLUMNS
+    )
     rows = map(lines[2:end]) do l
         v = split(l, ',')
         get(k) = parse(Float64, v[idx[k]])
-        NamedTuple{keys(_DRAWERT_COLUMNS)}(Tuple(k in (:id, :N) ? round(Int, get(k)) : get(k)
-                                                 for k in keys(_DRAWERT_COLUMNS)))
+        NamedTuple{keys(_DRAWERT_COLUMNS)}(
+            Tuple(
+                k in (:id, :N) ? round(Int, get(k)) : get(k)
+                    for k in keys(_DRAWERT_COLUMNS)
+            )
+        )
     end
     sort!(rows; by = r -> r.id)
     _DRAWERT_TABLE[] = rows
@@ -428,16 +461,22 @@ The points are a **space-filling design over plausible ranges, not a posterior**
 were fitted, and no point is more probable than another. Averages over them depend on the
 ranges and on the design.
 """
-drawert2017_draws() = [(; draw_id = r.id, group = survival_group(r.mean_surviving, r.std_surviving),
-                        N = r.N, γ = r.γ, η = r.η, ν0 = r.ν0, f = r.f, σ0 = r.σ0, μ = r.μ,
-                        load_growth_rate = r.λ,
-                        Base.structdiff(r, NamedTuple{(:id, :N, :γ, :η, :ν0, :f, :σ0, :μ, :λ)})...)
-                       for r in load_drawert2017()]
+drawert2017_draws() = [
+    (;
+        draw_id = r.id, group = survival_group(r.mean_surviving, r.std_surviving),
+        N = r.N, γ = r.γ, η = r.η, ν0 = r.ν0, f = r.f, σ0 = r.σ0, μ = r.μ,
+        load_growth_rate = r.λ,
+        Base.structdiff(r, NamedTuple{(:id, :N, :γ, :η, :ν0, :f, :σ0, :μ, :λ)})...,
+    )
+        for r in load_drawert2017()
+]
 
 # Parameters from a point id, or from a row with the point's parameters (documented above).
 DrawertParameters(id::Integer; kwargs...) = DrawertParameters(:drawert2017; point = id, kwargs...)
-DrawertParameters(r::NamedTuple; kwargs...) = DrawertParameters(:drawert2017; N = r.N, γ = r.γ,
-    η = r.η, ν0 = r.ν0, f = r.f, σ0 = r.σ0, μ = r.μ, kwargs...)
+DrawertParameters(r::NamedTuple; kwargs...) = DrawertParameters(
+    :drawert2017; N = r.N, γ = r.γ,
+    η = r.η, ν0 = r.ν0, f = r.f, σ0 = r.σ0, μ = r.μ, kwargs...
+)
 
 function _drawert_point(id::Integer)
     rows = load_drawert2017()
@@ -451,9 +490,11 @@ const _DRAWERT_DESIGN = Ref{Any}(nothing)
 function _drawert_design()
     if _DRAWERT_DESIGN[] === nothing
         q = parameter_set(:drawert2017)
-        _DRAWERT_DESIGN[] = (; tfinal = Float64(q.tfinal), n_runs = round(Int, q.n_runs),
+        _DRAWERT_DESIGN[] = (;
+            tfinal = Float64(q.tfinal), n_runs = round(Int, q.n_runs),
             group_sd = q.group_sd, group_mean_low = q.group_mean_low,
-            group_mean_high = q.group_mean_high, effects = (q.effect_1, q.effect_2, q.effect_3))
+            group_mean_high = q.group_mean_high, effects = (q.effect_1, q.effect_2, q.effect_3),
+        )
     end
     return _DRAWERT_DESIGN[]::NamedTuple
 end
@@ -530,23 +571,27 @@ struct DrawertIBMProblem
     infection_threshold::Int
 end
 
-function DrawertIBMProblem(p::DrawertParameters;
-        intervention::Union{Nothing,DrawertIntervention,AbstractVector{DrawertIntervention}} = nothing,
+function DrawertIBMProblem(
+        p::DrawertParameters;
+        intervention::Union{Nothing, DrawertIntervention, AbstractVector{DrawertIntervention}} = nothing,
         tfinal::Real = _drawert_design().tfinal, saveat = Float64[], save_loads::Bool = false,
-        as_coded::Bool = false, evaluate = Float64[], infection_threshold::Integer = 0)
+        as_coded::Bool = false, evaluate = Float64[], infection_threshold::Integer = 0
+    )
     _check(p)
     model_variant(p) === :both && throw(ArgumentError("set ν1 or σ1, not both"))
     tfinal > 0 || throw(ArgumentError("tfinal must be positive"))
     ts = sort!(Float64.(collect(saveat)))
     all(t -> 0 <= t <= tfinal, ts) || throw(ArgumentError("saveat must lie in [0, tfinal]"))
     ivs = intervention === nothing ? DrawertIntervention[] :
-          intervention isa DrawertIntervention ? [intervention] :
-          sort(collect(DrawertIntervention, intervention); by = iv -> iv.day, alg = MergeSort)
+        intervention isa DrawertIntervention ? [intervention] :
+        sort(collect(DrawertIntervention, intervention); by = iv -> iv.day, alg = MergeSort)
     es = sort!(Float64.(collect(evaluate)))
     all(t -> 0 <= t <= tfinal, es) || throw(ArgumentError("evaluate must lie in [0, tfinal]"))
     infection_threshold >= 0 || throw(ArgumentError("infection_threshold must not be negative"))
-    return DrawertIBMProblem(p, ivs, Float64(tfinal), ts, save_loads, as_coded, es,
-                             Int(infection_threshold))
+    return DrawertIBMProblem(
+        p, ivs, Float64(tfinal), ts, save_loads, as_coded, es,
+        Int(infection_threshold)
+    )
 end
 
 # Fenwick (binary indexed) tree over non-negative integer weights.
@@ -589,8 +634,10 @@ end
 
 function _drawert_state(p::DrawertParameters)
     N = p.N
-    st = _DrawertState(zeros(Int, N), collect(1:N), collect(1:N), zeros(Int, N), zeros(Int, N),
-        0, 0, p.Z0, p.σ1 > 0)
+    st = _DrawertState(
+        zeros(Int, N), collect(1:N), collect(1:N), zeros(Int, N), zeros(Int, N),
+        0, 0, p.Z0, p.σ1 > 0
+    )
     _set_load!(st, 1, p.S0)
     return st
 end
@@ -635,8 +682,10 @@ end
 end
 
 # Returns the number of animals handled and the number killed by the treatment.
-function _apply_intervention!(st::_DrawertState, iv::DrawertIntervention, rng::AbstractRNG,
-        as_coded::Bool, culled, treatment_death)
+function _apply_intervention!(
+        st::_DrawertState, iv::DrawertIntervention, rng::AbstractRNG,
+        as_coded::Bool, culled, treatment_death
+    )
     n = length(st.alive)
     if iv.kind === :clean_environment
         st.Z = as_coded ? 0 : st.Z - rand(rng, Binomial(st.Z, iv.fraction))
@@ -666,8 +715,10 @@ function _apply_intervention!(st::_DrawertState, iv::DrawertIntervention, rng::A
     return k, deaths
 end
 
-const _DrawertPulse = @NamedTuple{kind::Symbol, day::Float64, fraction::Float64, applied::Bool,
-    frogs::Int, zoospores::Int, handled::Int, treatment_deaths::Int, zoospores_removed::Int}
+const _DrawertPulse = @NamedTuple{
+    kind::Symbol, day::Float64, fraction::Float64, applied::Bool,
+    frogs::Int, zoospores::Int, handled::Int, treatment_deaths::Int, zoospores_removed::Int,
+}
 
 function CommonSolve.solve(prob::DrawertIBMProblem; rng::AbstractRNG = Random.default_rng())
     p = prob.p
@@ -695,15 +746,19 @@ function CommonSolve.solve(prob::DrawertIBMProblem; rng::AbstractRNG = Random.de
     count_infected() = count(>(prob.infection_threshold), st.S)        # dead frogs are -1
     function evaluate!()
         i = count_infected()
-        push!(evaluation, (; day = es[length(evaluation) + 1],
-                           uninfected = length(st.alive) - i, infected = i))
+        push!(
+            evaluation, (;
+                day = es[length(evaluation) + 1],
+                uninfected = length(st.alive) - i, infected = i,
+            )
+        )
         return nothing
     end
     function record!(k)
         frogs[k] = length(st.alive)
         zoos[k] = st.Z
         spor[k] = st.ΣS
-        if prob.save_loads
+        return if prob.save_loads
             @inbounds for j in 1:N
                 loads[j, k] = st.S[j]
             end
@@ -745,14 +800,20 @@ function CommonSolve.solve(prob::DrawertIBMProblem; rng::AbstractRNG = Random.de
             if tstop == ti
                 iv = ivs[length(pulses) + 1]
                 z = st.Z
-                handled, deaths = _apply_intervention!(st, iv, rng, prob.as_coded, culled,
-                                                       treatment_death)
+                handled, deaths = _apply_intervention!(
+                    st, iv, rng, prob.as_coded, culled,
+                    treatment_death
+                )
                 for j in 1:N
                     (culled[j] || treatment_death[j]) && removed_at[j] == Inf && (removed_at[j] = t)
                 end
-                push!(pulses, (; iv.kind, iv.day, iv.fraction, applied = true, frogs = n,
-                               zoospores = z, handled, treatment_deaths = deaths,
-                               zoospores_removed = z - st.Z))
+                push!(
+                    pulses, (;
+                        iv.kind, iv.day, iv.fraction, applied = true, frogs = n,
+                        zoospores = z, handled, treatment_deaths = deaths,
+                        zoospores_removed = z - st.Z,
+                    )
+                )
                 ti = length(pulses) < length(ivs) ? ivs[length(pulses) + 1].day : Inf
                 continue
             end
@@ -802,15 +863,21 @@ function CommonSolve.solve(prob::DrawertIBMProblem; rng::AbstractRNG = Random.de
     infected = count_infected()
     first_loss = minimum((isnan(death_time[j]) ? removed_at[j] : death_time[j]) for j in 1:N)
     for iv in ivs[(length(pulses) + 1):end]             # not applied: the outcome was settled
-        push!(pulses, (; iv.kind, iv.day, iv.fraction, applied = false, frogs = survivors,
-                       zoospores = st.Z, handled = 0, treatment_deaths = 0,
-                       zoospores_removed = 0))
+        push!(
+            pulses, (;
+                iv.kind, iv.day, iv.fraction, applied = false, frogs = survivors,
+                zoospores = st.Z, handled = 0, treatment_deaths = 0,
+                zoospores_removed = 0,
+            )
+        )
     end
-    res = (; outcome, survivors, uninfected = survivors - infected, infected, evaluation, surviving_fraction = survivors / N, death_time,
-           culled = collect(culled), treatment_death = collect(treatment_death), first_loss,
-           handled = sum(q -> q.handled, pulses; init = 0),
-           treatment_deaths = sum(q -> q.treatment_deaths, pulses; init = 0), pulses, t_end, events,
-           t = copy(prob.saveat), frogs, zoospores = zoos, sporangia = spor)
+    res = (;
+        outcome, survivors, uninfected = survivors - infected, infected, evaluation, surviving_fraction = survivors / N, death_time,
+        culled = collect(culled), treatment_death = collect(treatment_death), first_loss,
+        handled = sum(q -> q.handled, pulses; init = 0),
+        treatment_deaths = sum(q -> q.treatment_deaths, pulses; init = 0), pulses, t_end, events,
+        t = copy(prob.saveat), frogs, zoospores = zoos, sporangia = spor,
+    )
     return prob.save_loads ? merge(res, (; loads)) : res
 end
 
@@ -828,8 +895,10 @@ authors' code does (ESM Table S4; `print_stats` in WithinHostModel.c):
 - `outcome_class` ([`outcome_class`](@ref)) and `group` ([`survival_group`](@ref));
 - `surviving`, the surviving fraction of each run.
 """
-function drawert_summary(prob::DrawertIBMProblem; nruns::Integer = _drawert_design().n_runs,
-        rng::AbstractRNG = Random.default_rng())
+function drawert_summary(
+        prob::DrawertIBMProblem; nruns::Integer = _drawert_design().n_runs,
+        rng::AbstractRNG = Random.default_rng()
+    )
     nruns >= 1 || throw(ArgumentError("nruns must be at least 1"))
     surv = zeros(nruns)
     first = zeros(nruns)
@@ -847,10 +916,12 @@ function drawert_summary(prob::DrawertIBMProblem; nruns::Integer = _drawert_desi
     fe = counts[:frogs_extinct] / nruns
     fu = counts[:fungus_extinct] / nruns
     pe = counts[:persistence] / nruns
-    return (; mean_surviving = m, std_surviving = sd, frac_frogs_extinct = fe,
-            frac_fungus_extinct = fu, frac_persistence = pe, mean_days_to_first_death = mf,
-            std_days_to_first_death = sf, outcome_class = outcome_class(fe, fu, pe),
-            group = survival_group(m, sd), surviving = surv, nruns = Int(nruns))
+    return (;
+        mean_surviving = m, std_surviving = sd, frac_frogs_extinct = fe,
+        frac_fungus_extinct = fu, frac_persistence = pe, mean_days_to_first_death = mf,
+        std_days_to_first_death = sf, outcome_class = outcome_class(fe, fu, pe),
+        group = survival_group(m, sd), surviving = surv, nruns = Int(nruns),
+    )
 end
 
 """
@@ -897,7 +968,7 @@ reaches, else `0`. The thresholds come from the compendium.
 """
 function intervention_effect(Δ::Real)
     for e in reverse(_drawert_design().effects)
-        abs(Δ) >= e - 1e-12 && return sign(Δ) * e
+        abs(Δ) >= e - 1.0e-12 && return sign(Δ) * e
     end
     return 0.0
 end
@@ -932,13 +1003,15 @@ both below `1e-6`, as in the authors' code. `to_ode_problem(prob)` gives the `OD
 """
 struct DrawertODEProblem
     p::DrawertParameters
-    intervention::Union{Nothing,DrawertIntervention}
+    intervention::Union{Nothing, DrawertIntervention}
     tfinal::Float64
 end
 
-function DrawertODEProblem(p::DrawertParameters;
-        intervention::Union{Nothing,DrawertIntervention} = nothing,
-        tfinal::Real = _drawert_design().tfinal)
+function DrawertODEProblem(
+        p::DrawertParameters;
+        intervention::Union{Nothing, DrawertIntervention} = nothing,
+        tfinal::Real = _drawert_design().tfinal
+    )
     _check(p)
     model_variant(p) === :both && throw(ArgumentError("set ν1 or σ1, not both"))
     intervention !== nothing && intervention.mortality > 0 &&
@@ -977,15 +1050,19 @@ function to_ode_problem(prob::DrawertODEProblem)
     u0 = zeros(p.N + 1)
     u0[1] = p.S0
     u0[end] = p.Z0
-    return ODEProblem(_drawert_rhs!, u0, (0.0, prob.tfinal),
-        _DrawertODEParams(p, fill(true, p.N), fill(NaN, p.N)))
+    return ODEProblem(
+        _drawert_rhs!, u0, (0.0, prob.tfinal),
+        _DrawertODEParams(p, fill(true, p.N), fill(NaN, p.N))
+    )
 end
 
 function _drawert_death_callback(N)
-    condition(out, u, t, integ) = (q = integ.p;
+    condition(out, u, t, integ) = (
+        q = integ.p;
         @inbounds for i in 1:N
             out[i] = q.alive[i] ? u[i] - q.p.Smax : -one(eltype(u))
-        end)
+        end
+    )
     function affect!(integ, events)
         q = integ.p
         for i in eachindex(events)
@@ -1022,7 +1099,7 @@ function _drawert_ode_intervention(iv::DrawertIntervention)
     return DiscreteCallback(condition, affect!)
 end
 
-function CommonSolve.solve(prob::DrawertODEProblem; abstol = 1e-8, reltol = 1e-8, kwargs...)
+function CommonSolve.solve(prob::DrawertODEProblem; abstol = 1.0e-8, reltol = 1.0e-8, kwargs...)
     ode = to_ode_problem(prob)
     q = ode.p
     N = prob.p.N
@@ -1032,8 +1109,10 @@ function CommonSolve.solve(prob::DrawertODEProblem; abstol = 1e-8, reltol = 1e-8
         push!(cbs, _drawert_ode_intervention(prob.intervention))
         push!(tstops, prob.intervention.day)
     end
-    sol = solve(ode, Tsit5(); callback = SciMLBase.CallbackSet(cbs...), tstops,
-        saveat = 0:1.0:prob.tfinal, abstol, reltol, kwargs...)
+    sol = solve(
+        ode, Tsit5(); callback = SciMLBase.CallbackSet(cbs...), tstops,
+        saveat = 0:1.0:prob.tfinal, abstol, reltol, kwargs...
+    )
     survivors = count(q.alive)
     outcome = :persistence
     t_end = prob.tfinal
@@ -1043,12 +1122,14 @@ function CommonSolve.solve(prob::DrawertODEProblem; abstol = 1e-8, reltol = 1e-8
     else
         for (t, u) in zip(sol.t, sol.u)
             t >= 1 || continue
-            if sum(@view u[1:N]) <= 1e-6 && u[end] <= 1e-6
+            if sum(@view u[1:N]) <= 1.0e-6 && u[end] <= 1.0e-6
                 outcome, t_end = :fungus_extinct, t
                 break
             end
         end
     end
-    return (; sol, outcome, survivors, surviving_fraction = survivors / N,
-            death_time = copy(q.death_time), t_end)
+    return (;
+        sol, outcome, survivors, surviving_fraction = survivors / N,
+        death_time = copy(q.death_time), t_end,
+    )
 end

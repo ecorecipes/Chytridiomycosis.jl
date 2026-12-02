@@ -16,10 +16,12 @@ for (lab, extra) in (("Tbr", (:Tbr,)), ("τm", (:τm,)), ("τbr", (:τbr,)), ("n
         end
         re = louca_risk_effects(res)
         ext = count(r -> r.outcome === :extinction, res) / n
-        println(rpad(lab, 5), " ", rpad(string(tad), 9), " ext ", round(ext; digits = 3),
-                "  TA ", round(re.TA; digits = 2), " KT ", round(re.KT; digits = 2),
-                " KA ", round(re.KA; digits = 2), " βA ", round(re.βA; digits = 2),
-                " μZ ", round(re.μZ; digits = 2))
+        println(
+            rpad(lab, 5), " ", rpad(string(tad), 9), " ext ", round(ext; digits = 3),
+            "  TA ", round(re.TA; digits = 2), " KT ", round(re.KT; digits = 2),
+            " KA ", round(re.KA; digits = 2), " βA ", round(re.βA; digits = 2),
+            " μZ ", round(re.μZ; digits = 2)
+        )
         flush(stdout)
     end
 end

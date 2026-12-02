@@ -65,22 +65,34 @@ Base.@kwdef struct ImmuneFrogParameters
     c::Float64 = 0.0
 end
 
-function ImmuneFrogParameters(key::Symbol; set::AbstractString,
-        r::Union{Nothing,Real} = nothing, c::Union{Nothing,Real} = nothing)
+function ImmuneFrogParameters(
+        key::Symbol; set::AbstractString,
+        r::Union{Nothing, Real} = nothing, c::Union{Nothing, Real} = nothing
+    )
     q = parameter_set(key; set)
     θ = hasproperty(q, :θ) ? q.θ : 0.0
     if θ != 0 && (r === nothing || c === nothing)
-        throw(ArgumentError("$key set \"$set\" has adaptive immunity, but the paper prints " *
-            "no antibody production r or decay c: pass both as keywords"))
+        throw(
+            ArgumentError(
+                "$key set \"$set\" has adaptive immunity, but the paper prints " *
+                    "no antibody production r or decay c: pass both as keywords"
+            )
+        )
     end
-    return ImmuneFrogParameters(; p = hasproperty(q, :p) ? q.p : q.ν, γZ = q.γZ, ηf = q.ηf,
-        σ = q.σ, Smax = q.Smax, θ, r = something(r, 0.0), c = something(c, 0.0))
+    return ImmuneFrogParameters(;
+        p = hasproperty(q, :p) ? q.p : q.ν, γZ = q.γZ, ηf = q.ηf,
+        σ = q.σ, Smax = q.Smax, θ, r = something(r, 0.0), c = something(c, 0.0)
+    )
 end
 
 time_unit(::Type{ImmuneFrogParameters}) = :day
 
-_immune_with(p::ImmuneFrogParameters; kw...) = ImmuneFrogParameters(; (f => getfield(p, f)
-    for f in fieldnames(ImmuneFrogParameters))..., kw...)
+_immune_with(p::ImmuneFrogParameters; kw...) = ImmuneFrogParameters(;
+    (
+        f => getfield(p, f)
+            for f in fieldnames(ImmuneFrogParameters)
+    )..., kw...
+)
 
 """
     infection_fraction(p, A)
@@ -170,13 +182,15 @@ Fig. 6B, C). Each given field replaces the current value:
 """
 struct FrogTreatment
     time::Float64
-    γZ::Union{Nothing,Float64}
-    p::Union{Nothing,Float64}
-    S::Union{Nothing,Float64}
+    γZ::Union{Nothing, Float64}
+    p::Union{Nothing, Float64}
+    S::Union{Nothing, Float64}
 end
-FrogTreatment(time::Real; γZ = nothing, p = nothing, S = nothing) = FrogTreatment(Float64(time),
+FrogTreatment(time::Real; γZ = nothing, p = nothing, S = nothing) = FrogTreatment(
+    Float64(time),
     γZ === nothing ? nothing : Float64(γZ), p === nothing ? nothing : Float64(p),
-    S === nothing ? nothing : Float64(S))
+    S === nothing ? nothing : Float64(S)
+)
 
 """
     ConstantPoolFrogProblem(p::ImmuneFrogParameters; S0 = 0, A0 = 0, tspan = (0.0, 60.0),
@@ -197,14 +211,18 @@ their times.
 struct ConstantPoolFrogProblem
     p::ImmuneFrogParameters
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     treatments::Vector{FrogTreatment}
 end
-function ConstantPoolFrogProblem(p::ImmuneFrogParameters; S0::Real = 0.0, A0::Real = 0.0,
-        tspan = (0.0, 60.0), treatments = FrogTreatment[])
+function ConstantPoolFrogProblem(
+        p::ImmuneFrogParameters; S0::Real = 0.0, A0::Real = 0.0,
+        tspan = (0.0, 60.0), treatments = FrogTreatment[]
+    )
     S0 >= 0 && A0 >= 0 || throw(ArgumentError("S0 and A0 must be non-negative"))
-    return ConstantPoolFrogProblem(p, Float64[S0, A0], (Float64(tspan[1]), Float64(tspan[2])),
-        sort(collect(FrogTreatment, treatments); by = t -> t.time))
+    return ConstantPoolFrogProblem(
+        p, Float64[S0, A0], (Float64(tspan[1]), Float64(tspan[2])),
+        sort(collect(FrogTreatment, treatments); by = t -> t.time)
+    )
 end
 
 function immune_frog_rhs!(du, u, q::Base.RefValue{ImmuneFrogParameters}, t)
@@ -222,8 +240,10 @@ to_ode_problem(prob::ConstantPoolFrogProblem) =
 function CommonSolve.solve(prob::ConstantPoolFrogProblem, alg = Tsit5(); kwargs...)
     ode = to_ode_problem(prob)
     death = Ref(NaN)
-    lethal = ContinuousCallback((u, t, integ) -> u[1] - integ.p[].Smax,
-        integ -> (death[] = integ.t; SciMLBase.terminate!(integ)), nothing)
+    lethal = ContinuousCallback(
+        (u, t, integ) -> u[1] - integ.p[].Smax,
+        integ -> (death[] = integ.t; SciMLBase.terminate!(integ)), nothing
+    )
     times = [tr.time for tr in prob.treatments]
     function treat!(integ)
         for tr in prob.treatments
@@ -271,13 +291,17 @@ end
 
 function ImmunePopulationParameters(key::Symbol; set::AbstractString, μ::Real, r::Real, c::Real)
     q = parameter_set(key; set)
-    return ImmunePopulationParameters(; γ = q.γ, η = q.η, f = q.f, σ = q.σ, μ, Smax = q.Smax,
-        p = q.p, θ = q.θ, r, c)
+    return ImmunePopulationParameters(;
+        γ = q.γ, η = q.η, f = q.f, σ = q.σ, μ, Smax = q.Smax,
+        p = q.p, θ = q.θ, r, c
+    )
 end
 
 ImmunePopulationParameters(b::BriggsParameters; θ::Real = 0.0, r::Real = 0.0, c::Real = 0.0) =
-    ImmunePopulationParameters(; γ = b.γ / b.V, η = b.η, f = b.f, σ = b.σ, μ = b.μ,
-        Smax = b.Smax, p = b.ν, θ, r, c)
+    ImmunePopulationParameters(;
+    γ = b.γ / b.V, η = b.η, f = b.f, σ = b.σ, μ = b.μ,
+    Smax = b.Smax, p = b.ν, θ, r, c
+)
 
 time_unit(::Type{ImmunePopulationParameters}) = :day
 
@@ -347,32 +371,40 @@ struct ImmunePopulationProblem
     S0::Vector{Float64}
     A0::Vector{Float64}
     Z0::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     reductions::Vector{DensityReduction}
 end
-function ImmunePopulationProblem(p::ImmunePopulationParameters; N::Integer, S0 = zeros(N),
-        A0 = zeros(N), Z0::Real = 0.0, tspan = (0.0, 100.0), reductions = DensityReduction[])
+function ImmunePopulationProblem(
+        p::ImmunePopulationParameters; N::Integer, S0 = zeros(N),
+        A0 = zeros(N), Z0::Real = 0.0, tspan = (0.0, 100.0), reductions = DensityReduction[]
+    )
     length(S0) == N && length(A0) == N ||
         throw(ArgumentError("S0 and A0 must have length N"))
-    return ImmunePopulationProblem(p, collect(float.(S0)), collect(float.(A0)), float(Z0),
+    return ImmunePopulationProblem(
+        p, collect(float.(S0)), collect(float.(A0)), float(Z0),
         (Float64(tspan[1]), Float64(tspan[2])),
-        sort(collect(DensityReduction, reductions); by = r -> r.time))
+        sort(collect(DensityReduction, reductions); by = r -> r.time)
+    )
 end
 
 function to_ode_problem(prob::ImmunePopulationProblem)
     N = length(prob.S0)
     hosts = ImmuneHostState(fill(true, N), fill(NaN, N), fill(NaN, N))
-    return ODEProblem(immune_population_rhs!, vcat(prob.S0, prob.A0, prob.Z0), prob.tspan,
-        ImmunePopODEParams(prob.p, hosts))
+    return ODEProblem(
+        immune_population_rhs!, vcat(prob.S0, prob.A0, prob.Z0), prob.tspan,
+        ImmunePopODEParams(prob.p, hosts)
+    )
 end
 
 function CommonSolve.solve(prob::ImmunePopulationProblem, alg = Tsit5(); kwargs...)
     ode = to_ode_problem(prob)
     N = length(prob.S0)
-    condition(out, u, t, integ) = (alive = integ.p.hosts.alive;
+    condition(out, u, t, integ) = (
+        alive = integ.p.hosts.alive;
         @inbounds for i in 1:N
             out[i] = alive[i] ? u[i] - integ.p.p.Smax : -one(eltype(u))
-        end)
+        end
+    )
     function die!(integ, events)
         hosts = integ.p.hosts
         for i in eachindex(events)
@@ -401,10 +433,14 @@ function CommonSolve.solve(prob::ImmunePopulationProblem, alg = Tsit5(); kwargs.
         end
         return nothing
     end
-    cb = CallbackSet(VectorContinuousCallback(condition, die!, N),
-        DiscreteCallback((u, t, integ) -> t in times, reduce!))
+    cb = CallbackSet(
+        VectorContinuousCallback(condition, die!, N),
+        DiscreteCallback((u, t, integ) -> t in times, reduce!)
+    )
     sol = solve(ode, alg; callback = cb, tstops = times, kwargs...)
     h = ode.p.hosts
-    return (sol = sol, death_time = copy(h.death_time), removal_time = copy(h.removal_time),
-        alive = copy(h.alive))
+    return (
+        sol = sol, death_time = copy(h.death_time), removal_time = copy(h.removal_time),
+        alive = copy(h.alive),
+    )
 end

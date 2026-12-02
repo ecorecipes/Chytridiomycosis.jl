@@ -59,10 +59,14 @@ function load_heard2024()
     for l in lines[2:end]
         f = split(l, ',')
         sp = f[isp] == "Laur" ? :aurea : f[isp] == "Lran" ? :raniformis :
-             throw(ArgumentError("unknown species $(f[isp])"))
-        push!(out, HeardAgeRecord(sp, f[iid], parse(Int, f[iy]),
-            Symbol(lowercase(f[ie])), f[isi], f[ir], parse(Float64, f[isu]),
-            only(f[isx]), parse(Int, f[ia]), f[irl]))
+            throw(ArgumentError("unknown species $(f[isp])"))
+        push!(
+            out, HeardAgeRecord(
+                sp, f[iid], parse(Int, f[iy]),
+                Symbol(lowercase(f[ie])), f[isi], f[ir], parse(Float64, f[isu]),
+                only(f[isx]), parse(Int, f[ia]), f[irl]
+            )
+        )
     end
     return out
 end
@@ -95,15 +99,19 @@ struct HeardCatchCurve
     sigma_max::Float64
 end
 
-function HeardCatchCurve(data::AbstractVector{HeardAgeRecord} = load_heard2024();
-        key::Symbol = :heard2024)
+function HeardCatchCurve(
+        data::AbstractVector{HeardAgeRecord} = load_heard2024();
+        key::Symbol = :heard2024
+    )
     v = parameter_set(key)
     sites = unique(r.site for r in data)
     idx = Dict(s => i for (i, s) in enumerate(sites))
-    return HeardCatchCurve([r.age - 1 for r in data],
+    return HeardCatchCurve(
+        [r.age - 1 for r in data],
         [r.species === :raniformis ? 1 : 0 for r in data],
         [r.epoch === :contemporary ? 1 : 0 for r in data],
-        [idx[r.site] for r in data], sites, 1 / sqrt(v.prior_precision), v.sigma_site_max)
+        [idx[r.site] for r in data], sites, 1 / sqrt(v.prior_precision), v.sigma_site_max
+    )
 end
 
 parameter_names(m::HeardCatchCurve) =
@@ -124,7 +132,7 @@ function heard_loglikelihood(m::HeardCatchCurve, θ::AbstractVector)
     α, b1, b2 = θ[1], θ[2], θ[3]
     ll = 0.0
     for i in eachindex(m.age)
-        η = α + b1 * m.species[i] + b2 * m.epoch[i] + θ[4+m.site[i]]
+        η = α + b1 * m.species[i] + b2 * m.epoch[i] + θ[4 + m.site[i]]
         # log S = −log(1 + e^{−η}),  log(1 − S) = −log(1 + e^{η})
         ll += -_heard_log1pexp(η) - m.age[i] * _heard_log1pexp(-η)
     end
@@ -143,7 +151,7 @@ function LogDensityProblems.logdensity(m::HeardCatchCurve, θ::AbstractVector)
     # σmax·logistic(z)(1 − logistic(z)), so log p(z) = −log1pexp(−z) − log1pexp(z)
     lp += -_heard_log1pexp(-z) - _heard_log1pexp(z)
     for k in eachindex(m.sites)
-        lp += logpdf(Normal(0, σ), θ[4+k])
+        lp += logpdf(Normal(0, σ), θ[4 + k])
     end
     return lp + heard_loglikelihood(m, θ)
 end
@@ -176,16 +184,20 @@ struct HeardCatchCurveFit
     acceptance::Vector{Float64}
 end
 
-function CommonSolve.solve(m::HeardCatchCurve; rng::AbstractRNG = Random.default_rng(),
+function CommonSolve.solve(
+        m::HeardCatchCurve; rng::AbstractRNG = Random.default_rng(),
         chains::Integer = 3, warmup::Integer = 5000, iterations::Integer = 20_000,
-        thin::Integer = 10)
+        thin::Integer = 10
+    )
     f = θ -> LogDensityProblems.logdensity(m, θ)
     d = LogDensityProblems.dimension(m)
     x0 = zeros(d)
     x0[1] = 0.5
     x0[4] = -2.0           # σ_site ≈ 1.2
-    s = _w22_metropolis(f, x0, Matrix(0.02 * LinearAlgebra.I(d)), rng; chains, warmup,
-        iterations, thin)
+    s = _w22_metropolis(
+        f, x0, Matrix(0.02 * LinearAlgebra.I(d)), rng; chains, warmup,
+        iterations, thin
+    )
     return HeardCatchCurveFit(m, parameter_names(m), s.draws, s.rhat, s.acceptance)
 end
 
@@ -197,15 +209,19 @@ survival of [`heard_survival`](@ref), and of `σ_site`.
 """
 function heard_survival_summary(fit::HeardCatchCurveFit; level::Real = 0.95)
     S = [heard_survival(view(fit.draws, i, :)) for i in axes(fit.draws, 1)]
-    q(v) = (mean = mean(v), median = median(v), lower = quantile(v, (1 - level) / 2),
-            upper = quantile(v, 1 - (1 - level) / 2))
+    q(v) = (
+        mean = mean(v), median = median(v), lower = quantile(v, (1 - level) / 2),
+        upper = quantile(v, 1 - (1 - level) / 2),
+    )
     σ = [fit.model.sigma_max / (1 + exp(-x)) for x in fit.draws[:, 4]]
-    return (S_h_La = q(getfield.(S, :S_h_La)), S_c_La = q(getfield.(S, :S_c_La)),
-            S_h_Lr = q(getfield.(S, :S_h_Lr)), S_c_Lr = q(getfield.(S, :S_c_Lr)),
-            σ_site = q(σ))
+    return (
+        S_h_La = q(getfield.(S, :S_h_La)), S_c_La = q(getfield.(S, :S_c_La)),
+        S_h_Lr = q(getfield.(S, :S_h_Lr)), S_c_Lr = q(getfield.(S, :S_c_Lr)),
+        σ_site = q(σ),
+    )
 end
 
-const _HEARD2024_FIT = Ref{Union{Nothing,HeardCatchCurveFit}}(nothing)
+const _HEARD2024_FIT = Ref{Union{Nothing, HeardCatchCurveFit}}(nothing)
 
 # One posterior sample per session with a fixed seed, for the validation targets.
 function _heard2024_reference_fit()

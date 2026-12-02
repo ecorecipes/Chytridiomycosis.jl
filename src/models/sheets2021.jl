@@ -42,9 +42,11 @@ function sheets_tpc(isolate::AbstractString; trait::Symbol = :r, extrapolation::
     Ts, vs = thermal_data(:sheets2021, trait; set_prefix = isolate * "_")
     rec = first(r for r in parameter_records(:sheets2021) if startswith(r.set, isolate * "_"))
     label = trait === :r ? "logistic growth rate r of normalised MTT viability (day⁻¹)" :
-            trait === :K ? "logistic carrying capacity K of normalised MTT viability (OD)" :
-            trait === :MTT_mean ? "mean maximum viability, MTT optical density at 570 nm" :
-            "mean maximum zoospore density"
-    return IsolateTPC("Bd", String(isolate), get(rec.system, "lineage", ""), label,
-        InterpolatedTPC(Ts, vs; extrapolation), :sheets2021)
+        trait === :K ? "logistic carrying capacity K of normalised MTT viability (OD)" :
+        trait === :MTT_mean ? "mean maximum viability, MTT optical density at 570 nm" :
+        "mean maximum zoospore density"
+    return IsolateTPC(
+        "Bd", String(isolate), get(rec.system, "lineage", ""), label,
+        InterpolatedTPC(Ts, vs; extrapolation), :sheets2021
+    )
 end

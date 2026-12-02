@@ -40,13 +40,15 @@ function _ctmc_absorbing2(a11, a12, a21, a22, τ)
     q = sqrt(((a11 - a22) / 2)^2 + a12 * a21)
     e1, e2 = exp((s + q) * τ), exp((s - q) * τ)
     C = (e1 + e2) / 2
-    S = q > 1e-10 ? (e1 - e2) / (2q) : τ * exp(s * τ)
+    S = q > 1.0e-10 ? (e1 - e2) / (2q) : τ * exp(s * τ)
     m11, m12 = C + S * (a11 - s), S * a12
     m21, m22 = S * a21, C + S * (a22 - s)
     z = zero(m11)
-    return [m11 m12 max(1 - m11 - m12, z)
-            m21 m22 max(1 - m21 - m22, z)
-            z z one(z)]
+    return [
+        m11 m12 max(1 - m11 - m12, z)
+        m21 m22 max(1 - m21 - m22, z)
+        z z one(z)
+    ]
 end
 
 """
@@ -62,11 +64,17 @@ The 3×3 generator of the infection–survival process of Hollanders et al. (202
 Pass it to [`ctmc_transition`](@ref) with the interval length.
 """
 function infection_generator(gain, clearance, mortality_uninfected, mortality_infected)
-    z = zero(promote_type(typeof(gain), typeof(clearance), typeof(mortality_uninfected),
-                          typeof(mortality_infected)))
-    return [-(gain + mortality_uninfected) gain mortality_uninfected
-            clearance -(clearance + mortality_infected) mortality_infected
-            z z z]
+    z = zero(
+        promote_type(
+            typeof(gain), typeof(clearance), typeof(mortality_uninfected),
+            typeof(mortality_infected)
+        )
+    )
+    return [
+        -(gain + mortality_uninfected) gain mortality_uninfected
+        clearance -(clearance + mortality_infected) mortality_infected
+        z z z
+    ]
 end
 
 """
@@ -86,9 +94,9 @@ function survival_transition(S::AbstractVector, Ψ::AbstractMatrix)
         for l in 1:K
             Φ[k, l] = S[k] * Ψ[k, l]
         end
-        Φ[k, K+1] = 1 - S[k]
+        Φ[k, K + 1] = 1 - S[k]
     end
-    Φ[K+1, K+1] = one(R)
+    Φ[K + 1, K + 1] = one(R)
     return Φ
 end
 
@@ -110,10 +118,10 @@ function multievent_emission(p::AbstractVector, δ::AbstractMatrix)
     for k in 1:K
         B[k, 1] = 1 - p[k]
         for e in 1:E
-            B[k, e+1] = p[k] * δ[k, e]
+            B[k, e + 1] = p[k] * δ[k, e]
         end
     end
-    B[K+1, 1] = one(R)
+    B[K + 1, 1] = one(R)
     return B
 end
 
@@ -158,7 +166,7 @@ estimates imply among living animals.
 """
 function quasistationary_distribution(Φ::AbstractMatrix)
     n = LinearAlgebra.checksquare(Φ)
-    M = Matrix(Φ[1:n-1, 1:n-1])
+    M = Matrix(Φ[1:(n - 1), 1:(n - 1)])
     F = eigen(transpose(M))
     i = argmax(real.(F.values))
     v = abs.(real.(F.vectors[:, i]))
@@ -200,10 +208,12 @@ struct MultiEventStructure
     state_assignment::Symbol
 end
 
-function MultiEventStructure(; nstates::Integer, assignment::AbstractMatrix{Bool},
-                             baseline::AbstractVector{<:Integer}, survival::Symbol = :state,
-                             transition::Symbol = :state, detection::Symbol = :state,
-                             state_assignment::Symbol = :state)
+function MultiEventStructure(;
+        nstates::Integer, assignment::AbstractMatrix{Bool},
+        baseline::AbstractVector{<:Integer}, survival::Symbol = :state,
+        transition::Symbol = :state, detection::Symbol = :state,
+        state_assignment::Symbol = :state
+    )
     K = Int(nstates)
     size(assignment, 1) == K || throw(DimensionMismatch("assignment must have $K rows"))
     length(baseline) == K || throw(DimensionMismatch("baseline must have length $K"))
@@ -215,8 +225,10 @@ function MultiEventStructure(; nstates::Integer, assignment::AbstractMatrix{Bool
     end
     state_assignment in (:constant, :state) ||
         throw(ArgumentError("state_assignment must be :constant or :state"))
-    return MultiEventStructure(K, Matrix{Bool}(assignment), collect(Int, baseline), survival,
-                               transition, detection, state_assignment)
+    return MultiEventStructure(
+        K, Matrix{Bool}(assignment), collect(Int, baseline), survival,
+        transition, detection, state_assignment
+    )
 end
 
 # Design matrix for ncells × ntimes linear predictors, rows ordered (cell, time).
@@ -241,7 +253,7 @@ function _ms_design(ncells::Int, ntimes::Int, s::Symbol)
         X = zeros(n, ncells + ntimes - 1)
         for c in 1:ncells, t in 1:ntimes
             X[row(c, t), c] = 1
-            t > 1 && (X[row(c, t), ncells+t-1] = 1)
+            t > 1 && (X[row(c, t), ncells + t - 1] = 1)
         end
         return X
     elseif s === :state_time
@@ -252,8 +264,10 @@ end
 
 # Free (non-baseline) assignment cells, row by row.
 _ms_free_cells(st::MultiEventStructure) =
-    [(k, e) for k in 1:st.nstates for e in axes(st.assignment, 2)
-     if st.assignment[k, e] && e != st.baseline[k]]
+    [
+    (k, e) for k in 1:st.nstates for e in axes(st.assignment, 2)
+        if st.assignment[k, e] && e != st.baseline[k]
+]
 
 """
     MultiEventProblem(histories, structure::MultiEventStructure; unassessed = Int[])
@@ -275,7 +289,7 @@ parameters at a parameter vector; [`simulate_capture_histories`](@ref) draws dat
 """
 struct MultiEventProblem
     structure::MultiEventStructure
-    histories::Matrix{Union{Missing,Int}}
+    histories::Matrix{Union{Missing, Int}}
     counts::Vector{Int}
     first::Vector{Int}
     designs::NamedTuple
@@ -284,36 +298,40 @@ struct MultiEventProblem
     unassessed::Vector{Bool}
 end
 
-function MultiEventProblem(histories::AbstractMatrix, st::MultiEventStructure;
-                           unassessed::AbstractVector{<:Integer} = Int[])
+function MultiEventProblem(
+        histories::AbstractMatrix, st::MultiEventStructure;
+        unassessed::AbstractVector{<:Integer} = Int[]
+    )
     n, T = size(histories)
     T >= 2 || throw(ArgumentError("need at least two occasions"))
     E = size(st.assignment, 2)
     for h in histories
         h === missing || 0 <= h <= E || throw(ArgumentError("event code $h outside 0…$E"))
     end
-    pooled = Dict{Vector{Union{Missing,Int}},Int}()
-    order = Vector{Vector{Union{Missing,Int}}}()
+    pooled = Dict{Vector{Union{Missing, Int}}, Int}()
+    order = Vector{Vector{Union{Missing, Int}}}()
     for i in 1:n
-        h = Vector{Union{Missing,Int}}(histories[i, :])
+        h = Vector{Union{Missing, Int}}(histories[i, :])
         f = findfirst(x -> x !== missing && x > 0, h)
         (f === nothing || f == T) && continue
         haskey(pooled, h) || push!(order, h)
         pooled[h] = get(pooled, h, 0) + 1
     end
-    H = Matrix{Union{Missing,Int}}(undef, length(order), T)
+    H = Matrix{Union{Missing, Int}}(undef, length(order), T)
     for (r, h) in enumerate(order)
         H[r, :] .= h
     end
     first = [findfirst(x -> x !== missing && x > 0, H[r, :]) for r in 1:size(H, 1)]
     K = st.nstates
-    designs = (initial = Matrix(1.0 * LinearAlgebra.I(K - 1)),
-               survival = _ms_design(K, T - 1, st.survival),
-               transition = _ms_design(K * (K - 1), T - 1, st.transition),
-               detection = _ms_design(K, T - 1, st.detection),
-               assignment = _ms_design(length(_ms_free_cells(st)), 1, st.state_assignment))
+    designs = (
+        initial = Matrix(1.0 * LinearAlgebra.I(K - 1)),
+        survival = _ms_design(K, T - 1, st.survival),
+        transition = _ms_design(K * (K - 1), T - 1, st.transition),
+        detection = _ms_design(K, T - 1, st.detection),
+        assignment = _ms_design(length(_ms_free_cells(st)), 1, st.state_assignment),
+    )
     names = Symbol[]
-    blocks = Dict{Symbol,UnitRange{Int}}()
+    blocks = Dict{Symbol, UnitRange{Int}}()
     for (cls, X) in pairs(designs)
         r = length(names) .+ (1:size(X, 2))
         blocks[cls] = r
@@ -321,8 +339,10 @@ function MultiEventProblem(histories::AbstractMatrix, st::MultiEventStructure;
     end
     nb = NamedTuple{keys(designs)}(Tuple(blocks[c] for c in keys(designs)))
     all(t -> 1 <= t <= T, unassessed) || throw(ArgumentError("unassessed occasions outside 1…$T"))
-    return MultiEventProblem(st, H, [pooled[h] for h in order], first, designs, nb, names,
-                             [t in unassessed for t in 1:T])
+    return MultiEventProblem(
+        st, H, [pooled[h] for h in order], first, designs, nb, names,
+        [t in unassessed for t in 1:T]
+    )
 end
 
 LogDensityProblems.dimension(p::MultiEventProblem) = length(p.names)
@@ -357,11 +377,11 @@ function multievent_parameters(prob::MultiEventProblem, θ::AbstractVector)
     p = reshape(_logistic.(lin(:detection)), T - 1, K)'
     ηψ = reshape(lin(:transition), T - 1, K * (K - 1))
     Ψ = zeros(R, K, K, T - 1)
-    for t in 1:T-1
+    for t in 1:(T - 1)
         c = 0
         for k in 1:K
             others = [l for l in 1:K if l != k]
-            η = [ηψ[t, c+i] for i in eachindex(others)]
+            η = [ηψ[t, c + i] for i in eachindex(others)]
             c += length(others)
             pr, stay = _ms_softmax(η)
             Ψ[k, k, t] = stay
@@ -382,8 +402,10 @@ function multievent_parameters(prob::MultiEventProblem, θ::AbstractVector)
             δ[k, cells[i][2]] = pr[j]
         end
     end
-    return (initial = initial, survival = Matrix(S), transition = Ψ, detection = Matrix(p),
-            assignment = δ)
+    return (
+        initial = initial, survival = Matrix(S), transition = Ψ, detection = Matrix(p),
+        assignment = δ,
+    )
 end
 
 # state assignment at an occasion when no state can be assessed: the baseline event
@@ -400,11 +422,17 @@ function _ms_logliks(prob::MultiEventProblem, θ::AbstractVector)
     par = multievent_parameters(prob, θ)
     K = prob.structure.nstates
     T = size(prob.histories, 2)
-    Φ = [survival_transition(view(par.survival, :, t), view(par.transition, :, :, t))
-         for t in 1:T-1]
+    Φ = [
+        survival_transition(view(par.survival, :, t), view(par.transition, :, :, t))
+            for t in 1:(T - 1)
+    ]
     δ0 = _ms_unassessed(prob.structure, eltype(par.assignment))
-    B = [multievent_emission(view(par.detection, :, t - 1),
-                             prob.unassessed[t] ? δ0 : par.assignment) for t in 2:T]
+    B = [
+        multievent_emission(
+            view(par.detection, :, t - 1),
+            prob.unassessed[t] ? δ0 : par.assignment
+        ) for t in 2:T
+    ]
     init = vcat(par.initial, zero(eltype(par.initial)))
     R = eltype(B[1])
     out = Vector{R}(undef, size(prob.histories, 1))
@@ -416,13 +444,13 @@ function _ms_logliks(prob::MultiEventProblem, θ::AbstractVector)
         for k in 1:K
             L[1, k] = δf[k, e]
         end
-        L[1, K+1] = 0
-        for t in f+1:T
+        L[1, K + 1] = 0
+        for t in (f + 1):T
             o = prob.histories[r, t]
             o === missing && continue
-            L[t-f+1, :] .= view(B[t-1], :, o + 1)
+            L[t - f + 1, :] .= view(B[t - 1], :, o + 1)
         end
-        out[r] = hmm_loglikelihood(init, Φ[f:T-1], L)
+        out[r] = hmm_loglikelihood(init, Φ[f:(T - 1)], L)
     end
     return out
 end
@@ -452,9 +480,11 @@ from `initial` and with a first event drawn from the state-assignment matrix. Pa
 (for example, no swabbing in some years). Returns one row per animal of event codes (0 not
 seen).
 """
-function simulate_capture_histories(rng::AbstractRNG, st::MultiEventStructure,
-                                    par::NamedTuple, releases::AbstractVector{<:Integer};
-                                    assignment = nothing)
+function simulate_capture_histories(
+        rng::AbstractRNG, st::MultiEventStructure,
+        par::NamedTuple, releases::AbstractVector{<:Integer};
+        assignment = nothing
+    )
     T = length(releases)
     K = st.nstates
     n = sum(releases)
@@ -465,7 +495,7 @@ function simulate_capture_histories(rng::AbstractRNG, st::MultiEventStructure,
         δ(t) = assignment === nothing ? par.assignment : assignment[t]
         z = _hmm_draw(rng, par.initial)
         H[i, f] = _hmm_draw(rng, view(δ(f), z, :))
-        for t in f+1:T
+        for t in (f + 1):T
             Φ = survival_transition(view(par.survival, :, t - 1), view(par.transition, :, :, t - 1))
             z = _hmm_draw(rng, view(Φ, z, :))
             z == K + 1 && break
@@ -478,7 +508,7 @@ end
 
 # --- maximum likelihood --------------------------------------------------------------------------
 
-function _ms_grad(f, x::AbstractVector; h::Real = 1e-5)
+function _ms_grad(f, x::AbstractVector; h::Real = 1.0e-5)
     g = similar(x, Float64)
     xp = collect(Float64, x)
     for i in eachindex(xp)
@@ -494,8 +524,10 @@ function _ms_grad(f, x::AbstractVector; h::Real = 1e-5)
 end
 
 # BFGS minimisation of f with central-difference gradients and Armijo backtracking.
-function _ms_bfgs(f, x0::AbstractVector; iters::Integer = 1000, gtol::Real = 1e-4,
-                  h::Real = 1e-5)
+function _ms_bfgs(
+        f, x0::AbstractVector; iters::Integer = 1000, gtol::Real = 1.0e-4,
+        h::Real = 1.0e-5
+    )
     x = collect(Float64, x0)
     fx = f(x)
     isfinite(fx) || throw(ArgumentError("the objective is not finite at the starting point"))
@@ -515,18 +547,18 @@ function _ms_bfgs(f, x0::AbstractVector; iters::Integer = 1000, gtol::Real = 1e-
         end
         t = 1.0
         xn, fn = x, fx
-        while t > 1e-14
+        while t > 1.0e-14
             xn = x .+ t .* dir
             fn = f(xn)
-            isfinite(fn) && fn <= fx + 1e-4 * t * slope && break
+            isfinite(fn) && fn <= fx + 1.0e-4 * t * slope && break
             t /= 2
         end
-        t <= 1e-14 && break
+        t <= 1.0e-14 && break
         gn = _ms_grad(f, xn; h)
         s = xn .- x
         y = gn .- g
         sy = dot(s, y)
-        if sy > 1e-12
+        if sy > 1.0e-12
             k == 1 && (H .*= sy / dot(y, y))
             ρ = 1 / sy
             Hy = H * y
@@ -539,7 +571,7 @@ end
 
 # Central-difference Hessian of f (steps h·max(1, |x|), large enough that rounding in a
 # log-likelihood of order 10³ does not swamp the second differences).
-function _ms_hessian(f, x::AbstractVector; h::Real = 1e-3)
+function _ms_hessian(f, x::AbstractVector; h::Real = 1.0e-3)
     d = length(x)
     hs = [h * max(1.0, abs(v)) for v in x]
     fmid = f(x)
@@ -547,9 +579,11 @@ function _ms_hessian(f, x::AbstractVector; h::Real = 1e-3)
     e(i) = (v = zeros(d); v[i] = hs[i]; v)
     for i in 1:d
         H[i, i] = (f(x .+ e(i)) - 2 * fmid + f(x .- e(i))) / hs[i]^2
-        for j in 1:i-1
-            H[i, j] = H[j, i] = (f(x .+ e(i) .+ e(j)) - f(x .+ e(i) .- e(j)) -
-                                 f(x .- e(i) .+ e(j)) + f(x .- e(i) .- e(j))) / (4hs[i] * hs[j])
+        for j in 1:(i - 1)
+            H[i, j] = H[j, i] = (
+                f(x .+ e(i) .+ e(j)) - f(x .+ e(i) .- e(j)) -
+                    f(x .- e(i) .+ e(j)) + f(x .- e(i) .- e(j))
+            ) / (4hs[i] * hs[j])
         end
     end
     return H
@@ -558,8 +592,8 @@ end
 # inverse of a negative-definite Hessian of a log-likelihood, or NaNs when it is singular
 function _ms_vcov(H::AbstractMatrix)
     F = LinearAlgebra.eigen(Symmetric(-H))
-    if minimum(F.values) <= 1e-8 * max(1.0, maximum(abs, F.values))
-        return fill(NaN, size(H)), count(<=(1e-8 * max(1.0, maximum(abs, F.values))), F.values)
+    if minimum(F.values) <= 1.0e-8 * max(1.0, maximum(abs, F.values))
+        return fill(NaN, size(H)), count(<=(1.0e-8 * max(1.0, maximum(abs, F.values))), F.values)
     end
     return Matrix(F.vectors * Diagonal(1 ./ F.values) * F.vectors'), 0
 end
@@ -590,16 +624,20 @@ end
 
 # solve(prob::MultiEventProblem; x0 = zeros(dimension), iters = 2000) -> MultiEventFit.
 # Documented in MultiEventProblem.
-function CommonSolve.solve(prob::MultiEventProblem;
-                           x0::AbstractVector = zeros(LogDensityProblems.dimension(prob)),
-                           iters::Integer = 2000)
+function CommonSolve.solve(
+        prob::MultiEventProblem;
+        x0::AbstractVector = zeros(LogDensityProblems.dimension(prob)),
+        iters::Integer = 2000
+    )
     f(θ) = -LogDensityProblems.logdensity(prob, θ)
     r = _ms_bfgs(f, x0; iters)
     V, def = _ms_vcov(-_ms_hessian(f, r.x))
     ll = -r.f
     k = length(r.x) - def
-    return MultiEventFit(prob, r.x, V, def, ll, -2ll, k, -2ll + 2k,
-                         multievent_parameters(prob, r.x), r.gradient)
+    return MultiEventFit(
+        prob, r.x, V, def, ll, -2ll, k, -2ll + 2k,
+        multievent_parameters(prob, r.x), r.gradient
+    )
 end
 
 """

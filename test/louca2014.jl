@@ -22,12 +22,12 @@ using TOML
         recs = parameter_records(:louca2014)
         @test Set(r.symbol for r in recs if !r.verified) == Set([:Y])   # days per year assumed
         @test time_unit(LoucaParameters) === :day
-        @test (q.FA, q.FT, q.TA, q.TT, q.STmax, q.Tm, q.Tbr) == (1e4, 1e4, 1e3, 1e4, 9999, 1e6, 1e6)
+        @test (q.FA, q.FT, q.TA, q.TT, q.STmax, q.Tm, q.Tbr) == (1.0e4, 1.0e4, 1.0e3, 1.0e4, 9999, 1.0e6, 1.0e6)
         @test (q.μSA, q.ηA, q.r, q.τm, q.τbr, q.σA, q.σT, q.KA, q.KT, q.fA) ==
-              (0.01, 2, 100, 365, 60, 0.5, 0.05, 100, 200, 0.2)
+            (0.01, 2, 100, 365, 60, 0.5, 0.05, 100, 200, 0.2)
         @test (q.m, q.years, q.exposure_time, q.exposure_doi) == (100, 10, 1.5, 1000)
         p2 = LoucaParameters(:louca2014; set = "fig2cd")
-        @test (p2.μZ, p2.μSA, p2.βA, p2.τbr, p2.TT, p2.STmax) == (1, 0.2, 1e-3, Y / 2, 500, 1e4)
+        @test (p2.μZ, p2.μSA, p2.βA, p2.τbr, p2.TT, p2.STmax) == (1, 0.2, 1.0e-3, Y / 2, 500, 1.0e4)
         @test tadpoles_tolerate(p3a) && !tadpoles_tolerate(LoucaParameters(:louca2014; set = "fig3b"))
         # the lethal DOI is a swab load, comparable with Vredenburg's 10^4 ZE rule, not with
         # the Briggs model's sporangial ceiling
@@ -46,8 +46,8 @@ using TOML
         x = louca_breeding_shape(p3a)
         tt = range(-Y / 2, Y / 2; length = 200_001)
         rb = [louca_breeding_rate(p3a, t) for t in tt]
-        @test sum(rb[1:end-1]) * step(tt) ≈ p3a.r rtol = 1e-6
-        @test louca_breeding_rate(p3a, p3a.τbr / 2) ≈ (maximum(rb) + minimum(rb)) / 2 rtol = 1e-8
+        @test sum(rb[1:(end - 1)]) * step(tt) ≈ p3a.r rtol = 1.0e-6
+        @test louca_breeding_rate(p3a, p3a.τbr / 2) ≈ (maximum(rb) + minimum(rb)) / 2 rtol = 1.0e-8
         @test argmax(rb) == 100_001                                     # peak at t = 0
         @test louca_breeding_rate(C.with(p3a; τbr = Y / 2), 17.0) == p3a.r / Y
         @test isinf(louca_breeding_shape(C.with(p3a; τbr = Y / 2)))
@@ -67,11 +67,11 @@ using TOML
         for (λ, μS) in ((0.3, 0.1), (-0.2, 0.1), (0.0, 0.1), (0.05, 0.5))
             pp = C.with(p3a; λA = λ, μSA = μS)
             @test louca_load_rates(pp, :adult, 0) == (0.0, 0.0)
-            h = 1e-7
-            @test louca_load_speed(pp, :adult, h) / h ≈ λ atol = 1e-6
+            h = 1.0e-7
+            @test louca_load_speed(pp, :adult, h) / h ≈ λ atol = 1.0e-6
             K = louca_within_host_capacity(pp, :adult)
             if λ > 0
-                @test louca_load_speed(pp, :adult, K) ≈ 0 atol = 1e-10
+                @test louca_load_speed(pp, :adult, K) ≈ 0 atol = 1.0e-10
                 @test louca_load_speed(pp, :adult, K / 2) > 0 > louca_load_speed(pp, :adult, 2K)
                 @test louca_within_host_loss(λ, K) ≈ μS
             else
@@ -86,9 +86,9 @@ using TOML
         @test c.cA > 0 && c.cT > 0
         # no exposure within the horizon: the population stays at (K_A, K_T)
         for method in (:ode, :semi_implicit)
-            s = solve(LoucaDOIProblem(p; years = 3, exposure_time = 1e9, saveat = 365.0); method)
-            @test s.NA[end] ≈ p.KA rtol = 1e-6
-            @test s.NT[end] ≈ p.KT rtol = 1e-6
+            s = solve(LoucaDOIProblem(p; years = 3, exposure_time = 1.0e9, saveat = 365.0); method)
+            @test s.NA[end] ≈ p.KA rtol = 1.0e-6
+            @test s.NT[end] ≈ p.KT rtol = 1.0e-6
             @test s.outcome === :persistence && all(iszero, s.SA)
         end
         @test_throws ArgumentError LoucaDOIProblem(C.with(p; τm = 4Y, σA = 0.1, KT = 10.0))
@@ -102,9 +102,11 @@ using TOML
         @test reproduction_quotient(LoucaParameters(:louca2014; set = "fig2ab")) ≈ Qo  # same Q_o in Figs 2 and 3
         @test isinf(reproduction_quotient(C.with(p3a; λT = 1.0)))
         # the keyword form generalises to several host types (ESM eq. 19)
-        @test reproduction_quotient(; μZ = 0.1, η = [2, 2, 3], β = [1e-4, 1e-4, 1e-5],
-                                    N = [100, 200, 50], R = [0.1, 0.2, 0.05], λ = [0, 0, 0]) ≈
-              (2e-2 / 0.1 + 4e-2 / 0.2 + 1.5e-3 / 0.05) / 0.1
+        @test reproduction_quotient(;
+            μZ = 0.1, η = [2, 2, 3], β = [1.0e-4, 1.0e-4, 1.0e-5],
+            N = [100, 200, 50], R = [0.1, 0.2, 0.05], λ = [0, 0, 0]
+        ) ≈
+            (2.0e-2 / 0.1 + 4.0e-2 / 0.2 + 1.5e-3 / 0.05) / 0.1
         # sign of the spectral bound of J̄_o is the sign of Q_o − 1, over sampled parameter sets
         rng = Xoshiro(37)
         n_ok = n_fin = 0
@@ -119,8 +121,8 @@ using TOML
         # ρ_o solves (ρ + μ_Z)ρ = Σ η β N, and eq. (23) approaches the eigenvalue when λ ≈ R̄
         ρo = louca_growth_rate(p3a; method = :leading)
         @test (ρo + p3a.μZ) * ρo ≈ p3a.ηA * p3a.βA * p3a.KA + p3a.ηT * p3a.βT * p3a.KT
-        pc = C.with(p3a; λA = R.RA - 1e-4, λT = R.RT - 1e-4)
-        @test louca_growth_rate(pc; method = :asymptotic) ≈ louca_growth_rate(pc) rtol = 1e-4
+        pc = C.with(p3a; λA = R.RA - 1.0e-4, λT = R.RT - 1.0e-4)
+        @test louca_growth_rate(pc; method = :asymptotic) ≈ louca_growth_rate(pc) rtol = 1.0e-4
         @test louca_growth_rate(p3a; method = :asymptotic) ≈ louca_growth_rate(p3a) rtol = 0.1
         J = louca_jacobian(p3a)
         @test size(J) == (3, 3) && J[3, 1] == p3a.ηA * p3a.KA && J[1, 3] == p3a.βA
@@ -129,21 +131,29 @@ using TOML
     @testset "parameter estimates (ESM §4, §5.1)" begin
         @test round(louca_within_host_loss(q.fit_λ, q.fit_KS); digits = 2) == 0.25
         @test round(louca_tolerance_from_slope(q.fit_gprime; Y); digits = 2) == 1.73
-        σ = [louca_survival_curve(T; xo = q.fit_xo, KS = q.fit_KS, λ = q.fit_λ,
-                                  g′0 = q.fit_gprime, μo = q.fit_μo) for T in (0, 30, 60)]
+        σ = [
+            louca_survival_curve(
+                T; xo = q.fit_xo, KS = q.fit_KS, λ = q.fit_λ,
+                g′0 = q.fit_gprime, μo = q.fit_μo
+            ) for T in (0, 30, 60)
+        ]
         @test σ[1] == 1 && 1 > σ[2] > σ[3] > 0.3                         # Fig. S4b: ≈0.45 at 60 d
-        lo = louca_transmission_from_growth(q.outbreak_ρ; μZ = q.est_μZ_min, η = q.est_η_max,
-                                            N = q.outbreak_N_max)
-        hi = louca_transmission_from_growth(q.outbreak_ρ; μZ = q.est_μZ_max, η = q.est_η_min,
-                                            N = q.outbreak_N_min)
-        @test round.((lo, hi); sigdigits = 1) == (7e-6, 2e-3)
+        lo = louca_transmission_from_growth(
+            q.outbreak_ρ; μZ = q.est_μZ_min, η = q.est_η_max,
+            N = q.outbreak_N_max
+        )
+        hi = louca_transmission_from_growth(
+            q.outbreak_ρ; μZ = q.est_μZ_max, η = q.est_η_min,
+            N = q.outbreak_N_min
+        )
+        @test round.((lo, hi); sigdigits = 1) == (7.0e-6, 2.0e-3)
         R = q.cruciger_recruits / q.cruciger_N / Y
         lo = louca_endemic_transmission(; μZ = q.est_μZ_min, R, η = q.est_η_max, N = q.cruciger_N)
         hi = louca_endemic_transmission(; μZ = q.est_μZ_max, R, η = q.est_η_min, N = q.cruciger_N)
-        @test round.((lo, hi); sigdigits = 1) == (2e-7, 3e-5)
+        @test round.((lo, hi); sigdigits = 1) == (2.0e-7, 3.0e-5)
         rec = only(filter(r -> r.symbol === :johnson_survival, parameter_records(:louca2014)))
         @test round(1 / in_time_unit(rec, :day); digits = 2) == q.est_μZ_min   # 7 weeks
-        @test q.reservoir_η * q.reservoir_hosts * q.reservoir_doi / q.reservoir_μZ == 1e12
+        @test q.reservoir_η * q.reservoir_hosts * q.reservoir_doi / q.reservoir_μZ == 1.0e12
     end
 
     @testset "binned model: numerics and DOI distributions (ESM §5)" begin
@@ -187,14 +197,24 @@ using TOML
         @test s3a.outcome === :persistence && s3a.NA[end] < p3a.KA / 5
         @test s3b.outcome === :extinction && 1.5Y < s3b.t_end < 2Y
         # stochastic model (ESM §5.3), seeded
-        st = [solve(LoucaDOIProblem(LoucaParameters(:louca2014; set = "fig3b"); stochastic = true);
-                    dt = 0.05, rng = Xoshiro(i)) for i in 1:3]
+        st = [
+            solve(
+                LoucaDOIProblem(LoucaParameters(:louca2014; set = "fig3b"); stochastic = true);
+                dt = 0.05, rng = Xoshiro(i)
+            ) for i in 1:3
+        ]
         @test count(s -> s.outcome === :extinction, st) >= 2
-        sc = solve(LoucaDOIProblem(LoucaParameters(:louca2014; set = "fig2cd"); stochastic = true);
-                   dt = 0.05, rng = Xoshiro(2))
+        sc = solve(
+            LoucaDOIProblem(LoucaParameters(:louca2014; set = "fig2cd"); stochastic = true);
+            dt = 0.05, rng = Xoshiro(2)
+        )
         @test sc.outcome === :persistence && amp(sc, :NT) > 5amp(c, :NT)   # quasi-cycles
-        sco = solve(LoucaDOIProblem(LoucaParameters(:louca2014; set = "fig2cd"); years = 3,
-                                    stochastic = true); method = :ode, rng = Xoshiro(2))
+        sco = solve(
+            LoucaDOIProblem(
+                LoucaParameters(:louca2014; set = "fig2cd"); years = 3,
+                stochastic = true
+            ); method = :ode, rng = Xoshiro(2)
+        )
         @test sco.outcome === :persistence && minimum(sco.NA) < 0.9 * maximum(sco.NA)
     end
 
@@ -208,8 +228,10 @@ using TOML
             @test (s.p.Zo > 0) == res
         end
         # risk effect of a step response in u is −1.5 (slope of 1{u < 1/2} on u ~ U(0, 1))
-        fake = [(u = (μZ = x, b = y), Qo = 10.0^(8x - 4), outcome = x < 0.5 ? :extinction : :clearance)
-                for (x, y) in zip(range(0, 1; length = 4001), rand(Xoshiro(1), 4001))]
+        fake = [
+            (u = (μZ = x, b = y), Qo = 10.0^(8x - 4), outcome = x < 0.5 ? :extinction : :clearance)
+                for (x, y) in zip(range(0, 1; length = 4001), rand(Xoshiro(1), 4001))
+        ]
         re = louca_risk_effects(fake)
         @test re.μZ ≈ -1.5 rtol = 0.01
         @test re.Qo ≈ -1.5 rtol = 0.01
@@ -256,7 +278,7 @@ using TOML
     end
 
     @testset "reservoir onset" begin
-        p = C.with(LoucaParameters(:louca2014; set = "fig2cd"); Zo = 1e3)
+        p = C.with(LoucaParameters(:louca2014; set = "fig2cd"); Zo = 1.0e3)
         a = LoucaDOIProblem(p; years = 2, saveat = 30.0)
         b = LoucaDOIProblem(p; years = 2, saveat = 30.0, reservoir_onset = :start)
         @test a.u0[end] == 0 && b.u0[end] == p.Zo

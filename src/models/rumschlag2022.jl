@@ -52,8 +52,10 @@ Base.@kwdef struct RumschlagParameters
     β::Float64
 end
 
-const RUMSCHLAG_SETS = Dict(:ASW => "ASW", :TroutCreek => "TroutCreek",
-    :Flatwoods => "Flatwoods", :GreenSwamp => "GreenSwamp")
+const RUMSCHLAG_SETS = Dict(
+    :ASW => "ASW", :TroutCreek => "TroutCreek",
+    :Flatwoods => "Flatwoods", :GreenSwamp => "GreenSwamp"
+)
 
 function RumschlagParameters(key::Symbol; water::Symbol = :ASW)
     haskey(RUMSCHLAG_SETS, water) ||
@@ -66,8 +68,10 @@ function RumschlagParameters(key::Symbol; water::Symbol = :ASW)
         i === nothing && throw(ArgumentError("$key has no $sym for water $water"))
         return recs[i]
     end
-    return RumschlagParameters(; m = 1 / in_time_unit(rec(:lifespan), :day),
-        d = 1 / in_time_unit(rec(:persistence), :day), β = rec(:β).value)
+    return RumschlagParameters(;
+        m = 1 / in_time_unit(rec(:lifespan), :day),
+        d = 1 / in_time_unit(rec(:persistence), :day), β = rec(:β).value
+    )
 end
 
 time_unit(::Type{<:RumschlagParameters}) = :day
@@ -128,13 +132,17 @@ from `ZL0 = ZL(0) exp(−m t1)` with `tspan = (0, 1)`, or use
 struct ZoosporePersistenceProblem
     p::RumschlagParameters
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function ZoosporePersistenceProblem(p::RumschlagParameters; ZL0::Real, ZD0::Real = 0.0,
-        S0::Real = 1.0, I0::Real = 0.0, tspan = (0.0, 2.0))
+function ZoosporePersistenceProblem(
+        p::RumschlagParameters; ZL0::Real, ZD0::Real = 0.0,
+        S0::Real = 1.0, I0::Real = 0.0, tspan = (0.0, 2.0)
+    )
     all(>=(0), (ZL0, ZD0, S0, I0)) || throw(ArgumentError("initial states must be non-negative"))
-    return ZoosporePersistenceProblem(p, Float64[ZL0, ZD0, S0, I0],
-        (Float64(tspan[1]), Float64(tspan[2])))
+    return ZoosporePersistenceProblem(
+        p, Float64[ZL0, ZD0, S0, I0],
+        (Float64(tspan[1]), Float64(tspan[2]))
+    )
 end
 
 to_ode_problem(prob::ZoosporePersistenceProblem) =
@@ -159,5 +167,5 @@ paper's inferred convention. For example, `infection_probability(RumschlagParame
 gives the paper's Fig. 4a prevalence in artificial spring water at lag 0 (about 0.29). With
 a refitted β, use the fitted `ZL0` (zoospores µl⁻¹).
 """
-infection_probability(p::RumschlagParameters, ZL0, t1; τ = 1.0) =
+infection_probability(p::RumschlagParameters, ZL0::Real, t1::Real; τ::Real = 1.0) =
     -expm1(-p.β * ZL0 * exp(-p.m * t1) * _expm1_ratio(p.m, τ))

@@ -67,7 +67,7 @@ Bd quantity per swab, `0` = not detected), `tmax30` (`m30max`, °C) and `precip1
 (`t10precip`, mm). Missing strings are `""` and missing numbers `NaN`.
 """
 struct Grear2025Data
-    date::Vector{Union{Missing,Date}}
+    date::Vector{Union{Missing, Date}}
     latitude::Vector{Float64}
     longitude::Vector{Float64}
     state::Vector{String}
@@ -122,16 +122,20 @@ function load_grear2025(; path::AbstractString = grear2025_path(), complete::Boo
     str(r, k) = (v = r[col[k]]; v == "NA" ? "" : v)
     num(r, k) = (v = r[col[k]]; v in ("NA", "") ? NaN : parse(Float64, v))
     dt(r) = (v = str(r, "CollectionDate"); isempty(v) ? missing : Date(v, dateformat"m/d/y"))
-    d = Grear2025Data([dt(r) for r in rows], [num(r, "Latitude") for r in rows],
-                      [num(r, "Longitude") for r in rows], [str(r, "State") for r in rows],
-                      [str(r, "Gesp") for r in rows], [str(r, "order") for r in rows],
-                      [str(r, "Age") for r in rows], [str(r, "Sex") for r in rows],
-                      [str(r, "siteID") for r in rows], [str(r, "reg") for r in rows],
-                      [str(r, "Bd.Result") for r in rows], [num(r, "copyNum") for r in rows],
-                      [num(r, "m30max") for r in rows], [num(r, "t10precip") for r in rows])
+    d = Grear2025Data(
+        [dt(r) for r in rows], [num(r, "Latitude") for r in rows],
+        [num(r, "Longitude") for r in rows], [str(r, "State") for r in rows],
+        [str(r, "Gesp") for r in rows], [str(r, "order") for r in rows],
+        [str(r, "Age") for r in rows], [str(r, "Sex") for r in rows],
+        [str(r, "siteID") for r in rows], [str(r, "reg") for r in rows],
+        [str(r, "Bd.Result") for r in rows], [num(r, "copyNum") for r in rows],
+        [num(r, "m30max") for r in rows], [num(r, "t10precip") for r in rows]
+    )
     complete || return d
-    keep = [d.date[i] !== missing && !isnan(d.latitude[i]) && !isnan(d.longitude[i])
-            for i in 1:length(d)]
+    keep = [
+        d.date[i] !== missing && !isnan(d.latitude[i]) && !isnan(d.longitude[i])
+            for i in 1:length(d)
+    ]
     return d[findall(keep)]
 end
 
@@ -151,15 +155,19 @@ function grear2025_summary(d::Grear2025Data = load_grear2025(; complete = false)
     dd = d[dated]
     sp = filter(!isempty, unique(dd.species))
     prev(o) = (i = findall(==(o), dd.order); count(>(0), dd.load[i]) / length(i))
-    keep = findall(i -> d.date[i] !== missing && !isnan(d.latitude[i]) &&
-                        !isnan(d.longitude[i]), 1:length(d))
+    keep = findall(
+        i -> d.date[i] !== missing && !isnan(d.latitude[i]) &&
+            !isnan(d.longitude[i]), 1:length(d)
+    )
     m = d[keep]
-    return (swabs = length(dd), species = length(sp),
-            sites = length(unique(filter(!isempty, dd.site))), model_swabs = length(m),
-            missing_sex = count(isempty, m.sex), missing_age = count(isempty, m.age),
-            genus_only = count(==("Taricha sp."), m.species),
-            positive = count(>(0), dd.load), prevalence_caudata = prev("Caudata"),
-            prevalence_anura = prev("Anura"))
+    return (
+        swabs = length(dd), species = length(sp),
+        sites = length(unique(filter(!isempty, dd.site))), model_swabs = length(m),
+        missing_sex = count(isempty, m.sex), missing_age = count(isempty, m.age),
+        genus_only = count(==("Taricha sp."), m.species),
+        positive = count(>(0), dd.load), prevalence_caudata = prev("Caudata"),
+        prevalence_anura = prev("Anura"),
+    )
 end
 
 """
@@ -172,7 +180,7 @@ bundled): `ENV["CHYTRIDIOMYCOSIS_GREAR2025"]` (a directory holding it) or
 function grear2025_phylogeny_path()
     cands = String[]
     haskey(ENV, "CHYTRIDIOMYCOSIS_GREAR2025") && push!(cands, ENV["CHYTRIDIOMYCOSIS_GREAR2025"])
-    d = pkgdir(@__MODULE__)
+    d = _pkgdir()
     for up in (("..", ".."), ("..", "..", ".."))
         push!(cands, normpath(joinpath(d, up..., "papers", "grear2025", "code", "src")))
     end
@@ -198,13 +206,15 @@ function grear2025_phylogeny(path = grear2025_phylogeny_path(); tree::Integer = 
         m = match(r"^\s*TREE\s+\S+\s*=\s*(.*)$"i, l)
         m === nothing && continue
         k += 1
-        k == tree && return phylogenetic_correlation(m.captures[1])
+        k == tree && return phylogenetic_correlation(something(m.captures[1]))
     end
     throw(ArgumentError("tree $tree not found in $path ($k trees)"))
 end
 
-const GREAR2025_COVARIATES = ["AgeJuvenile", "AgeLarval", "SexMale", "SexUnknown", "m30max",
-                              "m30max^2", "t10precip"]
+const GREAR2025_COVARIATES = [
+    "AgeJuvenile", "AgeLarval", "SexMale", "SexUnknown", "m30max",
+    "m30max^2", "t10precip",
+]
 
 """
     grear2025_impute(data; rng = Random.Xoshiro(2025)) -> Grear2025Data
@@ -219,10 +229,10 @@ sets.
 """
 function grear2025_impute(d::Grear2025Data; rng::AbstractRNG = Random.Xoshiro(2025))
     genus(s) = first(split(s, ' '))
-    combos = Dict{String,Vector{Tuple{String,String}}}()
+    combos = Dict{String, Vector{Tuple{String, String}}}()
     for i in 1:length(d)
         (isempty(d.age[i]) || isempty(d.sex[i]) || isempty(d.species[i])) && continue
-        push!(get!(combos, genus(d.species[i]), Tuple{String,String}[]), (d.age[i], d.sex[i]))
+        push!(get!(combos, genus(d.species[i]), Tuple{String, String}[]), (d.age[i], d.sex[i]))
     end
     age, sex, sp = copy(d.age), copy(d.sex), copy(d.species)
     for i in 1:length(d)
@@ -232,12 +242,14 @@ function grear2025_impute(d::Grear2025Data; rng::AbstractRNG = Random.Xoshiro(20
         (isempty(age[i]) || isempty(sex[i])) || continue
         pool = get(combos, genus(sp[i]), nothing)
         a, s = pool === nothing ? (rand(rng, ("Adult", "Juvenile", "Larval")), "Unknown") :
-               pool[rand(rng, 1:length(pool))]
+            pool[rand(rng, 1:length(pool))]
         isempty(age[i]) && (age[i] = a)
         isempty(sex[i]) && (sex[i] = s)
     end
-    return Grear2025Data(d.date, d.latitude, d.longitude, d.state, sp, d.order, age, sex,
-                         d.site, d.region, d.result, d.load, d.tmax30, d.precip10)
+    return Grear2025Data(
+        d.date, d.latitude, d.longitude, d.state, sp, d.order, age, sex,
+        d.site, d.region, d.result, d.load, d.tmax30, d.precip10
+    )
 end
 
 """
@@ -263,27 +275,33 @@ paper states. The swab data used are in `prob.data`.
 struct Grear2025Problem
     model::HurdleRegressionProblem
     data::Grear2025Data
-    levels::Dict{Symbol,Vector{String}}
+    levels::Dict{Symbol, Vector{String}}
 end
 
-function Grear2025Problem(d::Grear2025Data = load_grear2025();
-                          random = (:species, :site, :region), phylogeny = nothing,
-                          missing_covariates::Symbol = :impute,
-                          rng::AbstractRNG = Random.Xoshiro(2025),
-                          sigma_prior::Symbol = :as_coded)
+function Grear2025Problem(
+        d::Grear2025Data = load_grear2025();
+        random = (:species, :site, :region), phylogeny = nothing,
+        missing_covariates::Symbol = :impute,
+        rng::AbstractRNG = Random.Xoshiro(2025),
+        sigma_prior::Symbol = :as_coded
+    )
     missing_covariates in (:impute, :drop) ||
         throw(ArgumentError("missing_covariates must be :impute or :drop"))
     sigma_prior in (:as_coded, :as_printed) ||
         throw(ArgumentError("sigma_prior must be :as_coded or :as_printed"))
     missing_covariates === :impute && (d = grear2025_impute(d; rng))
-    ok = [!isempty(d.age[i]) && !isempty(d.sex[i]) && !isempty(d.species[i]) &&
-          d.species[i] != "Taricha sp." && !isnan(d.load[i]) &&
-          (phylogeny === nothing || d.species[i] in phylogeny.species) for i in 1:length(d)]
+    ok = [
+        !isempty(d.age[i]) && !isempty(d.sex[i]) && !isempty(d.species[i]) &&
+            d.species[i] != "Taricha sp." && !isnan(d.load[i]) &&
+            (phylogeny === nothing || d.species[i] in phylogeny.species) for i in 1:length(d)
+    ]
     dd = d[findall(ok)]
-    X = hcat(dd.age .== "Juvenile", dd.age .== "Larval", dd.sex .== "Male",
-             dd.sex .== "Unknown", dd.tmax30, dd.tmax30 .^ 2, dd.precip10)
+    X = hcat(
+        dd.age .== "Juvenile", dd.age .== "Larval", dd.sex .== "Male",
+        dd.sex .== "Unknown", dd.tmax30, dd.tmax30 .^ 2, dd.precip10
+    )
     groups = NamedTuple[]
-    levels = Dict{Symbol,Vector{String}}()
+    levels = Dict{Symbol, Vector{String}}()
     for r in random
         if r === :species
             lv = phylogeny === nothing ? sort(unique(dd.species)) : phylogeny.species
@@ -297,16 +315,22 @@ function Grear2025Problem(d::Grear2025Data = load_grear2025();
         end
         field = r === :species ? dd.species : r === :site ? dd.site : dd.region
         pos = Dict(v => k for (k, v) in enumerate(lv))
-        push!(groups, (name = r, index = [pos[v] for v in field], levels = length(lv),
-                       correlation = C))
+        push!(
+            groups, (
+                name = r, index = [pos[v] for v in field], levels = length(lv),
+                correlation = C,
+            )
+        )
         levels[r] = lv
     end
     v = parameter_set(:grear2025)
-    m = HurdleRegressionProblem(dd.load, Float64.(X), groups; names = GREAR2025_COVARIATES,
-                                prior_b = v.prior_sd_load, prior_a = v.prior_sd_load,
-                                prior_b_hu = v.prior_sd_hurdle, prior_a_hu = v.prior_sd_hurdle,
-                                prior_scale = v.prior_scale_sd, prior_scale_hu = v.prior_scale_sd,
-                                sigma_prior = sigma_prior === :as_coded ? :sd : :variance)
+    m = HurdleRegressionProblem(
+        dd.load, Float64.(X), groups; names = GREAR2025_COVARIATES,
+        prior_b = v.prior_sd_load, prior_a = v.prior_sd_load,
+        prior_b_hu = v.prior_sd_hurdle, prior_a_hu = v.prior_sd_hurdle,
+        prior_scale = v.prior_scale_sd, prior_scale_hu = v.prior_scale_sd,
+        sigma_prior = sigma_prior === :as_coded ? :sd : :variance
+    )
     return Grear2025Problem(m, dd, levels)
 end
 

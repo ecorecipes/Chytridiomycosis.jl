@@ -29,8 +29,10 @@ using Random: Xoshiro
     end
 
     @testset "Arnason–Schwarz likelihood by hand" begin
-        st = brannelly2018_structure(; survival = :state, detection = :state,
-                                     transition = :state)
+        st = brannelly2018_structure(;
+            survival = :state, detection = :state,
+            transition = :state
+        )
         H = [1 0 2; 2 2 0; 1 1 1]
         τ = [1.0, 2.0]
         prob = ArnasonSchwarzProblem(H, st; intervals = τ)
@@ -55,14 +57,18 @@ using Random: Xoshiro
         ms = brannelly2018_models()
         @test length(ms) == 10
         # the parameter counts of Table 2 follow from the designs with 10 occasions
-        nfree(m) = LogDensityProblems.dimension(ArnasonSchwarzProblem(load_brannelly2018().histories,
-                                                                       m.structure))
+        nfree(m) = LogDensityProblems.dimension(
+            ArnasonSchwarzProblem(
+                load_brannelly2018().histories,
+                m.structure
+            )
+        )
         @test all(m -> nfree(m) == m.parameters, ms)
         sel = brannelly2018_model_selection()
         # the three best models, in the printed order (Table 2)
         best3 = sort(sel; by = r -> r.aic)[1:3]
         @test [r.name for r in best3] == [m.name for m in ms[1:3]]
-        @test all(r -> maximum(abs, r.fit.gradient) < 1e-2, sel)
+        @test all(r -> maximum(abs, r.fit.gradient) < 1.0e-2, sel)
         # deviances: printed 487.1455 (best) and 581.9903 (null); refit within 0.4%
         @test sel[1].deviance ≈ 487.1455 rtol = 0.004
         @test sel[10].deviance ≈ 581.9903 rtol = 0.001
@@ -85,9 +91,11 @@ using Random: Xoshiro
     @testset "POPAN" begin
         # P(ω) summed over all 2^T − 1 non-empty histories plus P(0) is one
         T = 4
-        H = reduce(vcat, [reverse(digits(k; base = 2, pad = T))' for k in 1:2^T-1])
-        prob = PopanProblem(H; survival = :time, detection = :time, entry = :time,
-                            intervals = [1.0, 2.0, 0.5])
+        H = reduce(vcat, [reverse(digits(k; base = 2, pad = T))' for k in 1:(2^T - 1)])
+        prob = PopanProblem(
+            H; survival = :time, detection = :time, entry = :time,
+            intervals = [1.0, 2.0, 0.5]
+        )
         θ = [0.5, 1.0, -0.3, 0.1, -0.4, 0.3, 0.0, 0.2, -0.5, 0.7, log(10.0)]
         @test LogDensityProblems.dimension(prob) == length(θ)
         par = popan_parameters(prob, θ)
@@ -101,8 +109,8 @@ using Random: Xoshiro
         φ = par.survival .^ prob.intervals
         p = par.detection
         ψ = zeros(T); ψ[1] = par.entry[1]
-        for t in 1:T-1
-            ψ[t+1] = ψ[t] * (1 - p[t]) * φ[t] + par.entry[t+1]
+        for t in 1:(T - 1)
+            ψ[t + 1] = ψ[t] * (1 - p[t]) * φ[t] + par.entry[t + 1]
         end
         P0 = 1 - sum(ψ .* p)
         ΣlogP = ll - lg(par.N + 1) + lg(par.N - prob.u + 1) - (par.N - prob.u) * log(P0)
@@ -110,7 +118,7 @@ using Random: Xoshiro
         function Pω(h)
             tot = 0.0
             for b in 1:T, d in b:T            # present from b, alive until d (dies after d)
-                pr = par.entry[b] * prod(φ[b:d-1]; init = 1.0) * (d < T ? 1 - φ[d] : 1.0)
+                pr = par.entry[b] * prod(φ[b:(d - 1)]; init = 1.0) * (d < T ? 1 - φ[d] : 1.0)
                 for t in 1:T
                     present = b <= t <= d
                     pr *= present ? (h[t] == 1 ? p[t] : 1 - p[t]) : (h[t] == 1 ? 0.0 : 1.0)
@@ -137,8 +145,12 @@ using Random: Xoshiro
                 Hs[i, t] = rand(rng) < pt
             end
         end
-        fit = solve(PopanProblem(Hs; survival = :constant, detection = :constant,
-                                 entry = :time))
+        fit = solve(
+            PopanProblem(
+                Hs; survival = :constant, detection = :constant,
+                entry = :time
+            )
+        )
         @test fit.N ≈ Ntrue rtol = 0.15
         @test fit.N_ci[1] < Ntrue < fit.N_ci[2]
         @test fit.parameters.survival[1] ≈ φt atol = 0.08
@@ -148,6 +160,6 @@ using Random: Xoshiro
         f = brannelly2018_popan()
         @test f.N ≈ 1394.08 rtol = 0.01                  # regression; printed 1854.33
         @test f.N > brannelly2018_summary().individuals
-        @test maximum(abs, f.gradient) < 1e-2
+        @test maximum(abs, f.gradient) < 1.0e-2
     end
 end

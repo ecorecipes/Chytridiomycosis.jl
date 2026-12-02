@@ -23,17 +23,21 @@ using Distributions: Beta as DBeta, Binomial as DBinomial, pdf as dpdf, cdf as d
         function S(lo, hi, a, b; m = 20_000)
             h = (b - a) / m
             ps = a .+ h .* ((1:m) .- 0.5)
-            return h * sum(dpdf(DBeta(y + 1, n - y + 1), p) *
-                           (dcdf(DBinomial(n, p), hi) - dcdf(DBinomial(n, p), lo - 1)) for p in ps)
+            return h * sum(
+                dpdf(DBeta(y + 1, n - y + 1), p) *
+                    (dcdf(DBinomial(n, p), hi) - dcdf(DBinomial(n, p), lo - 1)) for p in ps
+            )
         end
         eL, eH = wilber2022_emission(1, n, y, ρ), wilber2022_emission(2, n, y, ρ)
-        @test eL[2] ≈ S(1, 3, 0, ρ) rtol = 1e-6                 # n ÷ ⌊1/ρ⌋ = 3
-        @test eL[3] ≈ S(1, 3, ρ, 1) rtol = 1e-6
-        @test eH[2] ≈ S(4, n, 0, ρ) rtol = 1e-6
-        @test eH[3] ≈ S(4, n, ρ, 1) rtol = 1e-6
+        @test eL[2] ≈ S(1, 3, 0, ρ) rtol = 1.0e-6                 # n ÷ ⌊1/ρ⌋ = 3
+        @test eL[3] ≈ S(1, 3, ρ, 1) rtol = 1.0e-6
+        @test eH[2] ≈ S(4, n, 0, ρ) rtol = 1.0e-6
+        @test eH[3] ≈ S(4, n, ρ, 1) rtol = 1.0e-6
         # with K = 0 the classes exhaust the binomial: total mass one
-        k0 = exp(Chytridiomycosis._lgamma(2n - y + 1) + Chytridiomycosis._lgamma(n + 2) -
-                 Chytridiomycosis._lgamma(2n + 2) - Chytridiomycosis._lgamma(n - y + 1))
+        k0 = exp(
+            Chytridiomycosis._lgamma(2n - y + 1) + Chytridiomycosis._lgamma(n + 2) -
+                Chytridiomycosis._lgamma(2n + 2) - Chytridiomycosis._lgamma(n - y + 1)
+        )
         @test eL[2] + eL[3] + eH[2] + eH[3] + k0 ≈ 1
         # the code's integer split differs from ⌊nρ⌋ at ρ = 0.3333
         @test wilber2022_emission(1, 3, 1, 0.3333) != wilber2022_emission(1, 3, 1, 0.3333; cutoff_rule = :exact)
@@ -44,8 +48,12 @@ using Distributions: Beta as DBeta, Binomial as DBinomial, pdf as dpdf, cdf as d
         recs = parameter_records(:wilber2022)
         @test length(recs) == 73 && all(r -> r.verified && r.provenance == "F", recs)
         sets = unique(r.set for r in recs)
-        @test all(s -> s in sets, ("abundance_rho0.25", "abundance_rho0.33", "abundance_rho0.5",
-                                   "density_rho0.25", "density_rho0.33", "density_rho0.5"))
+        @test all(
+            s -> s in sets, (
+                "abundance_rho0.25", "abundance_rho0.33", "abundance_rho0.5",
+                "density_rho0.25", "density_rho0.33", "density_rho0.5",
+            )
+        )
         p = parameter_set(:wilber2022; set = "abundance_rho0.25")
         @test p.decline_at_7_frogs == 0.84 && p.phi_tadpole == -3.03
     end
@@ -61,10 +69,12 @@ using Distributions: Beta as DBeta, Binomial as DBinomial, pdf as dpdf, cdf as d
             @test count(d.missing_abundance) == 762
             @test all(r -> count(!=(-1), r) >= 1, eachrow(d.obs))
             @test d.scaling.temperature.mean ≈ 14.34 atol = 0.01   # °C, 11–18 °C range in the text
-            @test sum(d.abundance) ≈ 0 atol = 1e-8                 # z-scored
+            @test sum(d.abundance) ≈ 0 atol = 1.0e-8                 # z-scored
             # observed states are consistent with the swab counts
-            ok = [d.obs[i] == -1 || d.obs[i] == 3 ||
-                  (d.obs[i] == 0) == (d.num_inf[i] == 0) for i in eachindex(d.obs)]
+            ok = [
+                d.obs[i] == -1 || d.obs[i] == 3 ||
+                    (d.obs[i] == 0) == (d.num_inf[i] == 0) for i in eachindex(d.obs)
+            ]
             @test all(ok)
             d5 = wilber2022_data(cutoff = 0.5)
             @test count(==(2), d5.obs) < count(==(2), d.obs)        # fewer high-prevalence years
@@ -76,11 +86,15 @@ using Distributions: Beta as DBeta, Binomial as DBinomial, pdf as dpdf, cdf as d
             @test LogDensityProblems.dimension(prob) == 15
             θ = 0.2 .* randn(Xoshiro(3), 15)
             seqs = outbreak_sequences(prob, θ)
-            generic = [hmm_loglikelihood(s.initial, s.transitions, s.likelihoods; emit_first = false)
-                       for s in seqs]
+            generic = [
+                hmm_loglikelihood(s.initial, s.transitions, s.likelihoods; emit_first = false)
+                    for s in seqs
+            ]
             @test Chytridiomycosis.pointwise_loglikelihood(prob, θ) ≈ generic
-            m = HMMLogDensity(θ -> outbreak_sequences(prob, θ),
-                              θ -> Chytridiomycosis._w22_logprior(prob, θ), 15; emit_first = false)
+            m = HMMLogDensity(
+                θ -> outbreak_sequences(prob, θ),
+                θ -> Chytridiomycosis._w22_logprior(prob, θ), 15; emit_first = false
+            )
             @test LogDensityProblems.logdensity(m, θ) ≈ LogDensityProblems.logdensity(prob, θ)
             r = outbreak_rates(prob, θ)
             @test size(r.omega) == (79, 15) && all(0 .< r.phi .< 1)
@@ -104,9 +118,11 @@ using Distributions: Beta as DBeta, Binomial as DBinomial, pdf as dpdf, cdf as d
             @test maximum(fit.rhat) < 1.05
             @test all(0.15 .< fit.acceptance .< 0.4)
             pub = parameter_set(:wilber2022; set = "abundance_rho0.25")
-            for name in (:omega_abundance, :omega_temperature, :omega_snow, :omega_temp_snow,
-                         :omega_tadpole, :phi_abundance, :phi_temperature, :phi_snow,
-                         :phi_temp_snow)
+            for name in (
+                    :omega_abundance, :omega_temperature, :omega_snow, :omega_temp_snow,
+                    :omega_tadpole, :phi_abundance, :phi_temperature, :phi_snow,
+                    :phi_temp_snow,
+                )
                 @test wilber2022_effect(fit, name).median ≈ getfield(pub, name) atol = 0.05
             end
             @test wilber2022_effect(fit, :phi_tadpole).median ≈ pub.phi_tadpole atol = 0.3

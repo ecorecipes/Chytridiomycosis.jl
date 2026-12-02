@@ -34,14 +34,16 @@ vectors `t`, `m`, `Z`, `w` and the aggregation `k = m²/w`, the negative-binomia
 loads among frogs. `Smax` is ignored: use it only while loads stay well below `Smax`.
 This is new work (model N5), not a published result.
 """
-struct BriggsMomentProblem{P<:BriggsParameters,T}
+struct BriggsMomentProblem{P <: BriggsParameters, T}
     p::P
     N::Float64
     u0::Vector{Float64}
     tspan::T
 end
-function BriggsMomentProblem(p::BriggsParameters; N::Real, Z0::Real, m0::Real = 0.0,
-        w0::Real = 0.0, tspan = (0.0, 60.0))
+function BriggsMomentProblem(
+        p::BriggsParameters; N::Real, Z0::Real, m0::Real = 0.0,
+        w0::Real = 0.0, tspan = (0.0, 60.0)
+    )
     N > 0 || throw(ArgumentError("N must be positive"))
     (Z0 >= 0 && m0 >= 0) || throw(ArgumentError("Z0 and m0 must be non-negative"))
     return BriggsMomentProblem(p, float(N), [float(m0), float(Z0), float(w0)], float.(tspan))
@@ -54,9 +56,11 @@ function briggs_moment_matrix(p, N)
     r0 = λ - p.σ
     b = p.ν * p.γ / p.V
     z = zero(r0)
-    return [r0                 b                       z
-            p.η*(1-p.f)*N      -(p.μ + p.γ * N / p.V)  z
-            2λ                 z                       2r0]
+    return [
+        r0                 b                       z
+        p.η * (1 - p.f) * N      -(p.μ + p.γ * N / p.V)  z
+        2λ                 z                       2r0
+    ]
 end
 
 # exact moments (m, Z, w) at each of `days` from u0 at day 0
@@ -70,8 +74,10 @@ end
 
 to_ode_problem(prob::BriggsMomentProblem) = ODEProblem(moment_rhs!, copy(prob.u0), prob.tspan, prob)
 
-function CommonSolve.solve(prob::BriggsMomentProblem;
-        saveat = range(prob.tspan[1], prob.tspan[2]; length = 101))
+function CommonSolve.solve(
+        prob::BriggsMomentProblem;
+        saveat = range(prob.tspan[1], prob.tspan[2]; length = 101)
+    )
     t = collect(Float64, saveat)
     xs = [exp(briggs_moment_matrix(prob.p, prob.N) * (s - prob.tspan[1])) * prob.u0 for s in t]
     m, Z, w = getindex.(xs, 1), getindex.(xs, 2), getindex.(xs, 3)
@@ -92,8 +98,10 @@ struct SurveyPond
     pool::Int
     edna::Int
 end
-function SurveyPond(; N::Integer, days, swabs::Integer = 0, pool::Integer = 1,
-        edna::Integer = 0)
+function SurveyPond(;
+        N::Integer, days, swabs::Integer = 0, pool::Integer = 1,
+        edna::Integer = 0
+    )
     N > 0 || throw(ArgumentError("N must be positive"))
     (swabs >= 0 && edna >= 0 && pool >= 1) || throw(ArgumentError("invalid sample numbers"))
     swabs * pool <= N || throw(ArgumentError("swabs * pool must not exceed N"))
@@ -126,7 +134,7 @@ density `Z/V` (copies per sample per zoospore volume-unit⁻¹, i.e. copies per 
 volume filtered); `σe` is the standard deviation of log eDNA copies. None of these has a
 published value for the Briggs model: they must be supplied (or fitted), and stated.
 """
-Base.@kwdef struct SurveyObservation{T<:Real}
+Base.@kwdef struct SurveyObservation{T <: Real}
     ρ::T
     κ::T
     σe::T
@@ -141,8 +149,10 @@ zoospores seeded into pond `i` on day 0. Swab tubes are negative binomial with s
 and mean `pool·ρ·m` (the sum of `pool` frogs); eDNA is lognormal around `κZ/V`, with values
 below 1 copy recorded as 0. For identifiability studies only: the output of a new model.
 """
-function simulate_survey(rng::AbstractRNG, p::BriggsParameters, obs::SurveyObservation,
-        ponds::AbstractVector{SurveyPond}; Z0)
+function simulate_survey(
+        rng::AbstractRNG, p::BriggsParameters, obs::SurveyObservation,
+        ponds::AbstractVector{SurveyPond}; Z0
+    )
     length(Z0) == length(ponds) || throw(ArgumentError("need one Z0 per pond"))
     out = SurveySample[]
     for (i, pd) in enumerate(ponds)
@@ -189,7 +199,7 @@ of [`parameter_names`](@ref)); fit with [`maximum_likelihood`](@ref) and
 [`profile_likelihood`](@ref); check identifiability with [`sensitivity_rank`](@ref),
 [`expected_information`](@ref) and [`observed_information`](@ref).
 """
-struct SurveyModel{P<:BriggsParameters}
+struct SurveyModel{P <: BriggsParameters}
     samples::Vector{SurveySample}
     ponds::Vector{SurveyPond}
     p::P
@@ -197,8 +207,10 @@ struct SurveyModel{P<:BriggsParameters}
     values::Vector{Float64}     # natural-scale values of every parameter, in `names` order
     free::Vector{Int}           # indices into `names` of the estimated parameters
 end
-function SurveyModel(samples::AbstractVector{SurveySample}, ponds::AbstractVector{SurveyPond};
-        p::BriggsParameters, obs::SurveyObservation, Z0, free = nothing)
+function SurveyModel(
+        samples::AbstractVector{SurveySample}, ponds::AbstractVector{SurveyPond};
+        p::BriggsParameters, obs::SurveyObservation, Z0, free = nothing
+    )
     length(Z0) == length(ponds) || throw(ArgumentError("need one Z0 per pond"))
     all(s -> 1 <= s.pond <= length(ponds), samples) ||
         throw(ArgumentError("sample refers to a pond that is not in ponds"))
@@ -246,8 +258,10 @@ function LogDensityProblems.logdensity(m::SurveyModel, x::AbstractVector)
     v[3] < 1 || return -Inf                                   # f is a fraction
     p = survey_briggs(m, v)
     ρ, κ, σe = v[7], v[8], v[9]
-    moments = [briggs_moments(p, pd.N, [0.0, v[9 + i], 0.0], pd.days)
-               for (i, pd) in enumerate(m.ponds)]
+    moments = [
+        briggs_moments(p, pd.N, [0.0, v[9 + i], 0.0], pd.days)
+            for (i, pd) in enumerate(m.ponds)
+    ]
     ll = 0.0
     for s in m.samples
         pd = m.ponds[s.pond]
@@ -276,9 +290,11 @@ simplex stalls in the narrow curved ridges of this likelihood. Restarts from `x0
 `starts − 1` points `spread` standard errors around it. Returns a `NamedTuple` `model`, `x`,
 `estimates` (natural scale, by name), `loglik`, `aic` and `logliks` (best of each start).
 """
-function maximum_likelihood(m::SurveyModel; starts::Integer = 3, rounds::Integer = 3,
+function maximum_likelihood(
+        m::SurveyModel; starts::Integer = 3, rounds::Integer = 3,
         iters::Integer = 2000, spread::Real = 1.0, x0::AbstractVector = survey_start(m),
-        rng::AbstractRNG = Random.Xoshiro(1))
+        rng::AbstractRNG = Random.Xoshiro(1)
+    )
     f(x) = -LogDensityProblems.logdensity(m, x)
     isfinite(f(x0)) || throw(ArgumentError("the likelihood cannot be evaluated at x0"))
     best, bestf = collect(float.(x0)), f(x0)
@@ -303,15 +319,17 @@ function maximum_likelihood(m::SurveyModel; starts::Integer = 3, rounds::Integer
         fx < bestf && ((best, bestf) = (x, fx))
     end
     names = parameter_names(m)
-    return (model = m, x = best, estimates = NamedTuple{names}(Tuple(exp.(best))),
-        loglik = -bestf, aic = 2length(best) + 2bestf, logliks = logliks)
+    return (
+        model = m, x = best, estimates = NamedTuple{names}(Tuple(exp.(best))),
+        loglik = -bestf, aic = 2length(best) + 2bestf, logliks = logliks,
+    )
 end
 
 # x = x0 + T z with T = V Λ^{-1/2} from the expected information at x (eigenvalues floored,
 # so unidentified directions get large but finite steps)
 function survey_whitening(m::SurveyModel, x::AbstractVector)
     E = eigen(Symmetric(expected_information(m, x)))
-    λ = max.(E.values, 1e-8 * maximum(E.values))
+    λ = max.(E.values, 1.0e-8 * maximum(E.values))
     return E.vectors * Diagonal(1 ./ sqrt.(λ))
 end
 
@@ -325,8 +343,10 @@ with `name` fixed at each value and the other free parameters re-estimated, star
 `x0` (pass `fit.x` of the full fit). Values within 1.92 of the maximum log-likelihood form an
 approximate 95% confidence interval.
 """
-function profile_likelihood(m::SurveyModel, name::Symbol, values;
-        x0::AbstractVector = survey_start(m), kwargs...)
+function profile_likelihood(
+        m::SurveyModel, name::Symbol, values;
+        x0::AbstractVector = survey_start(m), kwargs...
+    )
     j = findfirst(==(name), parameter_names(m))
     j === nothing && throw(ArgumentError("$name is not a free parameter of this model"))
     others = setdiff(1:length(m.free), j)
@@ -347,8 +367,10 @@ with step `h`) at log parameters `x`. Its inverse approximates the covariance of
 estimates, so `sqrt.(diag(inv(I)))` are standard errors on the log scale (≈ coefficients
 of variation); a near-singular matrix flags a practically unidentified direction.
 """
-function observed_information(m::SurveyModel, x::AbstractVector = survey_start(m);
-        h::Real = 1e-3)
+function observed_information(
+        m::SurveyModel, x::AbstractVector = survey_start(m);
+        h::Real = 1.0e-3
+    )
     f(y) = LogDensityProblems.logdensity(m, y)
     n = length(x)
     H = zeros(n, n)
@@ -366,7 +388,7 @@ end
 function survey_summaries(m::SurveyModel, x::AbstractVector)
     v = survey_values(m, x)
     p = survey_briggs(m, v)
-    out = NTuple{3,eltype(v)}[]
+    out = NTuple{3, eltype(v)}[]
     for (i, pd) in enumerate(m.ponds)
         for (mm, Z, w) in briggs_moments(p, pd.N, [zero(v[1]), v[9 + i], zero(v[1])], pd.days)
             push!(out, (log(v[7] * mm), log(mm^2 / w), log(v[8] * Z / p.V)))
@@ -378,7 +400,7 @@ end
 # Jacobians of the three log summaries with respect to the log free parameters, by complex
 # steps (exact to rounding): a 3-vector of matrices (rows: pond and day)
 function survey_jacobians(m::SurveyModel, x::AbstractVector)
-    n, h = length(x), 1e-30
+    n, h = length(x), 1.0e-30
     cols = map(1:n) do j
         y = complex.(float.(x))
         y[j] += im * h
@@ -406,8 +428,10 @@ largest scaled to ±1), one per unidentified direction: moving along it leaves e
 unchanged. The null space is a basis, so with several directions any mixture of them is
 also unidentified.
 """
-function sensitivity_rank(m::SurveyModel, x::AbstractVector = survey_start(m);
-        aggregation::Bool = true, rtol::Real = 1e-7)
+function sensitivity_rank(
+        m::SurveyModel, x::AbstractVector = survey_start(m);
+        aggregation::Bool = true, rtol::Real = 1.0e-7
+    )
     n = length(x)
     Jm, Jk, Je = survey_jacobians(m, x)
     rows = survey_rows(m)
@@ -448,8 +472,10 @@ through its negative-binomial mean (information `rM/(r+M)` for log `M`) and, if
 the information in swab totals alone. `sqrt.(diag(inv(I)))` are the smallest attainable
 standard errors on the log scale (≈ coefficients of variation): use it to compare designs.
 """
-function expected_information(m::SurveyModel, x::AbstractVector = survey_start(m);
-        aggregation::Bool = true)
+function expected_information(
+        m::SurveyModel, x::AbstractVector = survey_start(m);
+        aggregation::Bool = true
+    )
     n = length(x)
     v = survey_values(m, x)
     p = survey_briggs(m, v)
@@ -462,8 +488,10 @@ function expected_information(m::SurveyModel, x::AbstractVector = survey_start(m
             if pd.swabs > 0
                 r, M = pd.pool * mm^2 / w, pd.pool * v[7] * mm
                 I .+= pd.swabs * (r * M / (r + M)) .* (Jm[row, :] * Jm[row, :]')
-                aggregation && (I .+= pd.swabs * nb_log_shape_information(r, M) .*
-                                      (Jk[row, :] * Jk[row, :]'))
+                aggregation && (
+                    I .+= pd.swabs * nb_log_shape_information(r, M) .*
+                        (Jk[row, :] * Jk[row, :]')
+                )
             end
             pd.edna > 0 && (I .+= (pd.edna / v[9]^2) .* (Je[row, :] * Je[row, :]'))
         end
@@ -489,5 +517,7 @@ richer and richer data (new work, not a published result):
   absolute scale; then `η`, `f` and `σ` follow.
 """
 identifiable_combinations(p::BriggsParameters) =
-    (γ_V = p.γ / p.V, μ = p.μ, r0 = p.η * p.ν * p.f - p.σ, νη_1mf = p.ν * p.η * (1 - p.f),
-     ηf = p.η * p.f)
+    (
+    γ_V = p.γ / p.V, μ = p.μ, r0 = p.η * p.ν * p.f - p.σ, νη_1mf = p.ν * p.η * (1 - p.f),
+    ηf = p.η * p.f,
+)

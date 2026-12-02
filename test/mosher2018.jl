@@ -25,14 +25,14 @@ using Random: Xoshiro
         ψ = 0.6
         @test occupancy_loglikelihood(y, ψ, p) ≈ log(ψ * 0.3 * 0.5 * 0.8)
         @test occupancy_loglikelihood([0, 0, missing], ψ, 0.4) ≈ log(ψ * 0.36 + 0.4)
-        @test occupancy_loglikelihood(Union{Int,Missing}[missing, missing], ψ, 0.4) ≈ 0 atol = 1e-14
+        @test occupancy_loglikelihood(Union{Int, Missing}[missing, missing], ψ, 0.4) ≈ 0 atol = 1.0e-14
         Y = [1 0 1; 0 0 0; 0 1 missing]
         @test occupancy_loglikelihood(Y, ψ, 0.4) ≈
-              sum(occupancy_loglikelihood(Y[i, :], ψ, 0.4) for i in 1:3)
+            sum(occupancy_loglikelihood(Y[i, :], ψ, 0.4) for i in 1:3)
         @test occupancy_loglikelihood(Y, [0.2, 0.5, 0.7], [0.1 0.2 0.3; 0.4 0.5 0.6; 0.7 0.8 0.9]) ≈
-              occupancy_loglikelihood(Y[1, :], 0.2, [0.1, 0.2, 0.3]) +
-              occupancy_loglikelihood(Y[2, :], 0.5, [0.4, 0.5, 0.6]) +
-              occupancy_loglikelihood(Y[3, :], 0.7, [0.7, 0.8, 0.9])
+            occupancy_loglikelihood(Y[1, :], 0.2, [0.1, 0.2, 0.3]) +
+            occupancy_loglikelihood(Y[2, :], 0.5, [0.4, 0.5, 0.6]) +
+            occupancy_loglikelihood(Y[3, :], 0.7, [0.7, 0.8, 0.9])
         @test_throws ArgumentError occupancy_loglikelihood([2, 0], 0.5, 0.5)
 
         # closed-form MLE with K surveys at every site: p̂/(1 − (1 − p̂)^K) = d/(n K),
@@ -44,8 +44,8 @@ using Random: Xoshiro
         n = count(i -> any(==(1), Y[i, :]), 1:N)
         d = sum(Y)
         f = occupancy_mle(Y)
-        @test f.p / (1 - (1 - f.p)^K) ≈ d / (n * K) rtol = 1e-5
-        @test f.ψ ≈ n / (N * (1 - (1 - f.p)^K)) rtol = 1e-5
+        @test f.p / (1 - (1 - f.p)^K) ≈ d / (n * K) rtol = 1.0e-5
+        @test f.ψ ≈ n / (N * (1 - (1 - f.p)^K)) rtol = 1.0e-5
         @test f.naive ≈ n / N
         @test abs(f.ψ - 0.6) < 4f.se_ψ && abs(f.p - 0.35) < 4f.se_p
     end
@@ -81,7 +81,7 @@ using Random: Xoshiro
         p = Mosher2018Parameters(:mosher2018; set = "rare_susceptible")
         p = C.with(p; pB = 0.3, rBa = 0.2)            # make every state observable
         φ0, Φ, D = initial_state(p), transition_matrix(p), detection_matrix(p)
-        codes = Union{Missing,Int}[4 5 missing; 3 6 2; 1 8 7]
+        codes = Union{Missing, Int}[4 5 missing; 3 6 2; 1 8 7]
         brute = 0.0
         for s1 in 1:4, s2 in 1:4, s3 in 1:4
             s = (s1, s2, s3)
@@ -97,18 +97,22 @@ using Random: Xoshiro
         # single-season occupancy is the K = 2 special case with one season
         Φ2 = [1.0 0.0; 0.0 1.0]
         E = [0.7 0.3; 0.0 1.0]                        # occupied, unoccupied; columns 1 = detected
-        @test dynamic_occupancy_loglikelihood([0.4, 0.6], Φ2, E, Union{Missing,Int}[1 2 2]) ≈
-              occupancy_loglikelihood([1, 0, 0], 0.4, 0.7)
+        @test dynamic_occupancy_loglikelihood([0.4, 0.6], Φ2, E, Union{Missing, Int}[1 2 2]) ≈
+            occupancy_loglikelihood([1, 0, 0], 0.4, 0.7)
     end
 
     @testset "dissertation Table 1.3 declines" begin
         # host occupancy falls from 0.90 to 0.71 (SRM) and 0.20 to 0.07 (rare, susceptible)
         s = solve(Mosher2018Problem(Mosher2018Parameters(:mosher2018); nseasons = 4))
-        @test s.host[1] ≈ 0.90
+        @test s.host[1] ≈ 0.9
         @test round(s.host[4]; digits = 2) == 0.71
-        r = solve(Mosher2018Problem(Mosher2018Parameters(:mosher2018; set = "rare_susceptible");
-                                    nseasons = 4))
-        @test r.host[1] ≈ 0.20
+        r = solve(
+            Mosher2018Problem(
+                Mosher2018Parameters(:mosher2018; set = "rare_susceptible");
+                nseasons = 4
+            )
+        )
+        @test r.host[1] ≈ 0.2
         @test round(r.host[4]; digits = 2) == 0.07
         @test all(sum(s.states; dims = 2) .≈ 1)
         @test s.pathogen ≈ s.states[:, 2] .+ s.states[:, 4]
@@ -117,11 +121,15 @@ using Random: Xoshiro
 
     @testset "model structures (dissertation Table 2.3 K)" begin
         rng = Xoshiro(3)
-        d = simulate_mosher2018(rng, Mosher2018Parameters(:mosher2018); nsites = 20,
-                                nseasons = 3, nsurveys = 2, elevation = 2500 .+ 1000rand(rng, 20))
-        d = Mosher2018Data(; toad = d.toad, bd = d.bd, elevation = d.elevation,
-                           doy = 150 .+ 60rand(rng, size(d.toad)...),
-                           other_amphibians = rand(rng, 0:1, 20), permanent = rand(rng, 0:1, 20))
+        d = simulate_mosher2018(
+            rng, Mosher2018Parameters(:mosher2018); nsites = 20,
+            nseasons = 3, nsurveys = 2, elevation = 2500 .+ 1000rand(rng, 20)
+        )
+        d = Mosher2018Data(;
+            toad = d.toad, bd = d.bd, elevation = d.elevation,
+            doy = 150 .+ 60rand(rng, size(d.toad)...),
+            other_amphibians = rand(rng, 0:1, 20), permanent = rand(rng, 0:1, 20)
+        )
         det = (pA = :doy2, rA = :doy2, rBA = :elev)
         K(; kw...) = length(parameter_names(Mosher2018Model(d; det..., kw...)))
         @test K(γAB = :elev2, γB = :elev2, γBA = :elev2, εAB = :elev2, εBA = :elev2) == 25
@@ -202,7 +210,7 @@ using Random: Xoshiro
         @test finite_population_occurrence(0.5, 0.2, 3) ≈ 0.5 * (1 - 0.8^3)
         r(p′, N) = finite_population_occurrence(1.0, p′, N)
         @test r(0.1, 50) > r(0.1, 10) && r(0.3, 10) > r(0.1, 10)
-        @test r(0.5, 50) ≈ 1 atol = 1e-12
+        @test r(0.5, 50) ≈ 1 atol = 1.0e-12
         @test_throws DomainError finite_population_occurrence(1.2, 0.1, 3)
         q = parameter_set(:adams2010; set = "bullfrog")
         @test q.npop == 40 && 0 < q.ψ < 1
@@ -216,31 +224,33 @@ using Random: Xoshiro
         lo, hi = adams2010_odds_ratio(:bullfrog, :p_stag; level = 0.95)
         @test lo < adams2010_odds_ratio(:bullfrog, :p_stag) < hi
         @test round(adams2010_occupancy(:bullfrog); digits = 3) ==
-              parameter_set(:adams2010; set = "bullfrog").ψ
+            parameter_set(:adams2010; set = "bullfrog").ψ
         @test_throws ArgumentError adams2010_coefficients(:toads)
 
         # the covariate model with intercepts only is the constant model
         rng = Xoshiro(7)
         N, K = 300, 6
-        Y = Matrix{Union{Missing,Int}}(undef, N, K)
+        Y = Matrix{Union{Missing, Int}}(undef, N, K)
         x = randn(rng, N)                          # a site covariate of ψ
         z = randn(rng, N, K)                       # an animal covariate of p
         for i in 1:N
             occ = rand(rng) < 1 / (1 + exp(-(0.3 + 0.8x[i])))
             for j in 1:K
                 Y[i, j] = j > 2 + i % 5 ? missing :
-                          (occ && rand(rng) < 1 / (1 + exp(-(-0.5 + 1.0z[i, j]))) ? 1 : 0)
+                    (occ && rand(rng) < 1 / (1 + exp(-(-0.5 + 1.0z[i, j]))) ? 1 : 0)
             end
         end
         m0 = SingleSeasonOccupancyModel(Y, ones(N, 1), ones(N, 1))
         f0 = maximum_likelihood(m0)
         g = occupancy_mle(Y)
-        @test 1 / (1 + exp(-f0.θ[1])) ≈ g.ψ rtol = 1e-4
-        @test f0.loglik ≈ g.loglik rtol = 1e-8
+        @test 1 / (1 + exp(-f0.θ[1])) ≈ g.ψ rtol = 1.0e-4
+        @test f0.loglik ≈ g.loglik rtol = 1.0e-8
         @test f0.n == N && f0.k == 2
         Xp = cat(ones(N, K), z; dims = 3)
-        m = SingleSeasonOccupancyModel(Y, hcat(ones(N), x), Xp; ψnames = ["ψ", "ψ:x"],
-                                       pnames = ["p", "p:z"])
+        m = SingleSeasonOccupancyModel(
+            Y, hcat(ones(N), x), Xp; ψnames = ["ψ", "ψ:x"],
+            pnames = ["p", "p:z"]
+        )
         @test parameter_names(m) == ["ψ", "ψ:x", "p", "p:z"]
         f = maximum_likelihood(m)
         @test all(abs.(f.θ .- [0.3, 0.8, -0.5, 1.0]) .< 4 .* f.se)

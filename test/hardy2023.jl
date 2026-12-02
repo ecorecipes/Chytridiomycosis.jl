@@ -33,7 +33,7 @@ using LogDensityProblems: LogDensityProblems
             h = reshape([(bits >> (j - 1)) & 1 for j in 1:6], 1, 6)
             total += exp(pradel_loglikelihood(PradelGroup(h; primary), φ, f, p))
         end
-        @test total ≈ 1 rtol = 1e-12
+        @test total ≈ 1 rtol = 1.0e-12
         # one occasion per period: history 101 by hand (Pradel 1996)
         q = [0.3, 0.6, 0.5]
         g = PradelGroup([1 0 1])
@@ -49,7 +49,7 @@ using LogDensityProblems: LogDensityProblems
         g1 = PradelGroup(h; primary = [1, 1, 2, 2])
         g2 = PradelGroup([1 0 1; 0 1 1]; primary = [1, 2, 2])
         @test pradel_loglikelihood(g1, [0.6], [0.3], [0.4, 0.9, 0.5, 0.3]) ≈
-              pradel_loglikelihood(g2, [0.6], [0.3], [0.4, 0.5, 0.3])
+            pradel_loglikelihood(g2, [0.6], [0.3], [0.4, 0.5, 0.3])
         @test pradel_capture_probability(g1, [0.4, 0.9, 0.5, 0.3]) ≈ [0.4, 1 - 0.5 * 0.7]
         @test_throws ArgumentError PradelGroup([1 missing; 0 1])
         @test_throws DimensionMismatch pradel_loglikelihood(g2, [0.6, 0.1], [0.3], [0.4, 0.5, 0.3])
@@ -70,7 +70,7 @@ using LogDensityProblems: LogDensityProblems
         @test est.p[1] ≈ 0.35 atol = 0.02
         @test est.λ[1] ≈ 1.05 atol = 0.03
         @test isapprox(est.N[1], 1500; rtol = 0.1)
-        @test maximum(abs, fit.gradient) < 1e-3
+        @test maximum(abs, fit.gradient) < 1.0e-3
         # standard errors: Wald SE of logit φ against a profile-free check of curvature
         se = pradel_se(fit, θ -> pradel_derived(fit.problem, θ, 1).φ[1]).se
         @test 0.005 < se < 0.03
@@ -83,8 +83,10 @@ using LogDensityProblems: LogDensityProblems
         caps = hardy2023_captures(data)
         @test sum(c.toads for c in caps) == 1594
         tbl = parameter_set(:hardy2023)
-        @test [c.name for c in caps] == ["Delilah Pond", "Collegiate Camp", "Denny Creek",
-                                         "South Cottonwood", "Morgan's Gulch"]
+        @test [c.name for c in caps] == [
+            "Delilah Pond", "Collegiate Camp", "Denny Creek",
+            "South Cottonwood", "Morgan's Gulch",
+        ]
         keys_ = (:delilah, :collegiate, :denny, :cottonwood, :morgans)
         for (c, k) in zip(caps, keys_)
             @test c.elevation == getproperty(tbl, Symbol("elevation_", k))
@@ -99,22 +101,30 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "focal model sets (Appendices S1.3-S1.5)" begin
         # −2 log L and K printed by MARK
-        S3 = Dict(:s_bd_t_bd => (27669.30, 77), :s_bd => (28676.37, 8), :t_bd => (28669.52, 21),
-                  :site => (28905.69, 7), :constant => (29334.27, 3))
-        S4 = Dict(:elev_t_bd => (28046.40, 22), :t_bd => (28085.86, 21),
-                  :elev_bd => (28225.02, 5), :elev_x_bd => (28225.02, 6), :bd => (28270.37, 4),
-                  :elev => (29294.13, 4), :constant => (29334.27, 3))
-        S5 = Dict(:t_bd => (28570.08, 21), :elev_t_bd => (28570.00, 22),
-                  :drought_bd => (28750.73, 5), :drought_x_bd => (28750.72, 6),
-                  :bd => (28756.20, 4), :elev_bd => (28755.88, 5), :winstart_bd => (28756.20, 5),
-                  :elev_x_bd => (28754.36, 6), :winstart_x_bd => (28756.19, 6),
-                  :winstart_elev => (29266.9, 5), :winstart => (29278.102, 4),
-                  :drought_elev => (29323.899, 5), :drought => (29329.822, 4),
-                  :elev => (29330.671, 4), :constant => (29334.271, 3))
+        S3 = Dict(
+            :s_bd_t_bd => (27669.3, 77), :s_bd => (28676.37, 8), :t_bd => (28669.52, 21),
+            :site => (28905.69, 7), :constant => (29334.27, 3)
+        )
+        S4 = Dict(
+            :elev_t_bd => (28046.4, 22), :t_bd => (28085.86, 21),
+            :elev_bd => (28225.02, 5), :elev_x_bd => (28225.02, 6), :bd => (28270.37, 4),
+            :elev => (29294.13, 4), :constant => (29334.27, 3)
+        )
+        S5 = Dict(
+            :t_bd => (28570.08, 21), :elev_t_bd => (28570.0, 22),
+            :drought_bd => (28750.73, 5), :drought_x_bd => (28750.72, 6),
+            :bd => (28756.2, 4), :elev_bd => (28755.88, 5), :winstart_bd => (28756.2, 5),
+            :elev_x_bd => (28754.36, 6), :winstart_x_bd => (28756.19, 6),
+            :winstart_elev => (29266.9, 5), :winstart => (29278.102, 4),
+            :drought_elev => (29323.899, 5), :drought => (29329.822, 4),
+            :elev => (29330.671, 4), :constant => (29334.271, 3)
+        )
         for (par, tbl) in ((:p, S3), (:φ, S4), (:f, S5))
             ms = hardy2023_model_set(par; data)
-            @test first(ms).structure === (par === :p ? :s_bd_t_bd :
-                                           par === :φ ? :elev_t_bd : :t_bd)
+            @test first(ms).structure === (
+                par === :p ? :s_bd_t_bd :
+                    par === :φ ? :elev_t_bd : :t_bd
+            )
             for m in ms
                 dev, k = tbl[m.structure]
                 @test m.k == k
@@ -134,10 +144,10 @@ using LogDensityProblems: LogDensityProblems
     @testset "top model (Table 3, Results)" begin
         fit = hardy2023_fit(; data)
         @test fit.k == 115
-        @test fit.aicc ≈ 26649.10 atol = 1     # MARK: 26649.10; ours 26649.35
+        @test fit.aicc ≈ 26649.1 atol = 1     # MARK: 26649.10; ours 26649.35
         s = hardy2023_summary(fit; data)
         pub = parameter_set(:hardy2023)
-        @test s.φ_post.value < 1e-6
+        @test s.φ_post.value < 1.0e-6
         @test round(s.f_post.value; digits = 2) == pub.f_post
         @test round(s.f_post.se; digits = 2) == pub.f_post_se
         @test round(s.λ_post.value; digits = 2) == pub.lambda_post

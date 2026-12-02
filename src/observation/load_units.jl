@@ -146,10 +146,10 @@ Avogadro's number and scaled to ng.
 The copy number of an amplicon standard is its DNA mass divided by this, so the choice of
 formula scales every copy number derived from it.
 """
-function dsdna_mass(bp::Real; bp_mass::Union{Nothing,Real} = nothing)
+function dsdna_mass(bp::Real; bp_mass::Union{Nothing, Real} = nothing)
     bp > 0 || throw(ArgumentError("bp must be positive"))
     gmol = bp_mass === nothing ? DSDNA_G_PER_MOL_BP * bp + DSDNA_G_PER_MOL_ENDS : bp * bp_mass
-    return gmol / AVOGADRO * 1e9
+    return gmol / AVOGADRO * 1.0e9
 end
 
 """
@@ -161,7 +161,7 @@ Longo et al. (2013) use a 46 Mb diploid genome and 660 Da per base pair:
 `genome_equivalents(0.3; genome_bp = 46e6, bp_mass = 660)` is about 5,950, their "~6,000
 zoospores" per µL of the top DNA standard.
 """
-genome_equivalents(ng::Real; genome_bp::Real, bp_mass::Union{Nothing,Real} = nothing) =
+genome_equivalents(ng::Real; genome_bp::Real, bp_mass::Union{Nothing, Real} = nothing) =
     ng / dsdna_mass(genome_bp; bp_mass)
 
 """

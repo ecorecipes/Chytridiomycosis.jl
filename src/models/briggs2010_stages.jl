@@ -64,14 +64,20 @@ end
 
 function BriggsLifeStages(key::Symbol; set::AbstractString)
     p = parameter_set(key; set)
-    tad = BriggsStage(; γ = p.γ_tadpole, ν = p.ν, f = p.f, Smax = p.Smax_tadpole,
-        θ = p.θ_tadpole, lethal = false)
-    sub = BriggsStage(; γ = p.γ_subadult, ν = p.ν, f = p.f, Smax = p.Smax_subadult,
-        θ = p.θ_subadult)
+    tad = BriggsStage(;
+        γ = p.γ_tadpole, ν = p.ν, f = p.f, Smax = p.Smax_tadpole,
+        θ = p.θ_tadpole, lethal = false
+    )
+    sub = BriggsStage(;
+        γ = p.γ_subadult, ν = p.ν, f = p.f, Smax = p.Smax_subadult,
+        θ = p.θ_subadult
+    )
     adult = BriggsStage(; γ = p.γ_adult, ν = p.ν, f = p.f, Smax = p.Smax_adult, θ = p.θ_adult)
-    return BriggsLifeStages(; V = p.V, μ = p.μ, η = p.η, σ = p.σ, tad1 = tad, tad2 = tad,
+    return BriggsLifeStages(;
+        V = p.V, μ = p.μ, η = p.η, σ = p.σ, tad1 = tad, tad2 = tad,
         tad3 = tad, sub1 = sub, sub2 = sub, adult, θZ = p.θZ, m = p.m, ω = p.ω_metamorph,
-        pF = p.pF, R = p.R, K = Int(p.K), εZ = get(p, :εZ, 0.0), summer = p.summer)
+        pF = p.pF, R = p.R, K = Int(p.K), εZ = get(p, :εZ, 0.0), summer = p.summer
+    )
 end
 
 life_stages(p::BriggsLifeStages) = (p.tad1, p.tad2, p.tad3, p.sub1, p.sub2, p.adult)
@@ -119,19 +125,23 @@ struct BriggsStagedProblem
     S0::Float64
     Δt::Float64
     poisson_below::Float64
-    init::NTuple{6,Int}
+    init::NTuple{6, Int}
     Z0::Float64
-    record_year::Union{Nothing,Int}
+    record_year::Union{Nothing, Int}
 end
 
-function BriggsStagedProblem(p::BriggsLifeStages; years::Integer = 50,
+function BriggsStagedProblem(
+        p::BriggsLifeStages; years::Integer = 50,
         invade_year::Integer = 20, S0 = 10.0, Δt = 1.0, poisson_below = 100.0,
-        init = disease_free_stages(p), Z0 = 0.0, record_year = nothing)
+        init = disease_free_stages(p), Z0 = 0.0, record_year = nothing
+    )
     Δt > 0 || throw(ArgumentError("Δt must be positive"))
     n0 = Tuple(round(Int, init[s]) for s in BRIGGS_STAGE_NAMES)
     all(>=(0), n0) || throw(ArgumentError("initial numbers must be non-negative"))
-    return BriggsStagedProblem(p, years, invade_year, S0, Δt, poisson_below, n0, Z0,
-        record_year === nothing ? nothing : Int(record_year))
+    return BriggsStagedProblem(
+        p, years, invade_year, S0, Δt, poisson_below, n0, Z0,
+        record_year === nothing ? nothing : Int(record_year)
+    )
 end
 
 # One Δt step for one stage (SI Eq. S1); returns the number of Bd deaths (loads set to NaN).
@@ -180,7 +190,7 @@ function briggs_staged_summer!(rng, hosts, Z, prob::BriggsStagedProblem, rec)
         end
         Z = maybe_poisson(rng, Znew, below)
         t += Δt
-        while t >= nextday - 1e-9
+        while t >= nextday - 1.0e-9
             p.εZ > 0 && (Z += rand(rng, Poisson(p.εZ)))
             nextday += 1.0
             day += 1
@@ -198,7 +208,7 @@ function briggs_staged_summer!(rng, hosts, Z, prob::BriggsStagedProblem, rec)
     return Z, deaths
 end
 
-function briggs_staged_spring!(rng, hosts, Z, p::BriggsLifeStages)
+function briggs_staged_spring!(rng::AbstractRNG, hosts, Z, p::BriggsLifeStages)
     tad1, tad2, tad3, sub1, sub2, adult = hosts
     stages = life_stages(p)
     # 1. winter survival
@@ -247,8 +257,10 @@ function CommonSolve.solve(prob::BriggsStagedProblem; rng::AbstractRNG = Random.
     Zs = zeros(n)
     ndays = round(Int, p.summer)
     rec = prob.record_year === nothing ? nothing :
-          (Z = zeros(ndays), count = zeros(Int, ndays, 6), mean_load = zeros(ndays, 6),
-           max_load = zeros(ndays, 6))
+        (
+            Z = zeros(ndays), count = zeros(Int, ndays, 6), mean_load = zeros(ndays, 6),
+            max_load = zeros(ndays, 6),
+        )
     extinct_year = nothing
     for y in 1:n
         if y == prob.invade_year
@@ -269,6 +281,8 @@ function CommonSolve.solve(prob::BriggsStagedProblem; rng::AbstractRNG = Random.
     end
     nhosts = sum(length, hosts)
     bd = Z + sum(h -> sum(h; init = 0.0), hosts)
-    return (counts = counts, mean_load = mean_load, deaths = deaths, Z = Zs,
-        extinct_year = extinct_year, persisted = nhosts > 0 && bd > 0, within = rec)
+    return (
+        counts = counts, mean_load = mean_load, deaths = deaths, Z = Zs,
+        extinct_year = extinct_year, persisted = nhosts > 0 && bd > 0, within = rec,
+    )
 end

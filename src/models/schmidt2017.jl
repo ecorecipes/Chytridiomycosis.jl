@@ -11,7 +11,7 @@ Bsal death `d_I`, latent→infectious rate `e` (all yr⁻¹), mass-action transm
 (ha yr⁻¹), carrying capacity `K` (females ha⁻¹), diffusion `D` (km² yr⁻¹) and scattered-colony
 rate `μ` (yr⁻¹). The density-dependence strength is `γ = (b - d)/K`.
 """
-Base.@kwdef struct SchmidtParameters{T<:Real}
+Base.@kwdef struct SchmidtParameters{T <: Real}
     b::T
     d::T
     d_I::T
@@ -24,8 +24,10 @@ end
 
 function SchmidtParameters(key::Symbol)
     p = parameter_set(key)
-    return SchmidtParameters(; b = p.b, d = p.d, d_I = p.d_I, e = p.e, β = p.β, K = p.K,
-        D = p.D, μ = p.μ)
+    return SchmidtParameters(;
+        b = p.b, d = p.d, d_I = p.d_I, e = p.e, β = p.β, K = p.K,
+        D = p.D, μ = p.μ
+    )
 end
 
 """Return a copy of `p` with fields replaced, e.g. `with(p; K = 10.0)`."""
@@ -87,9 +89,11 @@ function schmidt_jacobian(p::SchmidtParameters, u)
     S, L, I = u
     N = S + L + I
     γ = density_dependence(p)
-    return [(p.b-p.d)-γ*N-γ*S-p.β*I   -γ*S                  -γ*S-p.β*S
-            p.β*I-γ*L                 -(p.d+p.e)-γ*N-γ*L    p.β*S-γ*L
-            -γ*I                      p.e-γ*I               -(p.d+p.d_I)-γ*N-γ*I]
+    return [
+        (p.b - p.d) - γ * N - γ * S - p.β * I   -γ * S                  -γ * S - p.β * S
+        p.β * I - γ * L                 -(p.d + p.e) - γ * N - γ * L    p.β * S - γ * L
+        -γ * I                      p.e - γ * I               -(p.d + p.d_I) - γ * N - γ * I
+    ]
 end
 
 """Largest real part of the Jacobian's eigenvalues at the endemic equilibrium."""
@@ -105,8 +109,8 @@ end
 Carrying capacity at which the endemic equilibrium loses stability (Hopf bifurcation, with
 `K` as the bifurcation parameter), found by bisection. The paper reports `K_H ≈ 9.5`.
 """
-function hopf_threshold(p::SchmidtParameters; Kmax = 1000 * p.K, tol = 1e-10)
-    lo = invasion_threshold(p) * (1 + 1e-6)
+function hopf_threshold(p::SchmidtParameters; Kmax = 1000 * p.K, tol = 1.0e-10)
+    lo = invasion_threshold(p) * (1 + 1.0e-6)
     hi = Kmax
     s(K) = equilibrium_stability(with(p; K = K))
     s(lo) < 0 || error("endemic equilibrium unstable just above the invasion threshold")
@@ -149,7 +153,7 @@ scattered_colony_area(p::SchmidtParameters, t; c = wave_speed(p), μ = p.μ) =
 The temporal model (eq. 2.1). The default `u0` is the paper's numerical experiment: a host
 population at `K` with one infectious individual per km² (0.01 ha⁻¹).
 """
-struct SchmidtSLIProblem{P<:SchmidtParameters,U,T}
+struct SchmidtSLIProblem{P <: SchmidtParameters, U, T}
     p::P
     u0::U
     tspan::T
@@ -167,8 +171,8 @@ CommonSolve.solve(prob::SchmidtSLIProblem, alg = Tsit5(); kwargs...) =
 
 Minimum susceptible density and when it is reached (the paper's figure 1 summary).
 """
-function population_crash(p::SchmidtParameters; tspan = (0.0, 2.0), dt = 1e-4, kw...)
-    sol = solve(SchmidtSLIProblem(p; tspan = tspan, kw...); abstol = 1e-10, reltol = 1e-8)
+function population_crash(p::SchmidtParameters; tspan = (0.0, 2.0), dt = 1.0e-4, kw...)
+    sol = solve(SchmidtSLIProblem(p; tspan = tspan, kw...); abstol = 1.0e-10, reltol = 1.0e-8)
     ts = range(tspan..., step = dt)
     S = [sol(t)[1] for t in ts]
     i = argmin(S)

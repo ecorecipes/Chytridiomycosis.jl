@@ -84,8 +84,10 @@ of each month, with 28 Sep and 1 Oct 2011 as September; `:calendar_month` groups
 month. `intervals = :months` (default) gives the interval lengths in months (1, 2, 1, 1, 2,
 2, 1, 1, 1); `:equal` gives ones. See the source header for these choices.
 """
-function load_brannelly2018(; path::AbstractString = brannelly2018_path(),
-                            occasions::Symbol = :survey_pairs, intervals::Symbol = :months)
+function load_brannelly2018(;
+        path::AbstractString = brannelly2018_path(),
+        occasions::Symbol = :survey_pairs, intervals::Symbol = :months
+    )
     occasions in (:survey_pairs, :calendar_month) ||
         throw(ArgumentError("occasions must be :survey_pairs or :calendar_month"))
     intervals in (:months, :equal) || throw(ArgumentError("intervals must be :months or :equal"))
@@ -95,18 +97,24 @@ function load_brannelly2018(; path::AbstractString = brannelly2018_path(),
     rows = [split(l, ',') for l in lines[3:end]]
     rows = filter(r -> !isempty(strip(r[1])), rows)
     ids = [parse(Int, r[1]) for r in rows]
-    codes = [parse(Int, rows[i][7+j]) for i in eachindex(rows), j in 1:19]
+    codes = [parse(Int, rows[i][7 + j]) for i in eachindex(rows), j in 1:19]
     key = occasions === :survey_pairs ? [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10] :
-          (ym = [(Dates.year(d), Dates.month(d)) for d in dates];
-           u = unique(ym); [findfirst(==(x), u) for x in ym])
+        (
+            ym = [(Dates.year(d), Dates.month(d)) for d in dates];
+            u = unique(ym); Int[something(findfirst(==(x), u)) for x in ym]
+        )
     T = maximum(key)
     H = zeros(Int, length(ids), T)
     for i in eachindex(ids), t in 1:T
         xs = codes[i, key .== t]
         H[i, t] = all(iszero, xs) ? 0 : any(>=(2), xs) ? 2 : 1
     end
-    months = [Dates.year(dates[findfirst(==(t), key)]) * 12 +
-              Dates.month(dates[findfirst(==(t), key)]) for t in 1:T]
+    months = [
+        begin
+            idx = something(findfirst(==(t), key))
+            Dates.year(dates[idx]) * 12 + Dates.month(dates[idx])
+        end for t in 1:T
+    ]
     τ = intervals === :months ? Float64.(diff(months)) : ones(T - 1)
     return Brannelly2018Data(ids, dates, codes, key, H, τ, occasions, intervals)
 end
@@ -121,10 +129,12 @@ one survey day) and `monthly_events` (captures after collapsing to occasions).
 """
 function brannelly2018_summary(d::Brannelly2018Data = load_brannelly2018())
     c = d.survey_codes
-    return (individuals = length(d.ids), capture_events = count(>(0), c),
-            negative = count(==(1), c), positive = count(>=(2), c),
-            recaptured = count(i -> count(>(0), view(c, i, :)) > 1, axes(c, 1)),
-            monthly_events = count(>(0), d.histories))
+    return (
+        individuals = length(d.ids), capture_events = count(>(0), c),
+        negative = count(==(1), c), positive = count(>=(2), c),
+        recaptured = count(i -> count(>(0), view(c, i, :)) > 1, axes(c, 1)),
+        monthly_events = count(>(0), d.histories),
+    )
 end
 
 """
@@ -136,10 +146,14 @@ The two-state (1 = *Bd*−, 2 = *Bd*+) multistate structure of Brannelly et al. 
 [`MultiEventStructure`](@ref). The defaults are the best model of Table 2,
 Φ(.)p(to + t)Ψ(f * to + t).
 """
-brannelly2018_structure(; survival::Symbol = :constant, detection::Symbol = :state_plus_time,
-                        transition::Symbol = :state_plus_time) =
-    MultiEventStructure(; nstates = 2, assignment = Bool[1 0; 0 1], baseline = [1, 2], survival,
-                        detection, transition, state_assignment = :state)
+brannelly2018_structure(;
+    survival::Symbol = :constant, detection::Symbol = :state_plus_time,
+    transition::Symbol = :state_plus_time
+) =
+    MultiEventStructure(;
+    nstates = 2, assignment = Bool[1 0; 0 1], baseline = [1, 2], survival,
+    detection, transition, state_assignment = :state
+)
 
 """
     brannelly2018_models() -> Vector{NamedTuple}
@@ -149,19 +163,27 @@ order: `name` (as printed), `structure` (a [`MultiEventStructure`](@ref) from
 [`brannelly2018_structure`](@ref)) and `parameters` (the printed number of parameters).
 """
 function brannelly2018_models()
-    rows = [("Φ(.)p(to+t)Ψ(f*to+t)", :constant, :state_plus_time, :state_plus_time, 21),
-            ("Φ(.)p(t)Ψ(f*to+t)", :constant, :time, :state_plus_time, 20),
-            ("Φ(f)p(to+t)Ψ(f*to+t)", :state, :state_plus_time, :state_plus_time, 22),
-            ("Φ(f)p(t)Ψ(f*to+t)", :state, :time, :state_plus_time, 21),
-            ("Φ(t)p(t)Ψ(f*to+t)", :time, :time, :state_plus_time, 28),
-            ("Φ(.)p(to+t)Ψ(t)", :constant, :state_plus_time, :time, 20),
-            ("Φ(t)p(to+t)Ψ(f*to+t)", :time, :state_plus_time, :state_plus_time, 29),
-            ("Φ(.)p(to+t)Ψ(i)", :constant, :state_plus_time, :constant, 12),
-            ("Φ(f*t)p(to*t)Ψ(f*to*t)", :state_time, :state_time, :state_time, 54),
-            ("Φ(.)p(.)Ψ(.)", :constant, :constant, :constant, 3)]
-    return [(name = r[1], structure = brannelly2018_structure(; survival = r[2], detection = r[3],
-                                                              transition = r[4]),
-             parameters = r[5]) for r in rows]
+    rows = [
+        ("Φ(.)p(to+t)Ψ(f*to+t)", :constant, :state_plus_time, :state_plus_time, 21),
+        ("Φ(.)p(t)Ψ(f*to+t)", :constant, :time, :state_plus_time, 20),
+        ("Φ(f)p(to+t)Ψ(f*to+t)", :state, :state_plus_time, :state_plus_time, 22),
+        ("Φ(f)p(t)Ψ(f*to+t)", :state, :time, :state_plus_time, 21),
+        ("Φ(t)p(t)Ψ(f*to+t)", :time, :time, :state_plus_time, 28),
+        ("Φ(.)p(to+t)Ψ(t)", :constant, :state_plus_time, :time, 20),
+        ("Φ(t)p(to+t)Ψ(f*to+t)", :time, :state_plus_time, :state_plus_time, 29),
+        ("Φ(.)p(to+t)Ψ(i)", :constant, :state_plus_time, :constant, 12),
+        ("Φ(f*t)p(to*t)Ψ(f*to*t)", :state_time, :state_time, :state_time, 54),
+        ("Φ(.)p(.)Ψ(.)", :constant, :constant, :constant, 3),
+    ]
+    return [
+        (
+            name = r[1], structure = brannelly2018_structure(;
+                survival = r[2], detection = r[3],
+                transition = r[4]
+            ),
+            parameters = r[5],
+        ) for r in rows
+    ]
 end
 
 """
@@ -172,12 +194,14 @@ The six POPAN models of Brannelly et al. (2018, Table 2) in printed order: `name
 [`PopanProblem`](@ref).
 """
 brannelly2018_popan_models() =
-    [(name = "Φ(.)p(t)pent(t)", survival = :constant, detection = :time, entry = :time),
-     (name = "Φ(t)p(t)pent(t)", survival = :time, detection = :time, entry = :time),
-     (name = "Φ(t)p(.)pent(t)", survival = :time, detection = :constant, entry = :time),
-     (name = "Φ(.)p(.)pent(t)", survival = :constant, detection = :constant, entry = :time),
-     (name = "Φ(.)p(.)pent(.)", survival = :constant, detection = :constant, entry = :constant),
-     (name = "Φ(t)p(t)pent(.)", survival = :time, detection = :time, entry = :constant)]
+    [
+    (name = "Φ(.)p(t)pent(t)", survival = :constant, detection = :time, entry = :time),
+    (name = "Φ(t)p(t)pent(t)", survival = :time, detection = :time, entry = :time),
+    (name = "Φ(t)p(.)pent(t)", survival = :time, detection = :constant, entry = :time),
+    (name = "Φ(.)p(.)pent(t)", survival = :constant, detection = :constant, entry = :time),
+    (name = "Φ(.)p(.)pent(.)", survival = :constant, detection = :constant, entry = :constant),
+    (name = "Φ(t)p(t)pent(.)", survival = :time, detection = :time, entry = :constant),
+]
 
 """
     brannelly2018_parameters() -> NamedTuple
@@ -188,6 +212,8 @@ super-population size and the annual survival the paper derives from monthly sur
 """
 function brannelly2018_parameters()
     v = parameter_set(:brannelly2018)
-    return (survival_uninfected = v.survival_uninfected, survival_infected = v.survival_infected,
-            superpopulation = v.superpopulation, annual_survival = v.annual_survival)
+    return (
+        survival_uninfected = v.survival_uninfected, survival_infected = v.survival_infected,
+        superpopulation = v.superpopulation, annual_survival = v.annual_survival,
+    )
 end

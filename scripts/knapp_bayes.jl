@@ -20,7 +20,7 @@ mechs = (:none, :decay, :applied, :bacteria)
 nchains, ndraws, nadapt = 4, 1000, 1000
 quant(v, p) = (s = sort(v); s[clamp(round(Int, p * length(s)), 1, length(s))])
 
-res = Dict{Symbol,Any}()
+res = Dict{Symbol, Any}()
 for mech in mechs
     m = KnappLoadModel(mech)
     post = KnappPosterior(m)
@@ -28,8 +28,10 @@ for mech in mechs
     fit = C.maximum_likelihood(m)                       # starting points for the chains
     rng = Xoshiro(2026)
     inits = [InitFromParams((; x = fit.x .+ 0.3 .* randn(rng, length(fit.x)))) for _ in 1:nchains]
-    t = @elapsed chn = sample(Xoshiro(1), turing_model(post), NUTS(nadapt, δ[mech]),
-        MCMCThreads(), ndraws, nchains; initial_params = inits, progress = false)
+    t = @elapsed chn = sample(
+        Xoshiro(1), turing_model(post), NUTS(nadapt, δ[mech]),
+        MCMCThreads(), ndraws, nchains; initial_params = inits, progress = false
+    )
     A = Array(chn)                                      # draw × chain × parameter, log scale
     R, E, Et = rhat(A), ess(A; kind = :bulk), ess(A; kind = :tail)
     ndiv = sum(Array(chn[:numerical_error]))
@@ -38,18 +40,24 @@ for mech in mechs
     ll = pointwise_loglikelihood(m, X)
     loo, w = psis_loo(ll), waic(ll)
     res[mech] = (; m, fit, X, loo, waic = w)
-    @printf("\n=== %s: NUTS %.0f s, %d divergences, max R-hat %.3f, min bulk ESS %.0f, min tail ESS %.0f\n",
-        mech, t, ndiv, maximum(R), minimum(E), minimum(Et))
-    @printf("ML log L %.1f | elpd_loo %.1f (se %.1f), p_loo %.1f, max k %.2f | elpd_waic %.1f\n",
-        fit.loglik, loo.elpd, loo.se, loo.p, maximum(loo.k), w.elpd)
+    @printf(
+        "\n=== %s: NUTS %.0f s, %d divergences, max R-hat %.3f, min bulk ESS %.0f, min tail ESS %.0f\n",
+        mech, t, ndiv, maximum(R), minimum(E), minimum(Et)
+    )
+    @printf(
+        "ML log L %.1f | elpd_loo %.1f (se %.1f), p_loo %.1f, max k %.2f | elpd_waic %.1f\n",
+        fit.loglik, loo.elpd, loo.se, loo.p, maximum(loo.k), w.elpd
+    )
     prior = knapp_prior(m)
     println("param        ML      median        2.5%       97.5%  prior 2.5% prior 97.5%  sd/prior sd")
     for (j, n) in enumerate(names)
         v = exp.(X[:, j]); d = prior[n]
         sd = sqrt(sum(abs2, X[:, j] .- sum(X[:, j]) / size(X, 1)) / (size(X, 1) - 1))
-        @printf("%-4s %11.3g %11.3g %11.3g %11.3g %11.3g %11.3g  %.2f\n", n, fit.estimates[n],
+        @printf(
+            "%-4s %11.3g %11.3g %11.3g %11.3g %11.3g %11.3g  %.2f\n", n, fit.estimates[n],
             quant(v, 0.5), quant(v, 0.025), quant(v, 0.975), exp(d.μ - 1.96d.σ),
-            exp(d.μ + 1.96d.σ), sd / d.σ)
+            exp(d.μ + 1.96d.σ), sd / d.σ
+        )
     end
 end
 
@@ -58,6 +66,8 @@ best = argmax(k -> res[k].loo.elpd, collect(mechs))
 bestaic = minimum(res[k].fit.aic for k in mechs)
 for k in mechs
     d = elpd_difference(res[k].loo, res[best].loo)
-    @printf("%-9s ΔAIC %6.1f | elpd_loo %8.1f (se %.1f) | Δelpd %6.1f (se %.1f)\n", k,
-        res[k].fit.aic - bestaic, res[k].loo.elpd, res[k].loo.se, d.difference, d.se)
+    @printf(
+        "%-9s ΔAIC %6.1f | elpd_loo %8.1f (se %.1f) | Δelpd %6.1f (se %.1f)\n", k,
+        res[k].fit.aic - bestaic, res[k].loo.elpd, res[k].loo.se, d.difference, d.se
+    )
 end

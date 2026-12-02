@@ -29,8 +29,10 @@ using Test
         d = daversa_doses()
         @test d.Z0 == ps.Z0 && length(d.doses) == 3
         @test [t for (t, _) in d.doses] == [10.0, 17.0, 25.0]
-        @test all(z -> ps.dose_conc_lo * ps.tank_volume <= z <= 1.02 * ps.dose_conc_hi * ps.tank_volume,
-            vcat(d.Z0, last.(d.doses)))
+        @test all(
+            z -> ps.dose_conc_lo * ps.tank_volume <= z <= 1.02 * ps.dose_conc_hi * ps.tank_volume,
+            vcat(d.Z0, last.(d.doses))
+        )
         # Data: 36 tanks, of which 21 have three species. The 15 fixed-design tanks start with
         # 24 animals. The random tanks in design.csv hold 22–32, not 24 as the text says.
         @test length(all36) == 36 && length(tanks) == 21
@@ -50,21 +52,27 @@ using Test
         sol = solve(prob)
         @test C.SciMLBase.successful_retcode(sol)
         # H decays exponentially at the tank's loss rate (dH/dt = −μH)
-        @test sol.u[end][1:3] ≈ t.H0 .* exp.(-t.μ .* t.day_final) rtol = 1e-6
-        @test sol.u[end][1:3] ≈ t.Hfinal rtol = 1e-6
+        @test sol.u[end][1:3] ≈ t.H0 .* exp.(-t.μ .* t.day_final) rtol = 1.0e-6
+        @test sol.u[end][1:3] ≈ t.Hfinal rtol = 1.0e-6
         # The doses arrive as jumps in Z
         z(tt) = sol(tt)[7]
-        @test z(10.0 + 1e-9) - z(10.0 - 1e-9) ≈ 1.94e6 rtol = 1e-3
+        @test z(10.0 + 1.0e-9) - z(10.0 - 1.0e-9) ≈ 1.94e6 rtol = 1.0e-3
         # Without hosts the pool decays at γ: Z(t) = Z0 e^{−γt} between doses
         p0 = DaversaParameters(; species = [:x], β = [0.0], λ = [0.0], σ = [0.0], γ = 1.0)
         s0 = solve(MultiHostPoolProblem(p0, [0.0]; Z0 = 100.0, tspan = (0.0, 2.0)))
-        @test s0.u[end][3] ≈ 100 * exp(-2) rtol = 1e-6
+        @test s0.u[end][3] ≈ 100 * exp(-2) rtol = 1.0e-6
         # Any number of species: one species, five species
-        p5 = DaversaParameters(; species = Symbol.("s", 1:5), β = fill(1e-7, 5),
-            λ = fill(1e5, 5), σ = fill(0.5, 5), γ = 1.0)
-        s5 = solve(MultiHostPoolProblem(p5, fill(5.0, 5); I0 = [1.0, 0, 0, 0, 0],
-            tspan = (0.0, 20.0)))
-        @test length(s5.u[end]) == 11 && all(>=(-1e-9), s5.u[end])
+        p5 = DaversaParameters(;
+            species = Symbol.("s", 1:5), β = fill(1.0e-7, 5),
+            λ = fill(1.0e5, 5), σ = fill(0.5, 5), γ = 1.0
+        )
+        s5 = solve(
+            MultiHostPoolProblem(
+                p5, fill(5.0, 5); I0 = [1.0, 0, 0, 0, 0],
+                tspan = (0.0, 20.0)
+            )
+        )
+        @test length(s5.u[end]) == 11 && all(>=(-1.0e-9), s5.u[end])
         @test_throws ArgumentError MultiHostPoolProblem(p, [1.0, 2.0])
         @test_throws ArgumentError MultiHostPoolProblem(p, [1.0, 1, 1]; I0 = [2.0, 0, 0])
         @test to_ode_problem(prob) isa C.SciMLBase.ODEProblem
@@ -74,20 +82,22 @@ using Test
         for t in tanks, μ in (t.μ, zeros(3))
             R = species_reproduction_numbers(p, t.H0; μ)
             ngm = next_generation_matrix(p, t.H0; μ)
-            @test ngm.R0 ≈ sum(R) rtol = 1e-8
-            @test basic_reproduction_number(p, t.H0; μ) ≈ ngm.R0 rtol = 1e-8
+            @test ngm.R0 ≈ sum(R) rtol = 1.0e-8
+            @test basic_reproduction_number(p, t.H0; μ) ≈ ngm.R0 rtol = 1.0e-8
             # Counting host → spore → host as two generations gives √R0
-            @test next_generation_matrix(p, t.H0; μ, spores = :generation).R0^2 ≈ sum(R) rtol = 1e-8
+            @test next_generation_matrix(p, t.H0; μ, spores = :generation).R0^2 ≈ sum(R) rtol = 1.0e-8
             # Host-to-host block: rank one, so the spectral radius equals the trace (sum)
             K = ngm.K[1:3, 1:3]
-            @test sum(K[i, i] for i in 1:3) ≈ ngm.R0 rtol = 1e-8
+            @test sum(K[i, i] for i in 1:3) ≈ ngm.R0 rtol = 1.0e-8
         end
         # Five species: still the sum
-        p5 = DaversaParameters(; species = Symbol.("s", 1:5), β = [1, 2, 3, 4, 5] .* 1e-7,
-            λ = [5, 4, 3, 2, 1] .* 1e5, σ = [0.3, 0.5, 0.7, 0.2, 0.9], γ = 1.0)
+        p5 = DaversaParameters(;
+            species = Symbol.("s", 1:5), β = [1, 2, 3, 4, 5] .* 1.0e-7,
+            λ = [5, 4, 3, 2, 1] .* 1.0e5, σ = [0.3, 0.5, 0.7, 0.2, 0.9], γ = 1.0
+        )
         H5 = [10.0, 4, 0, 7, 3]
         @test next_generation_matrix(p5, H5; μ = fill(0.01, 5)).R0 ≈
-              basic_reproduction_number(p5, H5; μ = fill(0.01, 5)) rtol = 1e-8
+            basic_reproduction_number(p5, H5; μ = fill(0.01, 5)) rtol = 1.0e-8
         # The threshold: with hosts held constant (μ = 0) and no further doses, a tank with
         # R0_TOT > 1 sustains infection and one with R0_TOT < 1 loses it
         R00(t) = basic_reproduction_number(p, t.H0)
@@ -119,7 +129,7 @@ using Test
         pub = C._daversa_fig4_medians()
         pubv = [pub[t.tank] for t in tanks]
         @test C._pearson(Rtot, pubv) > 0.999
-        @test all(0.90 .< Rtot ./ pubv .< 0.95)
+        @test all(0.9 .< Rtot ./ pubv .< 0.95)
         # Fig. 4d and text: "varying the initial ratio of frog and toad abundances had little
         # consequence for R0_TOT". Both our values and the digitised published medians
         # correlate with the frog:toad ratio at r ≈ 0.45 (discrepant target
@@ -127,11 +137,11 @@ using Test
         ft = [t.H0[3] / t.H0[2] for t in tanks]
         @test_broken abs(C._pearson(ft, Rtot)) < 0.3
         @test C._pearson(ft, Rtot) ≈ 0.449 atol = 0.002
-        @test C._pearson(ft, pubv) ≈ 0.440 atol = 0.01
+        @test C._pearson(ft, pubv) ≈ 0.44 atol = 0.01
         # Fig. S7 / p. 6: observed vs median predicted numbers infected, r = 0.70, R² = 0.50
         r = C._daversa_fit_correlation(p)
-        @test isapprox(r, 0.70; atol = 0.02)
-        @test isapprox(r^2, 0.50; atol = 0.02)
+        @test isapprox(r, 0.7; atol = 0.02)
+        @test isapprox(r^2, 0.5; atol = 0.02)
         # The printed R0 formula (denominator μ_i, no σ_i) does not give Fig. 4b. It gives
         # Inf where no animals were lost (μ = 0). The code and the NGM both use μ_i + σ_i.
         Rp = tank_reproduction_numbers(p; μ = :tank, as_printed = true)
@@ -145,8 +155,10 @@ using Test
         @test isfinite(ll)
         @test ll ≈ -219.02 atol = 0.01                     # regression at the digitised medians
         # Setting frog shedding to zero makes the fit worse
-        pbad = DaversaParameters(; species = p.species, β = p.β, λ = [p.λ[1], p.λ[2], 0.0],
-            σ = p.σ, γ = p.γ)
+        pbad = DaversaParameters(;
+            species = p.species, β = p.β, λ = [p.λ[1], p.λ[2], 0.0],
+            σ = p.σ, γ = p.γ
+        )
         @test daversa_loglikelihood(pbad, tanks) < ll
     end
 end

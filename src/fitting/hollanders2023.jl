@@ -9,7 +9,7 @@
 # are maximised by BFGS with finite-difference gradients, and intervals are Wald intervals
 # from the finite-difference observed information.
 
-const _HOLLANDERS2023_FIT = Ref{Union{Nothing,CTMultistateFit}}(nothing)
+const _HOLLANDERS2023_FIT = Ref{Union{Nothing, CTMultistateFit}}(nothing)
 
 """
     hollanders2023_refit_path()
@@ -19,7 +19,7 @@ Path of the stored reduced refit, `data/hollanders2023/refit.toml`, written by
 covariance `vcov`, the log-likelihood, the gradient at the optimum and the BFGS iterations.
 These are our fit, not published results.
 """
-hollanders2023_refit_path() = joinpath(pkgdir(@__MODULE__), "data", "hollanders2023", "refit.toml")
+hollanders2023_refit_path() = joinpath(_pkgdir(), "data", "hollanders2023", "refit.toml")
 
 """
     hollanders2023_fit(; refit = false) -> CTMultistateFit
@@ -36,7 +36,7 @@ function hollanders2023_fit(; refit::Bool = false)
     _HOLLANDERS2023_FIT[] === nothing || return _HOLLANDERS2023_FIT[]
     path = hollanders2023_refit_path()
     _HOLLANDERS2023_FIT[] = isfile(path) ? _hollanders2023_stored_fit(path) :
-                            solve(CTMultistateProblem())
+        solve(CTMultistateProblem())
     return _HOLLANDERS2023_FIT[]
 end
 
@@ -47,15 +47,19 @@ function _hollanders2023_stored_fit(path::AbstractString)
         throw(ArgumentError("$path was written for different parameters; rerun scripts/hollanders2023_refit.jl"))
     θ = Float64.(d["theta"])
     V = permutedims(reduce(hcat, [Float64.(r) for r in d["vcov"]]))
-    return CTMultistateFit(prob, θ, V, Float64(d["loglik"]), Float64.(d["gradient"]),
-                           Int(d["iterations"]))
+    return CTMultistateFit(
+        prob, θ, V, Float64(d["loglik"]), Float64.(d["gradient"]),
+        Int(d["iterations"])
+    )
 end
 
 # Write a fit in the format _hollanders2023_stored_fit reads (scripts/hollanders2023_refit.jl).
 function _hollanders2023_write_fit(path::AbstractString, fit::CTMultistateFit; comment = "")
-    d = Dict{String,Any}("names" => string.(fit.problem.names), "theta" => fit.θ,
+    d = Dict{String, Any}(
+        "names" => string.(fit.problem.names), "theta" => fit.θ,
         "vcov" => [collect(r) for r in eachrow(fit.vcov)], "loglik" => fit.loglik,
-        "gradient" => fit.gradient, "iterations" => fit.iterations)
+        "gradient" => fit.gradient, "iterations" => fit.iterations
+    )
     open(path, "w") do io
         isempty(comment) || println(io, "# ", replace(comment, "\n" => "\n# "))
         TOML.print(io, d)

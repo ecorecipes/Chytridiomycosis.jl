@@ -1,8 +1,8 @@
 # Units layer: typed loads, explicit conversions, time units.
 @testset "Units (Phase 0)" begin
     # Loads store log10 and read back exactly.
-    z = ZEPerSwab(1e4)
-    @test log10(z) == 4 && load_value(z) ≈ 1e4
+    z = ZEPerSwab(1.0e4)
+    @test log10(z) == 4 && load_value(z) ≈ 1.0e4
     @test ZEPerSwab(; log10 = 4) == z
     @test load_value(ZEPerSwab(0)) == 0
     @test_throws DomainError ZEPerSwab(-1)
@@ -23,7 +23,7 @@
     lo = convert_load(c, ZEPerSwab; copies_per_zoospore = q.copies_per_zoospore_max)
     @test log10(ze) - log10(lo) ≈ log10(14.4)
     on_host = convert_load(z, Zoospores; swab_fraction = 0.1)
-    @test load_value(on_host) ≈ 1e5 && convert_load(on_host, ZEPerSwab; swab_fraction = 0.1) ≈ z
+    @test load_value(on_host) ≈ 1.0e5 && convert_load(on_host, ZEPerSwab; swab_fraction = 0.1) ≈ z
     @test convert_load(z, ZEPerSwab) === z
     # Assumptions are required, not defaulted.
     @test_throws UndefKeywordError convert_load(c, ZEPerSwab)
@@ -32,16 +32,18 @@
     @test_throws ArgumentError convert_load(c, SporangiaPerHost; ze_per_sporangium = 1.0)
 
     # ZE to sporangia has no published basis: it warns.
-    s = @test_logs (:warn, r"no published conversion") convert_load(z, SporangiaPerHost;
-        ze_per_sporangium = 2.0)
-    @test load_value(s) ≈ 5e3
+    s = @test_logs (:warn, r"no published conversion") convert_load(
+        z, SporangiaPerHost;
+        ze_per_sporangium = 2.0
+    )
+    @test load_value(s) ≈ 5.0e3
     @test (@test_logs (:warn,) convert_load(s, ZEPerSwab; ze_per_sporangium = 2.0)) ≈ z
 
     # Briggs Smax (sporangia per host) and the 10,000 ZE crash load are different types.
     smax = parameter_load(:briggs2010, :Smax)
     crash = parameter_load(:kinney2011, :crash_load)
     @test smax isa SporangiaPerHost && crash isa ZEPerSwab
-    @test load_value(smax) == load_value(crash) == 1e4
+    @test load_value(smax) == load_value(crash) == 1.0e4
     @test_throws ArgumentError smax == crash
     @test_throws ArgumentError smax < crash
     @test_throws ArgumentError isapprox(smax, crash)

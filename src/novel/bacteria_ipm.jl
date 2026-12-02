@@ -115,10 +115,12 @@ Base.@kwdef struct BacteriaIPMParameters
     colonise_sd::Float64 = 1.0
     bath_mean::Float64 = 6.5
     bath_sd::Float64 = 2.1
-    function BacteriaIPMParameters(bd, pool, decline, σy, ρ, r, y50, width, κ_survival,
-                                   κ_growth, κ_clearance, κ_infection, colonisation,
-                                   exchange, colonise_mean,
-                                   colonise_sd, bath_mean, bath_sd)
+    function BacteriaIPMParameters(
+            bd, pool, decline, σy, ρ, r, y50, width, κ_survival,
+            κ_growth, κ_clearance, κ_infection, colonisation,
+            exchange, colonise_mean,
+            colonise_sd, bath_mean, bath_sd
+        )
         (σy > 0 && width > 0 && colonise_sd > 0 && bath_sd > 0) ||
             throw(ArgumentError("σy, width, colonise_sd and bath_sd must be positive"))
         -1 < r < 1 || throw(ArgumentError("r must lie in (−1, 1)"))
@@ -126,10 +128,12 @@ Base.@kwdef struct BacteriaIPMParameters
         (decline >= 0 && colonisation >= 0 && exchange >= 0) ||
             throw(ArgumentError("decline, colonisation and exchange must be non-negative"))
         isapprox(bd.Δt, pool.Δt) || throw(ArgumentError("bd and pool must share Δt"))
-        return new(bd, pool, decline, σy, ρ, r, y50, width, κ_survival, κ_growth,
-                   κ_clearance, κ_infection, colonisation, exchange, colonise_mean,
-                   colonise_sd,
-                   bath_mean, bath_sd)
+        return new(
+            bd, pool, decline, σy, ρ, r, y50, width, κ_survival, κ_growth,
+            κ_clearance, κ_infection, colonisation, exchange, colonise_mean,
+            colonise_sd,
+            bath_mean, bath_sd
+        )
     end
 end
 
@@ -137,8 +141,11 @@ time_unit(::Type{<:BacteriaIPMParameters}) = :day
 
 function with(p::BacteriaIPMParameters; kw...)
     return BacteriaIPMParameters(;
-                                 (f => get(kw, f, getfield(p, f))
-                                  for f in fieldnames(BacteriaIPMParameters))...)
+        (
+            f => get(kw, f, getfield(p, f))
+                for f in fieldnames(BacteriaIPMParameters)
+        )...
+    )
 end
 
 _protection(p::BacteriaIPMParameters, y) = _logistic((y - p.y50) / p.width)
@@ -176,18 +183,20 @@ struct BacteriaIPMProblem{TT}
     mesh::IPMMesh2D
     u0::Vector{Float64}
     steps::Int
-    baths::Vector{NamedTuple{(:day, :coverage),Tuple{Float64,Float64}}}
+    baths::Vector{NamedTuple{(:day, :coverage), Tuple{Float64, Float64}}}
     transmission::Symbol
     φ::Float64
 end
 
-function BacteriaIPMProblem(p::BacteriaIPMParameters; temperature,
-                            xmesh::IPMMesh=IPMMesh(:wilber2016; n=50),
-                            ymesh::IPMMesh=IPMMesh(0.0, 14.0, 28),
-                            uninfected::Real=100.0, infected::Real=0.0, zoospores::Real=0.0,
-                            days::Real=120, baths=(), transmission::Symbol=:pool,
-                            φ::Union{Nothing,Real}=nothing,
-                            u0::Union{Nothing,AbstractVector}=nothing)
+function BacteriaIPMProblem(
+        p::BacteriaIPMParameters; temperature,
+        xmesh::IPMMesh = IPMMesh(:wilber2016; n = 50),
+        ymesh::IPMMesh = IPMMesh(0.0, 14.0, 28),
+        uninfected::Real = 100.0, infected::Real = 0.0, zoospores::Real = 0.0,
+        days::Real = 120, baths = (), transmission::Symbol = :pool,
+        φ::Union{Nothing, Real} = nothing,
+        u0::Union{Nothing, AbstractVector} = nothing
+    )
     transmission in (:pool, :wilber2016, :constant) ||
         throw(ArgumentError("transmission must be :pool, :wilber2016 or :constant"))
     (transmission === :constant) == (φ !== nothing) ||
@@ -208,19 +217,25 @@ function BacteriaIPMProblem(p::BacteriaIPMParameters; temperature,
         u0 = zeros(N)
         u0[1] = uninfected
         T0 = Float64(_temperature_at(temperature, 0.0))
-        rec = discretize(IPMKernel(p.bd; temperature=T0), xmesh).recruitment
+        rec = discretize(IPMKernel(p.bd; temperature = T0), xmesh).recruitment
         u0[(1 + ny + 1):(1 + ny + nx)] .= infected .* rec ./ sum(rec)
         u0[N] = zoospores
     end
     length(u0) == N || throw(DimensionMismatch("u0 must have length $N"))
     all(>=(0), u0) || throw(ArgumentError("u0 must be non-negative"))
-    bs = NamedTuple{(:day, :coverage),Tuple{Float64,Float64}}[(day=Float64(b.day),
-                                                               coverage=Float64(b.coverage))
-                                                              for b in baths]
+    bs = NamedTuple{(:day, :coverage), Tuple{Float64, Float64}}[
+        (
+            day = Float64(b.day),
+            coverage = Float64(b.coverage),
+        )
+            for b in baths
+    ]
     all(b -> 0 <= b.coverage <= 1, bs) ||
         throw(ArgumentError("bath coverage must lie in [0, 1]"))
-    return BacteriaIPMProblem(p, temperature, mesh, collect(Float64, u0), steps, bs,
-                              transmission, φ === nothing ? NaN : Float64(φ))
+    return BacteriaIPMProblem(
+        p, temperature, mesh, collect(Float64, u0), steps, bs,
+        transmission, φ === nothing ? NaN : Float64(φ)
+    )
 end
 
 """
@@ -246,7 +261,7 @@ function _bipm_ranges(mesh::IPMMesh2D)
     S = 2:(1 + ny)
     I0 = (2 + ny):(1 + ny + nx)
     I = (2 + ny + nx):(1 + ny + nx + nx * ny)
-    return (S0=1, S=S, I0=I0, I=I, Z=1 + ny + nx + nx * ny + 1)
+    return (S0 = 1, S = S, I0 = I0, I = I, Z = 1 + ny + nx + nx * ny + 1)
 end
 
 # Everything of one step that depends on the temperature only.
@@ -297,7 +312,7 @@ function _bacteria_pieces(p::BacteriaIPMParameters, mesh::IPMMesh2D, T::Float64)
     hx = meshwidth(xm)
     bd = p.bd
     Δt = bd.Δt
-    d0 = discretize(IPMKernel(bd; temperature=T), xm)
+    d0 = discretize(IPMKernel(bd; temperature = T), xm)
     nI = length(mesh)
     py = zeros(ny)
     a = -p.decline * Δt
@@ -314,12 +329,16 @@ function _bacteria_pieces(p::BacteriaIPMParameters, mesh::IPMMesh2D, T::Float64)
     end
     S_inf_I = kron(S_keep, rec)
     uncoupled = p.κ_survival == 0 && p.κ_growth == 0 && p.κ_clearance == 0 &&
-                p.ρ == 0 && p.r == 0
+        p.ρ == 0 && p.r == 0
     if uncoupled
         # Independent Bd × bacteria transitions: materialise via `ProductKernel` on `ProductDomain`.
-        pk = IntegralProjectionModels.ProductKernel((IntegralProjectionModels.MatrixKernel(d0.P),
-                                                     IntegralProjectionModels.MatrixKernel(S_keep)),
-                                                    mesh.domain)
+        pk = IntegralProjectionModels.ProductKernel(
+            (
+                IntegralProjectionModels.MatrixKernel(d0.P),
+                IntegralProjectionModels.MatrixKernel(S_keep),
+            ),
+            mesh.domain
+        )
         PI = IntegralProjectionModels.materialize(pk)
         I_to_I0 = kron(reshape(S_lose, 1, :), d0.P)
         I_to_S = kron(S_keep, reshape(d0.loss, 1, :))
@@ -350,15 +369,17 @@ function _bacteria_pieces(p::BacteriaIPMParameters, mesh::IPMMesh2D, T::Float64)
                 pxi = hx * pdf(Normal(μx, σx), xs[i])        # midpoint rule, as Wilber et al.
                 pxi == 0 && continue
                 if p.r != 0
-                    below, above = _normal_bin_masses!(py,
-                                                       μy + p.r * p.σy / σx * (xs[i] - μx),
-                                                       σc, ym)
+                    below, above = _normal_bin_masses!(
+                        py,
+                        μy + p.r * p.σy / σx * (xs[i] - μx),
+                        σc, ym
+                    )
                     py[end] += above
                 end
                 w = stay * pxi
                 for kk in 1:ny
                     PI[StructuredPopulationCore.cartesian_to_linear(dom, i, kk), col] = w *
-                                                                                        py[kk]
+                        py[kk]
                 end
                 I_to_I0[i, col] = w * below
             end
@@ -375,8 +396,10 @@ function _bacteria_pieces(p::BacteriaIPMParameters, mesh::IPMMesh2D, T::Float64)
     bth = zeros(ny)
     _, above = _normal_bin_masses!(bth, p.bath_mean, p.bath_sd, ym)
     bth[end] += above
-    return _BacteriaPieces(d0, PI, I_to_I0, I_to_S, I_to_S0, S_keep, S_lose, S_inf_I,
-                           S_inf_I0, inf, col, bth, zoospore_survival(p.pool, T))
+    return _BacteriaPieces(
+        d0, PI, I_to_I0, I_to_S, I_to_S0, S_keep, S_lose, S_inf_I,
+        S_inf_I0, inf, col, bth, zoospore_survival(p.pool, T)
+    )
 end
 
 # Apply a bath of coverage f to the state u in place: a fraction f of every frog class gets
@@ -391,7 +414,7 @@ function _bath!(u, f, pc::_BacteriaPieces, mesh::IPMMesh2D)
     @views u[R.S] .= (1 - f) .* u[R.S] .+ (f * Utot) .* q
     I0 = u[R.I0]
     Im = StructuredPopulationCore.reshape_state(mesh.domain, view(u, R.I))
-    Ix = I0 .+ vec(sum(Im; dims=2))                    # infected frogs per x bin
+    Ix = I0 .+ vec(sum(Im; dims = 2))                    # infected frogs per x bin
     @views u[R.I0] .= (1 - f) .* I0 .+ (f * qlost) .* Ix
     Im .= (1 - f) .* Im .+ f .* (Ix * q')
     return u
@@ -405,7 +428,7 @@ function _bacteria_phi(prob::BacteriaIPMProblem, u, T)
     R = _bipm_ranges(prob.mesh)
     Itot = sum(@view u[R.I0]) + sum(@view u[R.I])
     A = u[R.S0] + sum(@view u[R.S]) + Itot
-    return infection_probability(p.pool; Z=u[R.Z], I=Itot, A)
+    return infection_probability(p.pool; Z = u[R.Z], I = Itot, A)
 end
 
 # One step from u to out (no bath; apply _bath! to u first).
@@ -424,10 +447,10 @@ function _bacteria_step!(out, u, prob::BacteriaIPMProblem, pc::_BacteriaPieces, 
     Sescape = s0 .* (1 .- φy) .* S
     Sinf = s0 .* φy .* S
     newS0 = s0 * (1 - φ) * S0 + dot(pc.d0.loss, I0) + dot(pc.I_to_S0, I) +
-            dot(pc.S_lose, Sescape)
+        dot(pc.S_lose, Sescape)
     newS = pc.S_keep * Sescape .+ pc.I_to_S * I
     newI0 = pc.d0.P * I0 .+ (s0 * φ * S0) .* pc.d0.recruitment .+ pc.S_inf_I0 * Sinf .+
-            pc.I_to_I0 * I
+        pc.I_to_I0 * I
     newI = pc.PI * I .+ pc.S_inf_I * Sinf
     # colonisation of frogs without bacteria, from the pond and from frogs that carry them
     alive = S0 + sum(S) + sum(I0) + sum(I)
@@ -458,7 +481,7 @@ function CommonSolve.solve(prob::BacteriaIPMProblem)
     U[:, 1] .= prob.u0
     φs = Vector{Float64}(undef, prob.steps)
     Ts = Vector{Float64}(undef, prob.steps)
-    cache = Dict{Float64,_BacteriaPieces}()
+    cache = Dict{Float64, _BacteriaPieces}()
     u = copy(prob.u0)
     for k in 1:prob.steps
         t0 = (k - 1) * Δt
@@ -470,7 +493,7 @@ function CommonSolve.solve(prob::BacteriaIPMProblem)
         end
         φs[k] = _bacteria_phi(prob, u, T)
         Ts[k] = T
-        @views _bacteria_step!(U[:, k+1], u, prob, pc, φs[k])
+        @views _bacteria_step!(U[:, k + 1], u, prob, pc, φs[k])
     end
     return BacteriaIPMSolution(collect(0:prob.steps) .* Δt, U, φs, Ts, prob.mesh)
 end
@@ -502,9 +525,11 @@ function bacteria_ipm_summary(sol::BacteriaIPMSolution)
         mbd[c] = inf[c] > 0 ? dot(xs, Ix) / inf[c] : NaN
         mbac[c] = carriers > 0 ? dot(ys, S .+ Iy) / carriers : NaN
     end
-    return (t=sol.t, frogs=frogs, uninfected=unf, infected=inf,
-            prevalence=[f > 0 ? i / f : NaN for (i, f) in zip(inf, frogs)], carrying=carry,
-            mean_bd=mbd, mean_bacteria=mbac, zoospores=sol.u[R.Z, :])
+    return (
+        t = sol.t, frogs = frogs, uninfected = unf, infected = inf,
+        prevalence = [f > 0 ? i / f : NaN for (i, f) in zip(inf, frogs)], carrying = carry,
+        mean_bd = mbd, mean_bacteria = mbac, zoospores = sol.u[R.Z, :],
+    )
 end
 
 """
@@ -519,9 +544,11 @@ function joint_load_distribution(sol::BacteriaIPMSolution, k::Integer)
     R = _bipm_ranges(sol.mesh)
     xs, ys = meshpoints(sol.mesh)
     u = sol.u[:, k]
-    return (x=xs, y=ys,
-            infected=StructuredPopulationCore.reshape_state(sol.mesh.domain, u[R.I]),
-            infected_without=u[R.I0], uninfected=u[R.S], uninfected_without=u[R.S0])
+    return (
+        x = xs, y = ys,
+        infected = StructuredPopulationCore.reshape_state(sol.mesh.domain, u[R.I]),
+        infected_without = u[R.I0], uninfected = u[R.S], uninfected_without = u[R.S0],
+    )
 end
 
 """
@@ -547,8 +574,10 @@ counts every zoospore of a frog shedding thousands as if the pool were nearly em
 gives values in the millions. With no bacteria, `as_coded = true` equals that function's
 calculation on the Wilber et al. (2016) kernel (tested).
 """
-function basic_reproduction_number(prob::BacteriaIPMProblem; temperature=nothing,
-                                   as_coded::Bool=true)
+function basic_reproduction_number(
+        prob::BacteriaIPMProblem; temperature = nothing,
+        as_coded::Bool = true
+    )
     prob.transmission === :pool ||
         throw(ArgumentError("R0 is defined here for transmission = :pool"))
     p = prob.p
@@ -599,7 +628,7 @@ function basic_reproduction_number(prob::BacteriaIPMProblem; temperature=nothing
     cvec = zeros(M)
     cvec[M] = pool.β0 * Δt
     direct = pool.transmission === :zpool_dd ? pool.β1 * Δt :
-             pool.transmission === :zpool_fd ? pool.β1 * Δt / A : 0.0
+        pool.transmission === :zpool_fd ? pool.β1 * Δt / A : 0.0
     cvec[1:(nx + nI)] .= direct
     return dot(cvec, (LinearAlgebra.I - Tm) \ newv)
 end

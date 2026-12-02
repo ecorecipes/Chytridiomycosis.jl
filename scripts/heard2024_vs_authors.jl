@@ -10,16 +10,20 @@
 # species and epoch on one thread. Writes nothing.
 using Chytridiomycosis, Random, Printf
 
-dir = length(ARGS) >= 1 ? ARGS[1] : get(ENV, "CHYTRIDIOMYCOSIS_HEARD2024",
-    joinpath(pkgdir(Chytridiomycosis), "..", "..", "papers", "heard2024", "zenodo"))
+dir = length(ARGS) >= 1 ? ARGS[1] : get(
+        ENV, "CHYTRIDIOMYCOSIS_HEARD2024",
+        joinpath(pkgdir(Chytridiomycosis), "..", "..", "papers", "heard2024", "zenodo")
+    )
 
 function authors(file)
     lines = eachline(file)
     hdr = split(first(lines), ',')
     col(n) = findfirst(==("\"$n\""), hdr)
     ie, im, il = col("extinct"), col("mets"), col("raster")
-    rows = [(parse(Float64, f[im]), parse(Int, f[il]), f[ie] == "0")
-            for f in (split(l, ',') for l in lines)]
+    rows = [
+        (parse(Float64, f[im]), parse(Int, f[il]), f[ie] == "0")
+            for f in (split(l, ',') for l in lines)
+    ]
     return rows
 end
 

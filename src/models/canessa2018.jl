@@ -61,8 +61,8 @@ elicitation (beta-PERT distributions). See [`load_canessa2018`](@ref).
 """
 struct CanessaDraw
     id::Int
-    survival::NTuple{5,Float64}
-    transmission::NTuple{5,Float64}
+    survival::NTuple{5, Float64}
+    transmission::NTuple{5, Float64}
     Lmax::Float64
     growth::Float64
     β0::Float64
@@ -75,9 +75,9 @@ end
 Path of the bundled table of the 1,000 archived parameter draws (Dryad
 doi:10.5061/dryad.0jh5p, CC0). See `data/canessa2018/README.md`.
 """
-canessa2018_path() = joinpath(pkgdir(@__MODULE__), "data", "canessa2018", "parameter_draws.csv")
+canessa2018_path() = joinpath(_pkgdir(), "data", "canessa2018", "parameter_draws.csv")
 
-const _CANESSA_DRAWS = Ref{Union{Nothing,Vector{CanessaDraw}}}(nothing)
+const _CANESSA_DRAWS = Ref{Union{Nothing, Vector{CanessaDraw}}}(nothing)
 
 """
     load_canessa2018() -> Vector{CanessaDraw}
@@ -89,15 +89,23 @@ function load_canessa2018()
     _CANESSA_DRAWS[] === nothing || return _CANESSA_DRAWS[]::Vector{CanessaDraw}
     lines = filter(!isempty ∘ strip, readlines(canessa2018_path()))
     header = split(lines[1], ',')
-    cols = ("draw", "S_0", "S_10", "S_100", "S_1000", "S_10000", "T_0", "T_10", "T_100",
-            "T_1000", "T_10000", "L_max", "L_growth", "beta0", "S0")
-    idx = map(c -> (i = findfirst(==(c), header);
-                    i === nothing ? throw(ArgumentError("column $c missing")) : i), cols)
+    cols = (
+        "draw", "S_0", "S_10", "S_100", "S_1000", "S_10000", "T_0", "T_10", "T_100",
+        "T_1000", "T_10000", "L_max", "L_growth", "beta0", "S0",
+    )
+    idx = map(
+        c -> (
+            i = findfirst(==(c), header);
+            i === nothing ? throw(ArgumentError("column $c missing")) : i
+        ), cols
+    )
     draws = map(lines[2:end]) do l
         v = split(l, ',')
         x(k) = parse(Float64, v[idx[k]])
-        CanessaDraw(round(Int, x(1)), ntuple(j -> x(1 + j), 5), ntuple(j -> x(6 + j), 5),
-            x(12), x(13), x(14), x(15))
+        CanessaDraw(
+            round(Int, x(1)), ntuple(j -> x(1 + j), 5), ntuple(j -> x(6 + j), 5),
+            x(12), x(13), x(14), x(15)
+        )
     end
     _CANESSA_DRAWS[] = draws
     return draws
@@ -130,21 +138,29 @@ struct CanessaAction
     growth_factor::Float64
     density_factor::Float64
     removal::Float64
-    function CanessaAction(name, label, β_factor, β_low_factor, low_load, growth_factor,
-            density_factor, removal)
+    function CanessaAction(
+            name, label, β_factor, β_low_factor, low_load, growth_factor,
+            density_factor, removal
+        )
         all(>=(0), (β_factor, β_low_factor, low_load, density_factor)) ||
             throw(ArgumentError("action factors must be non-negative"))
         growth_factor > 0 || throw(ArgumentError("growth_factor must be positive"))
         0 <= removal < 1 || throw(ArgumentError("removal must lie in [0, 1)"))
-        return new(name, label, β_factor, β_low_factor, low_load, growth_factor,
-            density_factor, removal)
+        return new(
+            name, label, β_factor, β_low_factor, low_load, growth_factor,
+            density_factor, removal
+        )
     end
 end
 
-CanessaAction(name::Symbol; label::AbstractString = string(name), β_factor = 1.0,
+CanessaAction(
+    name::Symbol; label::AbstractString = string(name), β_factor = 1.0,
     β_low_factor = 1.0, low_load = 100.0, growth_factor = 1.0, density_factor = 1.0,
-    removal = 0.0) = CanessaAction(name, String(label), β_factor, β_low_factor, low_load,
-    growth_factor, density_factor, removal)
+    removal = 0.0
+) = CanessaAction(
+    name, String(label), β_factor, β_low_factor, low_load,
+    growth_factor, density_factor, removal
+)
 
 """
     canessa_actions(key = :canessa2018) -> Vector{CanessaAction}
@@ -163,17 +179,25 @@ function canessa_actions(key::Symbol = :canessa2018)
     p = parameter_set(key)
     slow, eff, cov = p.growth_factor, p.antifungal_efficacy, p.antifungal_coverage
     low, half = p.low_load_threshold, p.body_condition_factor
-    return [CanessaAction(:a; label = "No action"),
+    return [
+        CanessaAction(:a; label = "No action"),
         CanessaAction(:b; label = "Improve body condition", β_low_factor = half, low_load = low),
-        CanessaAction(:c; label = "Probiotic treatment", β_low_factor = half, low_load = low,
-            growth_factor = slow),
-        CanessaAction(:d; label = "Antifungal, 100% coverage", β_factor = 1 - eff,
-            growth_factor = slow),
-        CanessaAction(:e; label = "Antifungal, 80% coverage", β_factor = 1 - cov * eff,
-            growth_factor = slow),
+        CanessaAction(
+            :c; label = "Probiotic treatment", β_low_factor = half, low_load = low,
+            growth_factor = slow
+        ),
+        CanessaAction(
+            :d; label = "Antifungal, 100% coverage", β_factor = 1 - eff,
+            growth_factor = slow
+        ),
+        CanessaAction(
+            :e; label = "Antifungal, 80% coverage", β_factor = 1 - cov * eff,
+            growth_factor = slow
+        ),
         CanessaAction(:f; label = "Pre-emptive thinning 50%", density_factor = 1 - p.thinning_low),
         CanessaAction(:g; label = "Pre-emptive thinning 90%", density_factor = 1 - p.thinning_high),
-        CanessaAction(:h; label = "Post-detection removal", removal = p.removal_rate)]
+        CanessaAction(:h; label = "Post-detection removal", removal = p.removal_rate),
+    ]
 end
 
 """
@@ -193,8 +217,10 @@ const _NO_ACTION = CanessaAction(:a; label = "No action")
 
 # Logistic regression of proportions y on z (binomial likelihood with fractional responses,
 # as Matlab's glmfit with 'binomial'), by iteratively reweighted least squares.
-function _canessa_logistic_fit(z::AbstractVector, y::AbstractVector; maxiter = 100,
-        tol = 1e-12)
+function _canessa_logistic_fit(
+        z::AbstractVector, y::AbstractVector; maxiter = 100,
+        tol = 1.0e-12
+    )
     all(p -> 0 <= p <= 1, y) || throw(ArgumentError("proportions must lie in [0, 1]"))
     b = [0.0, 0.0]
     X = hcat(ones(length(z)), z)
@@ -223,18 +249,20 @@ is run for `steps` steps from `L0`, and `ln L(t+1)` is regressed on `ln L(t)` (q
 least squares). The paper does not give `steps`; 10 steps with `Lmax = 10⁴` and
 `growth = 25` reproduce Table S1 (1.0194, 1.5288, -0.0692).
 """
-function canessa_growth_coefficients(Lmax::Real, growth::Real; steps::Integer = 10,
-        L0::Real = 10.0, step_days::Real = 3, growth_days::Real = 5)
+function canessa_growth_coefficients(
+        Lmax::Real, growth::Real; steps::Integer = 10,
+        L0::Real = 10.0, step_days::Real = 3, growth_days::Real = 5
+    )
     λ = (growth^(1 / growth_days))^step_days
     λ == 1 && throw(ArgumentError("growth = 1 gives a constant series; nothing to fit"))
     steps >= 3 || throw(ArgumentError("need at least 3 steps to fit a quadratic"))
     L = zeros(steps + 1)
     L[1] = L0
     for t in 1:steps
-        L[t+1] = λ * L[t] / (1 + (λ - 1) * L[t] / Lmax)
+        L[t + 1] = λ * L[t] / (1 + (λ - 1) * L[t] / Lmax)
     end
     z = log.(L)
-    x, y = z[1:end-1], z[2:end]
+    x, y = z[1:(end - 1)], z[2:end]
     b = hcat(ones(steps), x, x .^ 2) \ y
     return (b[1], b[2], b[3])
 end
@@ -292,56 +320,76 @@ struct CanessaParameters
     low_load::Float64
     removal::Float64
     step_days::Float64
-    function CanessaParameters(b0, b1, s0, b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G, b7,
-            S0, β_low_factor, low_load, removal, step_days)
+    function CanessaParameters(
+            b0, b1, s0, b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G, b7,
+            S0, β_low_factor, low_load, removal, step_days
+        )
         0 <= s0 <= 1 || throw(ArgumentError("s0 must lie in [0, 1]"))
         all(>=(0), (β0, S0, β_low_factor, low_load)) ||
             throw(ArgumentError("β0, S0, β_low_factor and low_load must be non-negative"))
         all(>(0), (σ2G0, σ2G, Lmax, step_days)) ||
             throw(ArgumentError("variances, Lmax and step_days must be positive"))
         0 <= removal < 1 || throw(ArgumentError("removal must lie in [0, 1)"))
-        return new(b0, b1, s0, b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G, b7, S0,
-            β_low_factor, low_load, removal, step_days)
+        return new(
+            b0, b1, s0, b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G, b7, S0,
+            β_low_factor, low_load, removal, step_days
+        )
     end
 end
 
-CanessaParameters(; b0, b1, s0 = _canessa_logistic(b0), b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G,
-    b7, S0, β_low_factor = 1.0, low_load = 100.0, removal = 0.0, step_days = 3.0) =
-    CanessaParameters(b0, b1, s0, b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G, b7, S0,
-        β_low_factor, low_load, removal, step_days)
+CanessaParameters(;
+    b0, b1, s0 = _canessa_logistic(b0), b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G,
+    b7, S0, β_low_factor = 1.0, low_load = 100.0, removal = 0.0, step_days = 3.0
+) =
+    CanessaParameters(
+    b0, b1, s0, b2, b3, β0, μG0, σ2G0, b4, b5, b6, Lmax, σ2G, b7, S0,
+    β_low_factor, low_load, removal, step_days
+)
 
 function _canessa_apply(p::NamedTuple, a::CanessaAction)
     keep = 1 - a.removal
-    return CanessaParameters(; p..., s0 = p.s0 * keep, β0 = p.β0 * a.β_factor,
+    return CanessaParameters(;
+        p..., s0 = p.s0 * keep, β0 = p.β0 * a.β_factor,
         S0 = p.S0 * a.density_factor, β_low_factor = a.β_low_factor, low_load = a.low_load,
-        removal = a.removal)
+        removal = a.removal
+    )
 end
 
 function CanessaParameters(key::Symbol; action::CanessaAction = _NO_ACTION)
     c = parameter_set(key)
     b4, b5, b6 = action.growth_factor == 1 ? (c.b4, c.b5, c.b6) :
-        canessa_growth_coefficients(c.Lmax_best, c.growth_best * action.growth_factor;
+        canessa_growth_coefficients(
+            c.Lmax_best, c.growth_best * action.growth_factor;
             steps = round(Int, c.growth_series_steps), L0 = c.L0_growth,
-            step_days = c.step_length, growth_days = c.growth_period)
-    base = (; b0 = c.b0, b1 = c.b1, s0 = c.s0, b2 = c.b2, b3 = c.b3, β0 = c.β0, μG0 = c.μG0,
+            step_days = c.step_length, growth_days = c.growth_period
+        )
+    base = (;
+        b0 = c.b0, b1 = c.b1, s0 = c.s0, b2 = c.b2, b3 = c.b3, β0 = c.β0, μG0 = c.μG0,
         σ2G0 = c.σ2G0, b4, b5, b6, Lmax = c.Lmax_best, σ2G = c.σ2G, b7 = c.b7, S0 = c.S0,
-        step_days = c.step_length)
+        step_days = c.step_length,
+    )
     return _canessa_apply(base, action)
 end
 
-function CanessaParameters(d::CanessaDraw; action::CanessaAction = _NO_ACTION,
-        s0::Symbol = :fit, key::Symbol = :canessa2018)
+function CanessaParameters(
+        d::CanessaDraw; action::CanessaAction = _NO_ACTION,
+        s0::Symbol = :fit, key::Symbol = :canessa2018
+    )
     s0 in (:fit, :elicited) || throw(ArgumentError("s0 must be :fit or :elicited"))
     c = parameter_set(key)
     z = _canessa_load_points(c.z_zero_load)
     b0, b1 = _canessa_logistic_fit(z, collect(d.survival))
     b2, b3 = _canessa_logistic_fit(z, collect(d.transmission))
-    b4, b5, b6 = canessa_growth_coefficients(d.Lmax, d.growth * action.growth_factor;
+    b4, b5, b6 = canessa_growth_coefficients(
+        d.Lmax, d.growth * action.growth_factor;
         steps = round(Int, c.growth_series_steps), L0 = c.L0_growth, step_days = c.step_length,
-        growth_days = c.growth_period)
-    base = (; b0, b1, s0 = s0 === :fit ? _canessa_logistic(b0) : d.survival[1], b2, b3, β0 = d.β0,
+        growth_days = c.growth_period
+    )
+    base = (;
+        b0, b1, s0 = s0 === :fit ? _canessa_logistic(b0) : d.survival[1], b2, b3, β0 = d.β0,
         μG0 = c.μG0, σ2G0 = c.σ2G0, b4, b5, b6, Lmax = d.Lmax, σ2G = c.σ2G, b7 = c.b7,
-        S0 = d.S0, step_days = c.step_length)
+        S0 = d.S0, step_days = c.step_length,
+    )
     return _canessa_apply(base, action)
 end
 
@@ -463,7 +511,7 @@ function _canessa_fundamental(P::Matrix{Float64}, b::Vector{Float64})
     l = zeros(n)
     @inbounds for k in 1:n
         piv, r = abs(A[k, k]), k
-        for i in k+1:n
+        for i in (k + 1):n
             abs(A[i, k]) > piv && ((piv, r) = (abs(A[i, k]), i))
         end
         piv > 0 || throw(ErrorException("I - P is singular"))
@@ -473,23 +521,23 @@ function _canessa_fundamental(P::Matrix{Float64}, b::Vector{Float64})
             end
             x[k], x[r] = x[r], x[k]
         end
-        for i in k+1:n
+        for i in (k + 1):n
             l[i] = A[i, k] / A[k, k]
         end
-        for j in k+1:n
+        for j in (k + 1):n
             a = A[k, j]
             a == 0 && continue
-            @simd for i in k+1:n
+            @simd for i in (k + 1):n
                 A[i, j] -= l[i] * a
             end
         end
-        for i in k+1:n
+        for i in (k + 1):n
             x[i] -= l[i] * x[k]
         end
     end
     @inbounds for k in n:-1:1
         s = x[k]
-        for j in k+1:n
+        for j in (k + 1):n
             s -= A[k, j] * x[j]
         end
         x[k] = s / A[k, k]
@@ -519,8 +567,10 @@ discretised by the midpoint rule on `mesh = (lower, upper, n)` (the paper's -10,
   is `ln Lmax`, but the normal kernel lets loads exceed it, where survival is lower. The
   median R0 is then 8.2, uniformly about 14% below the paper's.
 """
-function basic_reproduction_number(p::CanessaParameters; mesh = _CANESSA_DEFAULT_MESH,
-        cap::Symbol = :truncate)
+function basic_reproduction_number(
+        p::CanessaParameters; mesh = _CANESSA_DEFAULT_MESH,
+        cap::Symbol = :truncate
+    )
     return _canessa_R0(p, _canessa_kernel(p, mesh, cap))
 end
 
@@ -579,24 +629,30 @@ struct CanessaIPMProblem
     p::CanessaParameters
     I0::Float64
     nsteps::Int
-    mesh::Tuple{Float64,Float64,Int}
+    mesh::Tuple{Float64, Float64, Int}
     cap::Symbol
     units::Symbol
 end
 
-function CanessaIPMProblem(p::CanessaParameters; units::Symbol = :transect,
-        I0::Union{Nothing,Real} = nothing, nsteps::Integer = 30,
-        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate)
+function CanessaIPMProblem(
+        p::CanessaParameters; units::Symbol = :transect,
+        I0::Union{Nothing, Real} = nothing, nsteps::Integer = 30,
+        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate
+    )
     u = _canessa_units(p, units, I0)
     u.I0 >= 0 || throw(ArgumentError("I0 must be non-negative"))
     nsteps >= 0 || throw(ArgumentError("nsteps must be non-negative"))
     cap in CANESSA_CAPS || throw(ArgumentError("cap must be one of $CANESSA_CAPS"))
-    return CanessaIPMProblem(p, Float64(u.I0), Int(nsteps),
-        (Float64(mesh[1]), Float64(mesh[2]), Int(mesh[3])), cap, units)
+    return CanessaIPMProblem(
+        p, Float64(u.I0), Int(nsteps),
+        (Float64(mesh[1]), Float64(mesh[2]), Int(mesh[3])), cap, units
+    )
 end
 
-function _canessa_iterate(p::CanessaParameters, k, I0, nsteps; save::Bool = true,
-        S0::Real = p.S0)
+function _canessa_iterate(
+        p::CanessaParameters, k, I0, nsteps; save::Bool = true,
+        S0::Real = p.S0
+    )
     n = I0 .* k.g0
     S = Float64(S0)
     Ss, Is, φs = [S], [sum(n)], Float64[]
@@ -630,9 +686,11 @@ with Bsal introduced as `I0` infected adults), divided by the susceptibles with 
 infection nor action, `S0 s0^nsteps` of `reference` (the same draw without action). `units`
 and `I0` are as in [`CanessaIPMProblem`](@ref); the ratio itself has no units.
 """
-function canessa_density_ratio(p::CanessaParameters, reference::CanessaParameters;
-        units::Symbol = :transect, I0::Union{Nothing,Real} = nothing, nsteps::Integer = 30,
-        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate)
+function canessa_density_ratio(
+        p::CanessaParameters, reference::CanessaParameters;
+        units::Symbol = :transect, I0::Union{Nothing, Real} = nothing, nsteps::Integer = 30,
+        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate
+    )
     k = _canessa_kernel(p, mesh, cap)
     u = _canessa_units(p, units, I0)
     S = _canessa_iterate(p, k, u.I0, nsteps; save = false, S0 = u.S0).S[end]
@@ -650,8 +708,10 @@ The proportion of a cohort of newly infected adults (loads from `G0`) still aliv
 which it falls below `threshold`. The paper's life span is the time at which the cumulative
 survival falls below 1% (main text lines 171-174).
 """
-function canessa_cohort_survival(p::CanessaParameters; threshold::Real = 0.01,
-        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate, maxsteps::Integer = 10_000)
+function canessa_cohort_survival(
+        p::CanessaParameters; threshold::Real = 0.01,
+        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate, maxsteps::Integer = 10_000
+    )
     k = _canessa_kernel(p, mesh, cap)
     return _canessa_survivorship(k, threshold, maxsteps)
 end
@@ -678,8 +738,10 @@ year), so `3 v/365` km per step. `lifespan` is the number of steps until cumulat
 falls below `threshold`, `max_distance` the distance covered in that time, and
 `mean_distance` the expected distance (`v` times the expected steps survived).
 """
-function canessa_dispersal(p::CanessaParameters; v::Real = 0.5, threshold::Real = 0.01,
-        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate)
+function canessa_dispersal(
+        p::CanessaParameters; v::Real = 0.5, threshold::Real = 0.01,
+        mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate
+    )
     surv = canessa_cohort_survival(p; threshold, mesh, cap)
     return _canessa_dispersal(surv, p.step_days, v)
 end
@@ -687,8 +749,10 @@ end
 function _canessa_dispersal(surv, step_days, v)
     d = 1000 * v * step_days / 365           # metres per step
     L = length(surv) - 1
-    return (; distance = d .* (0:L), proportion = surv, lifespan = L, max_distance = d * L,
-        mean_distance = d * sum(surv[2:end]))
+    return (;
+        distance = d .* (0:L), proportion = surv, lifespan = L, max_distance = d * L,
+        mean_distance = d * sum(surv[2:end]),
+    )
 end
 
 # --- Ensemble over the archived draws (Fig. 2, Fig. 3) ---------------------------------------
@@ -706,14 +770,20 @@ named tuple per draw: `id`, `R0`
 from [`canessa_dispersal`](@ref) `lifespan` (steps), `max_distance` and `mean_distance` (m).
 Summarise with [`canessa_summary`](@ref).
 """
-function canessa_ensemble(action::CanessaAction = _NO_ACTION;
+function canessa_ensemble(
+        action::CanessaAction = _NO_ACTION;
         draws::AbstractVector{CanessaDraw} = load_canessa2018(), units::Symbol = :transect,
-        I0::Union{Nothing,Real} = nothing,
+        I0::Union{Nothing, Real} = nothing,
         nsteps::Integer = 30, mesh = _CANESSA_DEFAULT_MESH, cap::Symbol = :truncate,
-        v::Real = 0.5, s0::Symbol = :fit)
+        v::Real = 0.5, s0::Symbol = :fit
+    )
     units in CANESSA_UNITS || throw(ArgumentError("units must be one of $CANESSA_UNITS"))
-    out = Vector{NamedTuple{(:id, :R0, :ratio, :lifespan, :max_distance, :mean_distance),
-        NTuple{6,Float64}}}(undef, length(draws))
+    out = Vector{
+        NamedTuple{
+            (:id, :R0, :ratio, :lifespan, :max_distance, :mean_distance),
+            NTuple{6, Float64},
+        },
+    }(undef, length(draws))
     Threads.@threads for i in eachindex(draws)
         d = draws[i]
         ref = CanessaParameters(d; s0)
@@ -723,9 +793,11 @@ function canessa_ensemble(action::CanessaAction = _NO_ACTION;
         S = _canessa_iterate(p, k, u.I0, nsteps; save = false, S0 = u.S0).S[end]
         S_free = _canessa_units(ref, units, I0).S0 * ref.s0^nsteps
         mv = _canessa_dispersal(_canessa_survivorship(k, 0.01, 10_000), p.step_days, v)
-        out[i] = (; id = Float64(d.id), R0 = _canessa_R0(p, k),
+        out[i] = (;
+            id = Float64(d.id), R0 = _canessa_R0(p, k),
             ratio = S / S_free, lifespan = Float64(mv.lifespan),
-            max_distance = mv.max_distance, mean_distance = mv.mean_distance)
+            max_distance = mv.max_distance, mean_distance = mv.mean_distance,
+        )
     end
     return out
 end
@@ -746,13 +818,15 @@ function canessa_summary(results::AbstractVector; level::Real = 0.95)
     ratio = [r.ratio for r in results]
     near(v) = ratio[argmin(abs.(R0 .- v))]
     qR = q(R0)
-    return (; R0 = qR, ratio = q(ratio), max_distance = q([r.max_distance for r in results]),
+    return (;
+        R0 = qR, ratio = q(ratio), max_distance = q([r.max_distance for r in results]),
         mean_distance = q([r.mean_distance for r in results]),
         P_R0_below_1 = count(<(1), R0) / length(R0),
-        ratio_at_R0_bounds = (lower_R0 = near(qR.lower), upper_R0 = near(qR.upper)))
+        ratio_at_R0_bounds = (lower_R0 = near(qR.lower), upper_R0 = near(qR.upper)),
+    )
 end
 
-const _CANESSA_ENSEMBLES = Dict{Tuple{Symbol,Symbol,Symbol},Any}()
+const _CANESSA_ENSEMBLES = Dict{Tuple{Symbol, Symbol, Symbol}, Any}()
 
 # The ensembles of the eight Table 1 actions over all 1,000 draws, computed once per session
 # for the validation targets and the tests.
@@ -810,8 +884,10 @@ CanessaSIParameters(; β, S0, s0, s̄, step_days = 3.0) =
 
 function CanessaSIParameters(key::Symbol)
     c = parameter_set(key)
-    return CanessaSIParameters(; β = c.β0, S0 = c.S0, s0 = c.s0, s̄ = c.s_bar,
-        step_days = c.step_length)
+    return CanessaSIParameters(;
+        β = c.β0, S0 = c.S0, s0 = c.s0, s̄ = c.s_bar,
+        step_days = c.step_length
+    )
 end
 
 time_unit(::Type{<:CanessaSIParameters}) = :day
@@ -830,8 +906,10 @@ number of the simplified model after management reduces transmission by `mβ`, t
 density by `mS0` and the survival of all adults (`s0` and `s̄`) by `msurv`. With no management
 it is eq. S11's `S0 s0 β/(1 - s̄)`; SI line 70 prints the same quantity without `s0`.
 """
-function basic_reproduction_number(p::CanessaSIParameters; mβ::Real = 0, mS0::Real = 0,
-        msurv::Real = 0)
+function basic_reproduction_number(
+        p::CanessaSIParameters; mβ::Real = 0, mS0::Real = 0,
+        msurv::Real = 0
+    )
     _canessa_reductions(mβ, mS0, msurv)
     return p.β * (1 - mβ) * p.S0 * (1 - mS0) * p.s0 * (1 - msurv) / (1 - p.s̄ * (1 - msurv))
 end
@@ -844,20 +922,24 @@ solved for: `:β`, `:S0` or `:survival` (the others held at the given values), o
 these, all reduced by the same proportion (for example `(:β, :S0, :survival)`). Returns 0 if
 `R0 ≤ 1` already, and `NaN` if no reduction in `[0, 1]` suffices.
 """
-function required_reduction(p::CanessaSIParameters, which; mβ::Real = 0, mS0::Real = 0,
-        msurv::Real = 0)
+function required_reduction(
+        p::CanessaSIParameters, which; mβ::Real = 0, mS0::Real = 0,
+        msurv::Real = 0
+    )
     targets = which isa Symbol ? (which,) : Tuple(which)
     all(w -> w in (:β, :S0, :survival), targets) ||
         throw(ArgumentError("which must be :β, :S0, :survival or a tuple of them"))
-    R(m) = basic_reproduction_number(p; mβ = :β in targets ? m : mβ,
-        mS0 = :S0 in targets ? m : mS0, msurv = :survival in targets ? m : msurv)
+    R(m) = basic_reproduction_number(
+        p; mβ = :β in targets ? m : mβ,
+        mS0 = :S0 in targets ? m : mS0, msurv = :survival in targets ? m : msurv
+    )
     R(0.0) <= 1 && return 0.0
     R(1.0) > 1 && return NaN
     lo, hi = 0.0, 1.0
     for _ in 1:200
         mid = (lo + hi) / 2
         R(mid) > 1 ? (lo = mid) : (hi = mid)
-        hi - lo < 1e-14 && break
+        hi - lo < 1.0e-14 && break
     end
     return (lo + hi) / 2
 end
@@ -897,8 +979,10 @@ struct CanessaSIProblem
     nsteps::Int
 end
 
-function CanessaSIProblem(p::CanessaSIParameters; mβ::Real = 0, mS0::Real = 0,
-        msurv::Real = 0, I0::Real = 0.01, nsteps::Integer = 30)
+function CanessaSIProblem(
+        p::CanessaSIParameters; mβ::Real = 0, mS0::Real = 0,
+        msurv::Real = 0, I0::Real = 0.01, nsteps::Integer = 30
+    )
     _canessa_reductions(mβ, mS0, msurv)
     I0 >= 0 && nsteps >= 0 || throw(ArgumentError("I0 and nsteps must be non-negative"))
     return CanessaSIProblem(p, mβ, mS0, msurv, I0, nsteps)

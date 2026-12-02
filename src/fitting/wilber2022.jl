@@ -32,16 +32,16 @@ end
 
 function _w22_chol(Σ)
     d = size(Σ, 1)
-    S = Symmetric(Matrix(Σ) + 1e-10 * LinearAlgebra.I(d))
+    S = Symmetric(Matrix(Σ) + 1.0e-10 * LinearAlgebra.I(d))
     C = LinearAlgebra.cholesky(S; check = false)
     LinearAlgebra.issuccess(C) && return C.L
-    return LinearAlgebra.cholesky(Symmetric(Diagonal(max.(diag(Σ), 1e-6)))).L
+    return LinearAlgebra.cholesky(Symmetric(Diagonal(max.(diag(Σ), 1.0e-6)))).L
 end
 
 # Split-R̂ (Gelman et al. 2013) of one parameter from a draws × chains matrix.
 function _w22_rhat(x::AbstractMatrix)
     n = size(x, 1) ÷ 2
-    halves = hcat(x[1:n, :], x[n+1:2n, :])
+    halves = hcat(x[1:n, :], x[(n + 1):2n, :])
     m = size(halves, 2)
     means = vec(sum(halves; dims = 1)) ./ n
     vars = [sum(abs2, halves[:, j] .- means[j]) / (n - 1) for j in 1:m]
@@ -51,12 +51,14 @@ function _w22_rhat(x::AbstractMatrix)
 end
 
 # Returns (draws = (chains·iterations/thin) × d, rhat, acceptance).
-function _w22_metropolis(f, x0::AbstractVector, Σ0::AbstractMatrix, rng::AbstractRNG;
-                         chains::Integer = 4, warmup::Integer = 4000,
-                         iterations::Integer = 12_000, thin::Integer = 4)
+function _w22_metropolis(
+        f, x0::AbstractVector, Σ0::AbstractMatrix, rng::AbstractRNG;
+        chains::Integer = 4, warmup::Integer = 4000,
+        iterations::Integer = 12_000, thin::Integer = 4
+    )
     d = length(x0)
     keep = iterations ÷ thin
-    out = Array{Float64,3}(undef, keep, d, chains)
+    out = Array{Float64, 3}(undef, keep, d, chains)
     acc = zeros(chains)
     L0 = _w22_chol(Σ0)
     for c in 1:chains
@@ -116,8 +118,10 @@ function _w22_start(f, x0)
     end
 end
 
-_w22_quantiles(v, level) = (median = median(v), lower = quantile(v, (1 - level) / 2),
-                            upper = quantile(v, 1 - (1 - level) / 2))
+_w22_quantiles(v, level) = (
+    median = median(v), lower = quantile(v, (1 - level) / 2),
+    upper = quantile(v, 1 - (1 - level) / 2),
+)
 
 # --- Hypothesis 1: the outbreak-state HMM -----------------------------------------------------
 
@@ -144,13 +148,17 @@ end
 # log density is not concave there, so no Laplace start), each with `warmup` adaptive
 # iterations, then `iterations` of which every `thin`-th is kept: 12 000 draws by default (the
 # authors kept 3 000 from Stan's NUTS). Documented in OutbreakHMMProblem.
-function CommonSolve.solve(prob::OutbreakHMMProblem; chains::Integer = 4,
-                           warmup::Integer = 5000, iterations::Integer = 12_000,
-                           thin::Integer = 4, rng::AbstractRNG = Random.Xoshiro(2022))
+function CommonSolve.solve(
+        prob::OutbreakHMMProblem; chains::Integer = 4,
+        warmup::Integer = 5000, iterations::Integer = 12_000,
+        thin::Integer = 4, rng::AbstractRNG = Random.Xoshiro(2022)
+    )
     f = θ -> LogDensityProblems.logdensity(prob, θ)
     d = length(prob.names)
-    s = _w22_metropolis(f, zeros(d), Matrix(0.05 * LinearAlgebra.I(d)), rng;
-                        chains, warmup, iterations, thin)
+    s = _w22_metropolis(
+        f, zeros(d), Matrix(0.05 * LinearAlgebra.I(d)), rng;
+        chains, warmup, iterations, thin
+    )
     ll = Matrix{Float64}(undef, size(s.draws, 1), size(prob.data.obs, 1))
     for (k, r) in enumerate(eachrow(s.draws))
         ll[k, :] .= pointwise_loglikelihood(prob, r)
@@ -178,9 +186,11 @@ unscaled).
 """
 function posterior_summary(fit::OutbreakHMMFit; level::Real = 0.95)
     q = [_w22_quantiles(c, level) for c in eachcol(fit.draws)]
-    return (names = fit.names, mean = vec(sum(fit.draws; dims = 1)) ./ size(fit.draws, 1),
-            median = [x.median for x in q], lower = [x.lower for x in q],
-            upper = [x.upper for x in q], rhat = fit.rhat)
+    return (
+        names = fit.names, mean = vec(sum(fit.draws; dims = 1)) ./ size(fit.draws, 1),
+        median = [x.median for x in q], lower = [x.lower for x in q],
+        upper = [x.upper for x in q], rhat = fit.rhat,
+    )
 end
 
 """
@@ -194,7 +204,7 @@ function wilber2022_effect(fit::OutbreakHMMFit, name::Symbol; level::Real = 0.95
     return _w22_quantiles(view(fit.draws, :, j), level)
 end
 
-const _WILBER2022_FITS = Dict{Tuple{Float64,Symbol},OutbreakHMMFit}()
+const _WILBER2022_FITS = Dict{Tuple{Float64, Symbol}, OutbreakHMMFit}()
 
 """
     wilber2022_fit(; cutoff = 0.25, model = :full) -> OutbreakHMMFit
@@ -211,7 +221,7 @@ end
 
 const WILBER2022_CUTOFFS = (0.25, 0.3333, 0.5)
 _w22_rho_label(ρ) = ρ == 0.25 ? "0.25" : ρ == 0.3333 ? "0.33" : ρ == 0.5 ? "0.5" :
-                    throw(ArgumentError("cutoff $ρ is not one of $WILBER2022_CUTOFFS"))
+    throw(ArgumentError("cutoff $ρ is not one of $WILBER2022_CUTOFFS"))
 
 # Validation helper: largest |posterior median − Fig. 3 median| over the nine slopes of the
 # full abundance model other than φ-tadpole (whose posterior is long-tailed; checked
@@ -219,8 +229,10 @@ _w22_rho_label(ρ) = ρ == 0.25 ? "0.25" : ρ == 0.3333 ? "0.33" : ρ == 0.5 ? "
 function _wilber2022_fig3_deviation(ρ::Real)
     fit = wilber2022_fit(; cutoff = ρ)
     pub = parameter_set(:wilber2022; set = "abundance_rho" * _w22_rho_label(ρ))
-    names = (:omega_abundance, :omega_temperature, :omega_snow, :omega_tadpole,
-             :omega_temp_snow, :phi_abundance, :phi_temperature, :phi_snow, :phi_temp_snow)
+    names = (
+        :omega_abundance, :omega_temperature, :omega_snow, :omega_tadpole,
+        :omega_temp_snow, :phi_abundance, :phi_temperature, :phi_snow, :phi_temp_snow,
+    )
     return maximum(abs(wilber2022_effect(fit, n).median - getfield(pub, n)) for n in names)
 end
 
@@ -228,8 +240,8 @@ end
 # scripts/wilber2022_looic.jl: four sampler seeds per model and cutoff). These are our refits;
 # the file holds no deposit data. Returns (mean, sd, looic, max_pareto_k).
 function _wilber2022_looic(model::Symbol, ρ::Real)
-    t = TOML.parsefile(joinpath(pkgdir(@__MODULE__), "data", "wilber2022", "looic.toml"))
-    r = t[string(model)]["rho"*_w22_rho_label(ρ)]
+    t = TOML.parsefile(joinpath(_pkgdir(), "data", "wilber2022", "looic.toml"))
+    r = t[string(model)]["rho" * _w22_rho_label(ρ)]
     return (mean = r["mean"], sd = r["sd"], looic = r["looic"], max_pareto_k = r["max_pareto_k"])
 end
 
@@ -267,12 +279,14 @@ struct Wilber2022DeclineProblem
     covariate::Symbol
 end
 
-function Wilber2022DeclineProblem(; subadults::Bool = true, covariate::Symbol = :abundance,
-                                  path::AbstractString = wilber2022_path())
+function Wilber2022DeclineProblem(;
+        subadults::Bool = true, covariate::Symbol = :abundance,
+        path::AbstractString = wilber2022_path()
+    )
     covariate in (:abundance, :density) ||
         throw(ArgumentError("covariate must be :abundance or :density"))
     file = subadults ? "analysisII_magnitudeofdecline_withsubadults.csv" :
-           "analysisII_magnitudeofdecline_withoutsubadults.csv"
+        "analysisII_magnitudeofdecline_withoutsubadults.csv"
     hdr, rows = _w22_csv(joinpath(path, "data", "candidate_datasets", file))
     col(n) = findfirst(==(n), hdr)
     keep = filter(rows) do r
@@ -331,9 +345,11 @@ end
 # solve(prob::Wilber2022DeclineProblem; chains = 4, warmup = 4000, iterations = 40_000,
 #       thin = 10, rng = Random.Xoshiro(2022)) -> Wilber2022DeclineFit
 # Adaptive random-walk Metropolis from the Laplace mode. Documented in Wilber2022DeclineProblem.
-function CommonSolve.solve(prob::Wilber2022DeclineProblem; chains::Integer = 4,
-                           warmup::Integer = 4000, iterations::Integer = 40_000,
-                           thin::Integer = 10, rng::AbstractRNG = Random.Xoshiro(2022))
+function CommonSolve.solve(
+        prob::Wilber2022DeclineProblem; chains::Integer = 4,
+        warmup::Integer = 4000, iterations::Integer = 40_000,
+        thin::Integer = 10, rng::AbstractRNG = Random.Xoshiro(2022)
+    )
     f = θ -> LogDensityProblems.logdensity(prob, θ)
     mode, Σ = _w22_start(f, [1.0, 0.0, 1.0])
     s = _w22_metropolis(f, mode, Σ, rng; chains, warmup, iterations, thin)
@@ -361,7 +377,7 @@ function predicted_decline(fit::Wilber2022DeclineFit, x::Real; level::Real = 0.9
     return _w22_quantiles(p, level)
 end
 
-const _WILBER2022_DECLINE = Dict{Tuple{Bool,Symbol},Wilber2022DeclineFit}()
+const _WILBER2022_DECLINE = Dict{Tuple{Bool, Symbol}, Wilber2022DeclineFit}()
 
 """
     wilber2022_decline(; subadults = true, covariate = :abundance) -> Wilber2022DeclineFit
@@ -370,8 +386,8 @@ The cached posterior of one of the four decline regressions of Fig. 5.
 """
 wilber2022_decline(; subadults::Bool = true, covariate::Symbol = :abundance) =
     get!(_WILBER2022_DECLINE, (subadults, covariate)) do
-        solve(Wilber2022DeclineProblem(; subadults, covariate))
-    end
+    solve(Wilber2022DeclineProblem(; subadults, covariate))
+end
 
 # --- Hypothesis 3: host density and load in enzootic populations ------------------------------
 
@@ -385,8 +401,10 @@ in year `t` given the load in `t − 1`; `load_to_host` the coefficient of load 
 abundance in `t`. Each has `estimate`, `se`, and the 95% t interval `lower`, `upper`. Also
 `n` (pairs) and `populations`.
 """
-function wilber2022_path_analysis(; covariate::Symbol = :abundance,
-                                  path::AbstractString = wilber2022_path())
+function wilber2022_path_analysis(;
+        covariate::Symbol = :abundance,
+        path::AbstractString = wilber2022_path()
+    )
     covariate in (:abundance, :density) ||
         throw(ArgumentError("covariate must be :abundance or :density"))
     hdr, rows = _w22_csv(joinpath(path, "data", "candidate_datasets", "analysisIII_loadanddensity.csv"))
@@ -394,8 +412,12 @@ function wilber2022_path_analysis(; covariate::Symbol = :abundance,
     yose = filter(r -> _w22num(r[col("location")]) == 1, rows)
     bdp = [_w22num(r[col("mean_bd_present")]) for r in yose]
     bdq = [_w22num(r[col("mean_bd_past")]) for r in yose]
-    host = log10.([_w22num(r[col(covariate === :abundance ? "frog_abund_present" : "density")])
-                   for r in yose])
+    host = log10.(
+        [
+            _w22num(r[col(covariate === :abundance ? "frog_abund_present" : "density")])
+                for r in yose
+        ]
+    )
     zs(v) = (v .- sum(v) / length(v)) ./ sqrt(sum(abs2, v .- sum(v) / length(v)) / (length(v) - 1))
     function ols(y, X)
         n, k = size(X)
@@ -403,12 +425,16 @@ function wilber2022_path_analysis(; covariate::Symbol = :abundance,
         s2 = sum(abs2, y .- X * β) / (n - k)
         se = sqrt.(diag(s2 .* inv(X' * X)))
         t = quantile(TDist(n - k), 0.975)
-        return (estimate = β[end], se = se[end], lower = β[end] - t * se[end],
-                upper = β[end] + t * se[end])
+        return (
+            estimate = β[end], se = se[end], lower = β[end] - t * se[end],
+            upper = β[end] + t * se[end],
+        )
     end
     n = length(yose)
     h2l = ols(zs(bdp), hcat(ones(n), zs(bdq), zs(host)))
     l2h = ols(zs(host), hcat(ones(n), zs(bdq)))
-    return (host_to_load = h2l, load_to_host = l2h, n = n,
-            populations = length(unique(r[col("site_id")] for r in yose)))
+    return (
+        host_to_load = h2l, load_to_host = l2h, n = n,
+        populations = length(unique(r[col("site_id")] for r in yose)),
+    )
 end

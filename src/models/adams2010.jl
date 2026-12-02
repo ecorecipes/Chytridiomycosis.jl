@@ -61,9 +61,15 @@ function adams2010_coefficients(analysis::Symbol)
         (:p_intercept, :p_larv, :p_date, :p_elev, :p_date_elev, :p_hf, :ψ_intercept, :ψ_ralu) :
         (:p_intercept, :p_larv, :p_date, :p_stag, :ψ_intercept, :ψ_lat)
     get1(k) = hasproperty(q, k) ? getproperty(q, k) : 1.0
-    return NamedTuple{terms}(map(t -> (β = getproperty(q, Symbol("β_", t)),
-                                       se = getproperty(q, Symbol("se_", t)),
-                                       scale = get1(Symbol("scale_", t))), terms))
+    return NamedTuple{terms}(
+        map(
+            t -> (
+                β = getproperty(q, Symbol("β_", t)),
+                se = getproperty(q, Symbol("se_", t)),
+                scale = get1(Symbol("scale_", t)),
+            ), terms
+        )
+    )
 end
 
 """

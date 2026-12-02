@@ -8,10 +8,10 @@ using LogDensityProblems: LogDensityProblems
 @testset "Multistate capture-recapture layer" begin
     @testset "continuous-time transitions" begin
         Q = infection_generator(0.3, 2.6, 0.09, 0.4)
-        @test all(abs.(sum(Q; dims = 2)) .< 1e-12)
+        @test all(abs.(sum(Q; dims = 2)) .< 1.0e-12)
         for τ in (0.0, 0.5, 1.0, 4.6)
             P = ctmc_transition(Q, τ)
-            @test P ≈ exp(Matrix(Q) .* τ) atol = 1e-12
+            @test P ≈ exp(Matrix(Q) .* τ) atol = 1.0e-12
             @test all(sum(P; dims = 2) .≈ 1)
         end
         @test ctmc_transition(Q, 0.7) * ctmc_transition(Q, 1.3) ≈ ctmc_transition(Q, 2.0)
@@ -31,7 +31,7 @@ using LogDensityProblems: LogDensityProblems
         B = multievent_emission([0.5, 0.4], [0.2 0.0 0.8; 0.0 0.9 0.1])
         @test size(B) == (3, 4) && all(sum(B; dims = 2) .≈ 1)
         @test B[1, 2] ≈ 0.5 * 0.2 && B[3, 1] == 1
-        codes = Union{Missing,Int}[1 3 missing; missing missing missing; 2 2 1]
+        codes = Union{Missing, Int}[1 3 missing; missing missing missing; 2 2 1]
         L = robust_design_likelihoods(B, codes)
         @test L[1, :] ≈ B[:, 1] .* B[:, 3]
         @test L[2, :] == ones(3)
@@ -48,9 +48,11 @@ using LogDensityProblems: LogDensityProblems
         @test q ≈ v
     end
 
-    st = MultiEventStructure(; nstates = 2, assignment = Bool[1 0 1; 0 1 1], baseline = [3, 3],
-                             survival = :state, transition = :state, detection = :time,
-                             state_assignment = :state)
+    st = MultiEventStructure(;
+        nstates = 2, assignment = Bool[1 0 1; 0 1 1], baseline = [3, 3],
+        survival = :state, transition = :state, detection = :time,
+        state_assignment = :state
+    )
     rng = Xoshiro(11)
     H = [0 1 0 3 2; 3 3 0 1 missing; 0 0 2 0 0; 1 2 3 0 1; 0 0 0 0 1; 2 0 0 0 0]
     prob = MultiEventProblem(H, st)
@@ -64,8 +66,8 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "likelihood = brute-force sum over latent paths" begin
         T = size(H, 2)
-        Φ = [survival_transition(par.survival[:, t], par.transition[:, :, t]) for t in 1:T-1]
-        B = [multievent_emission(par.detection[:, t-1], par.assignment) for t in 2:T]
+        Φ = [survival_transition(par.survival[:, t], par.transition[:, :, t]) for t in 1:(T - 1)]
+        B = [multievent_emission(par.detection[:, t - 1], par.assignment) for t in 2:T]
         for r in axes(prob.histories, 1)
             h = prob.histories[r, :]
             f = prob.first[r]
@@ -74,30 +76,34 @@ using LogDensityProblems: LogDensityProblems
                 z = collect(path)
                 z[1] == 3 && continue
                 p = par.initial[z[1]] * par.assignment[z[1], h[f]]
-                for t in f+1:T
-                    p *= Φ[t-1][z[t-f], z[t-f+1]]
-                    h[t] === missing || (p *= B[t-1][z[t-f+1], h[t]+1])
+                for t in (f + 1):T
+                    p *= Φ[t - 1][z[t - f], z[t - f + 1]]
+                    h[t] === missing || (p *= B[t - 1][z[t - f + 1], h[t] + 1])
                 end
                 tot += p
             end
             @test pointwise_loglikelihood(prob, θ)[r] ≈ log(tot)
         end
         @test LogDensityProblems.logdensity(prob, θ) ≈
-              sum(prob.counts .* pointwise_loglikelihood(prob, θ))
+            sum(prob.counts .* pointwise_loglikelihood(prob, θ))
     end
 
     @testset "simulation and recovery" begin
-        truth = (initial = [0.3, 0.7], survival = repeat([0.65, 0.85], 1, 5),
-                 transition = repeat([0.6 0.4; 0.2 0.8], 1, 1, 5),
-                 detection = fill(0.6, 2, 5), assignment = [0.5 0.0 0.5; 0.0 0.5 0.5])
+        truth = (
+            initial = [0.3, 0.7], survival = repeat([0.65, 0.85], 1, 5),
+            transition = repeat([0.6 0.4; 0.2 0.8], 1, 1, 5),
+            detection = fill(0.6, 2, 5), assignment = [0.5 0.0 0.5; 0.0 0.5 0.5],
+        )
         Hs = simulate_capture_histories(Xoshiro(3), st, truth, fill(400, 6))
         @test size(Hs) == (2400, 6)
         @test all(i -> Hs[i, findfirst(>(0), Hs[i, :])] in 1:3, axes(Hs, 1))
-        cst = MultiEventStructure(; nstates = 2, assignment = Bool[1 0 1; 0 1 1], baseline = [3, 3],
-                                  survival = :state, transition = :state, detection = :constant,
-                                  state_assignment = :state)
+        cst = MultiEventStructure(;
+            nstates = 2, assignment = Bool[1 0 1; 0 1 1], baseline = [3, 3],
+            survival = :state, transition = :state, detection = :constant,
+            state_assignment = :state
+        )
         fit = solve(MultiEventProblem(Hs, cst))
-        @test maximum(abs, fit.gradient) < 1e-2
+        @test maximum(abs, fit.gradient) < 1.0e-2
         @test fit.rank_deficiency == 0
         se = sqrt.(LinearAlgebra.diag(fit.vcov))
         @test all(isfinite, se)

@@ -19,53 +19,59 @@ using LogDensityProblems: LogDensityProblems
         @test infection_rate(PowerLaw(0.2, 1.0, 1.0), S, I) ≈ infection_rate(DensityDependent(0.2), S, I)
         # special cases of quadratic saturation (Tompros appendix, below eq. 4)
         @test infection_rate(QuadraticSaturation(10.0, 0.0, 0.0), S, I) ≈
-              infection_rate(DensityDependent(0.1), S, I)
+            infection_rate(DensityDependent(0.1), S, I)
         @test infection_rate(QuadraticSaturation(0.0, 1 / 0.23, 0.0), S, I) ≈
-              infection_rate(FrequencyDependent(0.23), S, I)
+            infection_rate(FrequencyDependent(0.23), S, I)
         @test infection_rate(StructuralSaturation(1.0, 2.0, 2.0, 0.0), S, I) ≈
-              infection_rate(QuadraticSaturation(1.0, 2.0, 0.0), S, I)
+            infection_rate(QuadraticSaturation(1.0, 2.0, 0.0), S, I)
         @test infection_rate(PrevalenceSaturation(1 / 3.39, 0.0, 0.0), S, I) ≈
-              infection_rate(PrevalenceDependent(3.39), S, I)
+            infection_rate(PrevalenceDependent(3.39), S, I)
         @test infection_rate(PrevalencePowerLaw(3.0, 1.0, 1.0), S, I) ≈
-              infection_rate(PrevalenceDependent(3.0), S, I)
+            infection_rate(PrevalenceDependent(3.0), S, I)
         # Malagon: β f(N) S I / N with f(N) = cN/(K + N)
         h = HollingContact(0.95, 2153.29, 79.55)
         @test infection_rate(h, S, I) ≈ 0.95 * contact_rate(h, N) * S * I / N
         @test contact_rate(h, 79.55) ≈ 2153.29 / 2
         # no infection without susceptibles or infecteds
-        for tf in (DensityDependent(1.0), FrequencyDependent(1.0), PowerLaw(1.0, 0.4, 0.4),
-                   PrevalencePowerLaw(1.0, 0.4, 0.4), StructuralSaturation(1.0, 1.0, 1.0, 1.0))
+        for tf in (
+                DensityDependent(1.0), FrequencyDependent(1.0), PowerLaw(1.0, 0.4, 0.4),
+                PrevalencePowerLaw(1.0, 0.4, 0.4), StructuralSaturation(1.0, 1.0, 1.0, 1.0),
+            )
             @test infection_rate(tf, 0, 3) == 0
             @test infection_rate(tf, 3, 0) == 0
         end
         @test force_of_infection(FrequencyDependent(0.23), S, I) ≈ 0.23 * I / N
         # frequency dependence: contact rate does not change with N; density dependence does
         @test transmission_coefficient(FrequencyDependent(0.23), 2) ==
-              transmission_coefficient(FrequencyDependent(0.23), 32)
+            transmission_coefficient(FrequencyDependent(0.23), 32)
         @test transmission_coefficient(DensityDependent(0.1), 30) ≈ 3.0
         @test transmission_coefficient(h, 133) ≈ 0.95 * contact_rate(h, 133)
         @test transmission_coefficient(PowerLaw(0.2, 0.4, 0.4), 10) == Inf
         @test transmission_coefficient(QuadraticSaturation(1.0, 2.0, 3.0), 4) ≈ 4 / (1 + 8 + 48)
         # derivative check of the coefficient against φ at small I
-        for tf in (QuadraticSaturation(0.5, 2.0, 0.1), StructuralSaturation(0.3, 2.0, 3.0, 0.4),
-                   PrevalenceSaturation(0.3, 0.2, 0.1), HollingContact(0.9, 50.0, 20.0))
-            ε = 1e-7
-            @test transmission_coefficient(tf, 10.0) ≈ infection_rate(tf, 10.0, ε, 10.0) / ε rtol = 1e-5
+        for tf in (
+                QuadraticSaturation(0.5, 2.0, 0.1), StructuralSaturation(0.3, 2.0, 3.0, 0.4),
+                PrevalenceSaturation(0.3, 0.2, 0.1), HollingContact(0.9, 50.0, 20.0),
+            )
+            ε = 1.0e-7
+            @test transmission_coefficient(tf, 10.0) ≈ infection_rate(tf, 10.0, ε, 10.0) / ε rtol = 1.0e-5
         end
     end
 
     @testset "plugs into the Schmidt S–L–I model" begin
         p = SchmidtParameters(:schmidt2017)
-        a = solve(SchmidtSLIProblem(p; tspan = (0.0, 0.5)); abstol = 1e-10, reltol = 1e-10)
-        b = solve(TransmissionSLIProblem(p, DensityDependent(p.β); tspan = (0.0, 0.5));
-            abstol = 1e-10, reltol = 1e-10)
-        @test a.u[end] ≈ b.u[end] rtol = 1e-8
+        a = solve(SchmidtSLIProblem(p; tspan = (0.0, 0.5)); abstol = 1.0e-10, reltol = 1.0e-10)
+        b = solve(
+            TransmissionSLIProblem(p, DensityDependent(p.β); tspan = (0.0, 0.5));
+            abstol = 1.0e-10, reltol = 1.0e-10
+        )
+        @test a.u[end] ≈ b.u[end] rtol = 1.0e-8
         # frequency dependence with the same initial per capita rate (β K) is the same at the start
         fd = TransmissionSLIProblem(p, FrequencyDependent(p.β * p.K); tspan = (0.0, 0.5))
         du1, du2 = zeros(3), zeros(3)
         C.schmidt_rhs!(du1, a.u[1], p, 0.0)
         C.transmission_sli_rhs!(du2, fd.u0, (p, fd.tf), 0.0)
-        @test du1 ≈ du2 rtol = 1e-3
+        @test du1 ≈ du2 rtol = 1.0e-3
         @test C.SciMLBase.successful_retcode(solve(fd))
     end
 
@@ -74,11 +80,13 @@ using LogDensityProblems: LogDensityProblems
         for (S0, I0, t) in ((28, 4, 2.0), (5, 5, 3.0), (16, 16, 2.0), (1, 1, 5.0))
             u = susceptible_distribution(tf, S0, I0, t; method = :uniformization)
             e = susceptible_distribution(tf, S0, I0, t; method = :exp)
-            sol = solve(SusceptibleChainProblem(tf, S0, I0; tspan = (0.0, t)); abstol = 1e-13,
-                reltol = 1e-11)
-            @test sum(u) ≈ 1 atol = 1e-12
-            @test u ≈ e atol = 1e-12
-            @test sol.u[end] ≈ u atol = 1e-9
+            sol = solve(
+                SusceptibleChainProblem(tf, S0, I0; tspan = (0.0, t)); abstol = 1.0e-13,
+                reltol = 1.0e-11
+            )
+            @test sum(u) ≈ 1 atol = 1.0e-12
+            @test u ≈ e atol = 1.0e-12
+            @test sol.u[end] ≈ u atol = 1.0e-9
         end
         # one susceptible and one infected: p_0 = 1 − exp(−β t / 2)
         p = susceptible_distribution(tf, 1, 1, 5.0)
@@ -88,7 +96,7 @@ using LogDensityProblems: LogDensityProblems
         @test susceptible_distribution(tf, 0, 4, 5.0) == [1.0]
         # large rates fall back to the matrix exponential
         big = susceptible_distribution(DensityDependent(5.0), 20, 20, 3.0)
-        @test big[1] ≈ 1 atol = 1e-8
+        @test big[1] ≈ 1 atol = 1.0e-8
     end
 
     @testset "Tompros 2022: data and preprocessing" begin
@@ -126,21 +134,27 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "Tompros 2022: Table 2 refit" begin
         # the printed estimates give the printed negative log-likelihoods
-        pub = (frequency = (63.2, :frequency), quadratic = (62.2, :quadratic),
-               power = (63.2, :power), prevalence = (68.7, :prevalence),
-               prevalence_power = (68.4, :prevalence_power),
-               prevalence_quadratic = (68.7, :prevalence_quadratic))
+        pub = (
+            frequency = (63.2, :frequency), quadratic = (62.2, :quadratic),
+            power = (63.2, :power), prevalence = (68.7, :prevalence),
+            prevalence_power = (68.4, :prevalence_power),
+            prevalence_quadratic = (68.7, :prevalence_quadratic),
+        )
         for (form, (nll, set)) in pairs(pub)
             m = TomprosModel(form)
-            θ = [getproperty(parameter_set(:tompros2022; set = string(set)), n)
-                 for n in parameter_names(m)]
+            θ = [
+                getproperty(parameter_set(:tompros2022; set = string(set)), n)
+                    for n in parameter_names(m)
+            ]
             @test round(tompros_negloglik(form, θ), digits = 1) == nll
         end
         # structural saturation: printed estimates give 62.43, printed NLL 62.5 (AIC 132.9
         # implies 62.45 ± 0.025)
         m = TomprosModel(:structural)
-        θ = [getproperty(parameter_set(:tompros2022; set = "structural"), n)
-             for n in parameter_names(m)]
+        θ = [
+            getproperty(parameter_set(:tompros2022; set = "structural"), n)
+                for n in parameter_names(m)
+        ]
         @test_broken round(tompros_negloglik(:structural, θ), digits = 1) == 62.5
         @test round(tompros_negloglik(:structural, θ), digits = 2) == 62.43
 
@@ -154,14 +168,16 @@ using LogDensityProblems: LogDensityProblems
         @test round(aic[:prevalence], digits = 1) == 139.3
         @test round(aic[:prevalence_power], digits = 1) == 142.8
         @test round(aic[:prevalence_quadratic], digits = 1) == 143.3
-        @test [f.form for f in sel][1:7] == [:frequency, :quadratic, :power, :structural,
-            :prevalence, :prevalence_power, :prevalence_quadratic]          # Table 2 order
+        @test [f.form for f in sel][1:7] == [
+            :frequency, :quadratic, :power, :structural,
+            :prevalence, :prevalence_power, :prevalence_quadratic,
+        ]          # Table 2 order
         # density dependence "failed to converge" in the paper; here it has an MLE and is last
         dd = only(filter(f -> f.form === :density, sel))
         @test last(sel).form === :density
         @test dd.Δaic > 20
         est(f) = only(filter(s -> s.form === f, sel)).estimates
-        @test round(est(:frequency).β, digits = 3) == 0.230
+        @test round(est(:frequency).β, digits = 3) == 0.23
         @test round(est(:quadratic).κ₁, digits = 2) == 2.79
         @test round(est(:quadratic).κ₂, digits = 3) == 0.085
         # κ₀ lies on a nearly flat profile (Fig. 4: [0, 34.2]); 0.0227 here, 0.026 printed
@@ -170,12 +186,12 @@ using LogDensityProblems: LogDensityProblems
         @test round(est(:power).a, digits = 3) == 0.362
         @test round(est(:power).b, digits = 3) == 0.382
         @test round(est(:structural).κ_S, digits = 2) == 2.55
-        @test est(:structural).κ₀ == 1e-6                         # at the bound, as printed
+        @test est(:structural).κ₀ == 1.0e-6                         # at the bound, as printed
         @test round(est(:prevalence).β, digits = 2) == 3.39
         @test round(est(:prevalence_power).β, digits = 2) == 4.29
-        @test est(:prevalence_quadratic).κ₁ == 1e-6
+        @test est(:prevalence_quadratic).κ₁ == 1.0e-6
         # all starts agree
-        @test all(f -> maximum(f.nlls) - f.nll < 1e-3, sel)
+        @test all(f -> maximum(f.nlls) - f.nll < 1.0e-3, sel)
 
         # Fig. 3: 95% of the normalised likelihood in β ∈ [0.181, 0.293]
         ci = likelihood_interval(TomprosModel(:frequency), range(0.0001, 0.5; length = 301))
@@ -206,7 +222,7 @@ using LogDensityProblems: LogDensityProblems
         @test p.μ == 0.0223
         @test round(basic_reproduction_number(p), digits = 1) == 4.9
         @test basic_reproduction_number(FrequencyDependent(p), 10; removal = p.μ + p.σ) ≈
-              basic_reproduction_number(p)
+            basic_reproduction_number(p)
         @test C.time_unit(p) === :day
     end
 
@@ -239,8 +255,12 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "Malagon 2020: Table S1" begin
         tab = malagon_table_s1()
-        rec(sym, set) = only(filter(r -> r.symbol === sym && r.set == set,
-            parameter_records(:malagon2020))).value
+        rec(sym, set) = only(
+            filter(
+                r -> r.symbol === sym && r.set == set,
+                parameter_records(:malagon2020)
+            )
+        ).value
         for h in (:simple, :complex)
             row = first(filter(r -> r.habitat === h, tab))
             @test round(row.c, digits = 2) == rec(:c, string(h))
@@ -263,7 +283,7 @@ using LogDensityProblems: LogDensityProblems
         end
         # SSR column of Table S1
         @test [round(r.ssr, digits = 2) for r in tab] ==
-              [0.04, 0.02, 0.11, 0.03, 0.07, 0.07, 0.07, 0.08, 0.24, 0.16, 0.23, 0.23]
+            [0.04, 0.02, 0.11, 0.03, 0.07, 0.07, 0.07, 0.08, 0.24, 0.16, 0.23, 0.23]
         # the Holling fit as the code does it: c ≤ 1.8e5 per hour, K ≤ 100
         inp = filter(r -> r.habitat === :simple, load_malagon2020().fit_inputs)
         f = fit_contact_function([r.density for r in inp], [r.total for r in inp])
@@ -276,18 +296,20 @@ using LogDensityProblems: LogDensityProblems
         @test (p.β, p.γ, p.c, p.K) == (0.95, 0.11, 2153.29, 79.55)
         @test p.d == 0.0223
         @test MalagonParameters(:malagon2020; mortality = :code).d ≈ 1 / 42.75
-        @test MalagonParameters(:malagon2020; habitat = :complex, disease_state = 18,
-            cohabitation = 30).γ == 0.21
+        @test MalagonParameters(
+            :malagon2020; habitat = :complex, disease_state = 18,
+            cohabitation = 30
+        ).γ == 0.21
         @test_throws ArgumentError MalagonParameters(:malagon2020; habitat = :marsh)
         @test C.time_unit(p) === :day
         # the closed form agrees with the ODE
         for h in (:simple, :complex)
             prob = CohabitationProblem(MalagonParameters(:malagon2020; habitat = h))
-            sol = solve(prob; abstol = 1e-12, reltol = 1e-10)
+            sol = solve(prob; abstol = 1.0e-12, reltol = 1.0e-10)
             cf = cohabitation_curve(prob, [5.0, 30.0, 96.0])
             S0 = prob.u0[1]
-            @test [sol(t)[4] / S0 for t in (5.0, 30.0, 96.0)] ≈ cf.infectious rtol = 1e-6
-            @test [sol(t)[5] / S0 for t in (5.0, 30.0, 96.0)] ≈ cf.dead rtol = 1e-6
+            @test [sol(t)[4] / S0 for t in (5.0, 30.0, 96.0)] ≈ cf.infectious rtol = 1.0e-6
+            @test [sol(t)[5] / S0 for t in (5.0, 30.0, 96.0)] ≈ cf.dead rtol = 1.0e-6
         end
         simple = CohabitationProblem(MalagonParameters(:malagon2020; habitat = :simple))
         complex = CohabitationProblem(MalagonParameters(:malagon2020; habitat = :complex))

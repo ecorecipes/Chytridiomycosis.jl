@@ -15,8 +15,10 @@
 #      and the swab data at days 6, 12, 18 and 24 (SolveSEImodel6.m). The model is evaluated
 #      on linspace(0, 100, 100) and interpolated linearly, as MATLAB's interp1 does.
 
-const MALAGON_FILES = Dict(:contacts => "contactrates.csv", :survival => "survival.csv",
-    :swabs => "cohabitation_swabs.csv", :fit_inputs => "contact_fit_inputs.csv")
+const MALAGON_FILES = Dict(
+    :contacts => "contactrates.csv", :survival => "survival.csv",
+    :swabs => "cohabitation_swabs.csv", :fit_inputs => "contact_fit_inputs.csv"
+)
 
 """
     malagon2020_path(name::Symbol)
@@ -33,7 +35,7 @@ Path of a bundled data file of Malagon et al. (2020) (Supplementary File 2; see
 function malagon2020_path(name::Symbol)
     haskey(MALAGON_FILES, name) ||
         throw(ArgumentError("name must be one of $(sort!(collect(keys(MALAGON_FILES))))"))
-    return joinpath(pkgdir(@__MODULE__), "data", "malagon2020", MALAGON_FILES[name])
+    return joinpath(_pkgdir(), "data", "malagon2020", MALAGON_FILES[name])
 end
 
 function _csv_rows(path)
@@ -72,26 +74,42 @@ function load_malagon2020()
     rows, col = _csv_rows(malagon2020_path(:contacts))
     idn, ipl, ic, idy, idi, ipo = col("Density"), col("Plants"), col("Contacts/Hr"),
         col("Day"), col("Diel"), col("Pool")
-    contacts = [(density = MALAGON_DENSITY_WORDS[r[idn]],
-                 habitat = r[ipl] == "Yes" ? :complex : :simple,
-                 day = parse(Int, r[idy]), diel = parse(Int, r[idi]), pool = parse(Int, r[ipo]),
-                 contacts = parse(Float64, r[ic])) for r in rows]
+    contacts = [
+        (
+            density = MALAGON_DENSITY_WORDS[r[idn]],
+            habitat = r[ipl] == "Yes" ? :complex : :simple,
+            day = parse(Int, r[idy]), diel = parse(Int, r[idi]), pool = parse(Int, r[ipo]),
+            contacts = parse(Float64, r[ic]),
+        ) for r in rows
+    ]
     rows, col = _csv_rows(malagon2020_path(:swabs))
     a, b, c, d = col("disease_state"), col("cohabitation_min"), col("day"),
         col("cumulative_proportion")
-    swabs = [(disease_state = parse(Int, r[a]), cohabitation = parse(Int, r[b]),
-              day = parse(Float64, r[c]), proportion = parse(Float64, r[d])) for r in rows]
+    swabs = [
+        (
+            disease_state = parse(Int, r[a]), cohabitation = parse(Int, r[b]),
+            day = parse(Float64, r[c]), proportion = parse(Float64, r[d]),
+        ) for r in rows
+    ]
     rows, col = _csv_rows(malagon2020_path(:fit_inputs))
     h, n, t = col("habitat"), col("density"), col("total_contacts_per_hour")
-    fit_inputs = [(habitat = Symbol(r[h]), density = parse(Float64, r[n]),
-                   total = parse(Float64, r[t])) for r in rows]
+    fit_inputs = [
+        (
+            habitat = Symbol(r[h]), density = parse(Float64, r[n]),
+            total = parse(Float64, r[t]),
+        ) for r in rows
+    ]
     rows, col = _csv_rows(malagon2020_path(:survival))
     ig, it, ict, id, idd = col("Group"), col("Treatment"), col("CT"), col("Days Survival"),
         col("Dead")
-    survival = [(group = r[ig] == "Susceptible" ? :susceptible : :infected,
-                 disease_state = startswith(r[it], "Day") ? parse(Int, r[it][5:end]) : nothing,
-                 contact = r[ict], days = parse(Float64, r[id]), dead = r[idd] == "1")
-                for r in rows]
+    survival = [
+        (
+            group = r[ig] == "Susceptible" ? :susceptible : :infected,
+            disease_state = startswith(r[it], "Day") ? parse(Int, r[it][5:end]) : nothing,
+            contact = r[ict], days = parse(Float64, r[id]), dead = r[idd] == "1",
+        )
+            for r in rows
+    ]
     return (contacts = contacts, swabs = swabs, fit_inputs = fit_inputs, survival = survival)
 end
 
@@ -99,11 +117,11 @@ _mean(x) = sum(x) / length(x)
 
 # pool-day means of the contacts per hour, by (habitat, density)
 function _pool_day_means(contacts)
-    groups = Dict{Tuple{Symbol,Int,Int,Int},Vector{Float64}}()
+    groups = Dict{Tuple{Symbol, Int, Int, Int}, Vector{Float64}}()
     for c in contacts
         push!(get!(groups, (c.habitat, c.density, c.day, c.pool), Float64[]), c.contacts)
     end
-    out = Dict{Tuple{Symbol,Int},Vector{Float64}}()
+    out = Dict{Tuple{Symbol, Int}, Vector{Float64}}()
     for (k, v) in groups
         push!(get!(out, (k[1], k[2]), Float64[]), _mean(v))
     end
@@ -123,8 +141,12 @@ back-transformed mean, the paper's Fig. 1 bars and the inputs of the Holling fit
 """
 function contact_means(contacts = load_malagon2020().contacts)
     pd = _pool_day_means(contacts)
-    rows = [(habitat = k[1], density = k[2], n = length(v),
-             mean = exp(_mean(log1p.(v))) - 1, arithmetic = _mean(v)) for (k, v) in pd]
+    rows = [
+        (
+            habitat = k[1], density = k[2], n = length(v),
+            mean = exp(_mean(log1p.(v))) - 1, arithmetic = _mean(v),
+        ) for (k, v) in pd
+    ]
     return sort!(rows; by = r -> (r.habitat === :complex, r.density))
 end
 
@@ -155,8 +177,10 @@ function contact_anova(contacts = load_malagon2020().contacts)
     l(h, n) = log1p.(pd[(h, n)])
     dens(h) = _oneway_F([l(h, 2), l(h, 4), l(h, 8)])
     hab(n) = _oneway_F([l(:simple, n), l(:complex, n)])
-    return (density_simple = dens(:simple), density_complex = dens(:complex),
-        habitat_8 = hab(8), habitat_4 = hab(4), habitat_2 = hab(2))
+    return (
+        density_simple = dens(:simple), density_complex = dens(:complex),
+        habitat_8 = hab(8), habitat_4 = hab(4), habitat_2 = hab(2),
+    )
 end
 
 """
@@ -175,8 +199,8 @@ function fit_contact_function(density::AbstractVector, total::AbstractVector; Km
     N, y = float.(density), float.(total) ./ float.(density)
     function best(K)
         g = N ./ (K .+ N)
-        c = sum(g .* y) / sum(g .^ 2)
-        return c, sum((c .* g .- y) .^ 2)
+        c_est = sum(g .* y) / sum(g .^ 2)
+        return c_est, sum((c_est .* g .- y) .^ 2)
     end
     # coarse grid then golden-section refinement on the bracket
     Ks = range(0, Kmax; length = 2001)
@@ -207,15 +231,19 @@ from `observed` at `days`. The pair with the smallest sum is returned, with the 
 With `interpolate = true` the model is sampled on `range(0, 100; length = 100)` and
 interpolated linearly to `days`, as the authors' code does with `interp1`.
 """
-function fit_cohabitation(c::Real, K::Real, observed::AbstractVector;
+function fit_cohabitation(
+        c::Real, K::Real, observed::AbstractVector;
         days::AbstractVector = [6.0, 12.0, 18.0, 24.0], β = 0:0.01:0.98, γ = 0:0.01:2,
-        N::Real = 133.0, duration::Real = 10 / 1440, interpolate::Bool = true)
+        N::Real = 133.0, duration::Real = 10 / 1440, interpolate::Bool = true
+    )
     length(observed) == length(days) || throw(DimensionMismatch("observed and days"))
     tgrid = collect(range(0.0, 100.0; length = 100))
     grid = zeros(length(γ), length(β))
     for (n, b) in enumerate(β), (m, g) in enumerate(γ)
-        prob = CohabitationProblem(MalagonParameters(; β = b, c = c, K = K, γ = g, d = 0.0);
-            N = N, duration = duration)
+        prob = CohabitationProblem(
+            MalagonParameters(; β = b, c = c, K = K, γ = g, d = 0.0);
+            N = N, duration = duration
+        )
         pred = if interpolate
             C = cohabitation_curve(prob, tgrid).infectious
             [_interp1(tgrid, C, t) for t in days]
@@ -250,12 +278,20 @@ function malagon_table_s1(data = load_malagon2020(); kwargs...)
         inp = filter(r -> r.habitat === h, data.fit_inputs)
         cf = fit_contact_function([r.density for r in inp], [r.total for r in inp])
         for ds in (12, 18, 24), ch in (10, 30)
-            obs = sort!(filter(r -> r.disease_state == ds && r.cohabitation == ch, data.swabs);
-                by = r -> r.day)
-            f = fit_cohabitation(cf.c, cf.K, [r.proportion for r in obs];
-                days = [r.day for r in obs], kwargs...)
-            push!(rows, (habitat = h, disease_state = ds, cohabitation = ch, β = f.β,
-                γ = f.γ, ssr = f.ssr, c = cf.c, K = cf.K))
+            obs = sort!(
+                filter(r -> r.disease_state == ds && r.cohabitation == ch, data.swabs);
+                by = r -> r.day
+            )
+            f = fit_cohabitation(
+                cf.c, cf.K, [r.proportion for r in obs];
+                days = [r.day for r in obs], kwargs...
+            )
+            push!(
+                rows, (
+                    habitat = h, disease_state = ds, cohabitation = ch, β = f.β,
+                    γ = f.γ, ssr = f.ssr, c = cf.c, K = cf.K,
+                )
+            )
         end
     end
     return rows
@@ -267,5 +303,9 @@ function _malagon_reference_table()
     _MALAGON_REFERENCE[] === nothing && (_MALAGON_REFERENCE[] = malagon_table_s1())
     return _MALAGON_REFERENCE[]
 end
-_malagon_row(h, ds, ch) = only(filter(r -> r.habitat === h && r.disease_state == ds &&
-    r.cohabitation == ch, _malagon_reference_table()))
+_malagon_row(h, ds, ch) = only(
+    filter(
+        r -> r.habitat === h && r.disease_state == ds &&
+            r.cohabitation == ch, _malagon_reference_table()
+    )
+)

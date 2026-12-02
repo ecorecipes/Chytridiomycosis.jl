@@ -13,8 +13,10 @@
 # come from a matrix exponential and the minimisation is Nelder–Mead on the log scale, with
 # the same lower bound.
 
-const TOMPROS_FILES = Dict(:fit => "counts_days0to5.csv", :validation => "counts_day8.csv",
-    :swabs => "swabs.csv")
+const TOMPROS_FILES = Dict(
+    :fit => "counts_days0to5.csv", :validation => "counts_day8.csv",
+    :swabs => "swabs.csv"
+)
 
 """
     tompros2022_path(name::Symbol)
@@ -32,7 +34,7 @@ doi:10.7290/xw8yy2RBeu; see `data/tompros2022/README.md`). `name` is one of:
 function tompros2022_path(name::Symbol)
     haskey(TOMPROS_FILES, name) ||
         throw(ArgumentError("name must be one of $(sort!(collect(keys(TOMPROS_FILES))))"))
-    return joinpath(pkgdir(@__MODULE__), "data", "tompros2022", TOMPROS_FILES[name])
+    return joinpath(_pkgdir(), "data", "tompros2022", TOMPROS_FILES[name])
 end
 
 """
@@ -70,8 +72,14 @@ function load_tompros2022(; data::Symbol = :fit)
     data in (:fit, :validation) || throw(ArgumentError("data must be :fit or :validation"))
     rows, col = _csv_rows(tompros2022_path(data))
     it, id, iS, iI = col("Tanks"), col("Days"), col("S"), col("I")
-    return _tanks_from_rows([(tank = parse(Int, r[it]), day = parse(Float64, r[id]),
-        S = parse(Int, r[iS]), I = parse(Int, r[iI])) for r in rows])
+    return _tanks_from_rows(
+        [
+            (
+                tank = parse(Int, r[it]), day = parse(Float64, r[id]),
+                S = parse(Int, r[iS]), I = parse(Int, r[iI]),
+            ) for r in rows
+        ]
+    )
 end
 
 """
@@ -86,11 +94,15 @@ function load_tompros_swabs()
     rows, col = _csv_rows(tompros2022_path(:swabs))
     is, itr, itk, ip, id, ipos, idde, isv = col("Sample"), col("Treatment"), col("Tank"),
         col("InfectionPrev"), col("Day"), col("Pos"), col("DDE"), col("DaysSurvival")
-    return [(sample = parse(Int, replace(r[is], "HDT " => "")), tank = parse(Int, r[itk]),
-             infected_start = r[itr] != "Susceptible", prevalence = parse(Float64, r[ip]),
-             day = r[id] == "Necropsy" ? nothing : parse(Float64, r[id]),
-             positive = r[ipos] == "1", died = r[idde] == "1",
-             survival = parse(Float64, r[isv])) for r in rows]
+    return [
+        (
+            sample = parse(Int, replace(r[is], "HDT " => "")), tank = parse(Int, r[itk]),
+            infected_start = r[itr] != "Susceptible", prevalence = parse(Float64, r[ip]),
+            day = r[id] == "Necropsy" ? nothing : parse(Float64, r[id]),
+            positive = r[ipos] == "1", died = r[idde] == "1",
+            survival = parse(Float64, r[isv]),
+        ) for r in rows
+    ]
 end
 
 """
@@ -135,7 +147,7 @@ Cleaned infection histories of each newt, keyed by sample number: `tank`,
 are placed at the day of death, as in the authors' code.
 """
 function tompros_status(swabs = load_tompros_swabs())
-    out = Dict{Int,NamedTuple}()
+    out = Dict{Int, NamedTuple}()
     for s in unique(r.sample for r in swabs)
         rs = filter(r -> r.sample == s, swabs)
         r1 = first(rs)
@@ -145,9 +157,11 @@ function tompros_status(swabs = load_tompros_swabs())
         push!(days, 0.0); push!(nec, false); push!(pos, r1.infected_start)
         o = sortperm(days; alg = Base.Sort.DEFAULT_STABLE)
         days, nec, pos = days[o], nec[o], pos[o]
-        out[s] = (tank = r1.tank, infected_start = r1.infected_start, days = days,
+        out[s] = (
+            tank = r1.tank, infected_start = r1.infected_start, days = days,
             necropsy = nec, positive = clean_infection_series(pos, nec), died = r1.died,
-            survival = r1.survival)
+            survival = r1.survival,
+        )
     end
     return out
 end
@@ -184,7 +198,8 @@ const TOMPROS_FORMS = (
     power = (PowerLaw, (:β, :a, :b), [0.2, 1.0, 1.0]),
     prevalence = (PrevalenceDependent, (:β,), [3.0]),
     prevalence_power = (PrevalencePowerLaw, (:β, :a, :b), [3.0, 1.0, 1.0]),
-    prevalence_quadratic = (PrevalenceSaturation, (:κ₀, :κ₁, :κ₂), [0.3, 1.0, 1.0]))
+    prevalence_quadratic = (PrevalenceSaturation, (:κ₀, :κ₁, :κ₂), [0.3, 1.0, 1.0]),
+)
 
 """
     TomprosModel(form::Symbol; data = load_tompros2022(), lower = 1e-6)
@@ -216,7 +231,7 @@ struct TomprosModel
     data::Vector{TomprosTank}
     lower::Float64
 end
-function TomprosModel(form::Symbol; data = load_tompros2022(), lower::Real = 1e-6)
+function TomprosModel(form::Symbol; data = load_tompros2022(), lower::Real = 1.0e-6)
     haskey(TOMPROS_FORMS, form) ||
         throw(ArgumentError("form must be one of $(keys(TOMPROS_FORMS)); got :$form"))
     return TomprosModel(form, collect(data), float(lower))
@@ -274,8 +289,10 @@ Returns a `NamedTuple` with `model`, `x` (log parameters), `estimates` (natural 
 name; values at the lower bound are reported as `model.lower`), `nll` (negative
 log-likelihood), `k`, `aic = 2 nll + 2k` and `nlls` (best value from each start).
 """
-function maximum_likelihood(model::TomprosModel; starts::Integer = 6, iters::Integer = 1500,
-        rng::AbstractRNG = Random.Xoshiro(1))
+function maximum_likelihood(
+        model::TomprosModel; starts::Integer = 6, iters::Integer = 1500,
+        rng::AbstractRNG = Random.Xoshiro(1)
+    )
     lo = log(model.lower)
     f(x) = -LogDensityProblems.logdensity(model, x)
     names = parameter_names(model)
@@ -283,8 +300,10 @@ function maximum_likelihood(model::TomprosModel; starts::Integer = 6, iters::Int
     best, bestf = log.(θ0), Inf
     nlls = Float64[]
     for s in 1:starts
-        θ = s == 1 ? θ0 : [n in (:a, :b) ? 0.5 + rand(rng) : θ0[i] * (0.1 + 1.9rand(rng))
-                           for (i, n) in enumerate(names)]
+        θ = s == 1 ? θ0 : [
+                n in (:a, :b) ? 0.5 + rand(rng) : θ0[i] * (0.1 + 1.9rand(rng))
+                for (i, n) in enumerate(names)
+            ]
         x, fx = _nelder_mead_tol(f, log.(θ); iters = iters, step = 0.5, lower = lo)
         x, fx = _nelder_mead_tol(f, x; iters = iters ÷ 2, step = 0.05, lower = lo)
         push!(nlls, fx)
@@ -293,10 +312,12 @@ function maximum_likelihood(model::TomprosModel; starts::Integer = 6, iters::Int
     best = max.(best, lo)
     k = length(best)
     θ = exp.(best)
-    θ[best .<= lo + 1e-6] .= model.lower      # report values at the bound as the bound
+    θ[best .<= lo + 1.0e-6] .= model.lower      # report values at the bound as the bound
     est = NamedTuple{names}(Tuple(θ))
-    return (model = model, x = best, estimates = est, nll = bestf, k = k,
-        aic = 2bestf + 2k, nlls = nlls)
+    return (
+        model = model, x = best, estimates = est, nll = bestf, k = k,
+        aic = 2bestf + 2k, nlls = nlls,
+    )
 end
 
 """
@@ -307,8 +328,10 @@ Fit the candidate transmission functions of Tompros et al. (2022, Table 2) and r
 AIC. Each entry has the fields of [`maximum_likelihood`](@ref), plus `form` and `Δaic`.
 Keywords are passed to `maximum_likelihood`.
 """
-function tompros_model_selection(; data = load_tompros2022(), forms = keys(TOMPROS_FORMS),
-        kwargs...)
+function tompros_model_selection(;
+        data = load_tompros2022(), forms = keys(TOMPROS_FORMS),
+        kwargs...
+    )
     fits = [maximum_likelihood(TomprosModel(f; data = data); kwargs...) for f in forms]
     sort!(fits; by = f -> f.aic)
     a0 = first(fits).aic
@@ -338,8 +361,10 @@ function likelihood_interval(model::TomprosModel, values::AbstractVector; level:
         cum[i] = cum[i - 1] + h * (L[i - 1] + L[i]) / 2
     end
     cum ./= cum[end]
-    q(p) = (j = findfirst(>=(p), cum); j == 1 ? v[1] :
-        v[j - 1] + (p - cum[j - 1]) / (cum[j] - cum[j - 1]) * (v[j] - v[j - 1]))
+    q(p) = (
+        j = findfirst(>=(p), cum); j == 1 ? v[1] :
+            v[j - 1] + (p - cum[j - 1]) / (cum[j] - cum[j - 1]) * (v[j] - v[j - 1])
+    )
     return (lower = q((1 - level) / 2), upper = q((1 + level) / 2), mode = v[argmax(L)])
 end
 
@@ -356,8 +381,10 @@ tompros_negloglik(form::Symbol, θ::AbstractVector; data = load_tompros2022()) =
 # Nelder–Mead (as nelder_mead in knapp2022.jl) with every vertex projected onto x ≥ lower,
 # stopping once the simplex has collapsed: the spread of the function values is below ftol
 # and every vertex is within xtol of the best.
-function _nelder_mead_tol(f0, x0::AbstractVector; iters::Integer = 1500, step::Real = 0.5,
-        ftol::Real = 1e-10, xtol::Real = 1e-8, lower::Real = -Inf)
+function _nelder_mead_tol(
+        f0, x0::AbstractVector; iters::Integer = 1500, step::Real = 0.5,
+        ftol::Real = 1.0e-10, xtol::Real = 1.0e-8, lower::Real = -Inf
+    )
     n = length(x0)
     f(x) = f0(max.(x, lower))
     xs = [max.(float.(copy(x0)), lower) for _ in 1:(n + 1)]
@@ -369,7 +396,7 @@ function _nelder_mead_tol(f0, x0::AbstractVector; iters::Integer = 1500, step::R
         o = sortperm(fs)
         xs, fs = xs[o], fs[o]
         if isfinite(fs[1]) && fs[end] - fs[1] < ftol &&
-           maximum(maximum(abs, x - xs[1]) for x in xs) < xtol
+                maximum(maximum(abs, x - xs[1]) for x in xs) < xtol
             break
         end
         c = sum(xs[1:n]) / n
@@ -396,6 +423,6 @@ function _nelder_mead_tol(f0, x0::AbstractVector; iters::Integer = 1500, step::R
 end
 
 # One fit per form per session, for the validation registry (data/validation/targets.toml).
-const _TOMPROS_REFERENCE = Dict{Symbol,Any}()
+const _TOMPROS_REFERENCE = Dict{Symbol, Any}()
 _tompros_reference_fit(form::Symbol) =
     get!(() -> maximum_likelihood(TomprosModel(form)), _TOMPROS_REFERENCE, form)

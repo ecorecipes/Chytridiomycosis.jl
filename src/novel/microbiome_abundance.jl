@@ -16,7 +16,7 @@
 # c_treated, F and x are ILLUSTRATIVE. The half-life can be taken from our fits to open data
 # (4 to 5 days in the field), which are not published estimates.
 
-struct AbundanceODEParams{P<:BriggsParameters}
+struct AbundanceODEParams{P <: BriggsParameters}
     p::P
     hosts::BriggsHostState
     c::Vector{Float64}
@@ -71,7 +71,7 @@ The other fields of `treatment` are not used.
 `solve` returns daily `t`, `alive`, `mean_load`, `abundance_bathed` and `abundance_unbathed`
 (means over live frogs in each group), and `death_day` for each frog (`0` for survivors).
 """
-struct ProbioticAbundanceProblem{P<:BriggsParameters}
+struct ProbioticAbundanceProblem{P <: BriggsParameters}
     p::P
     treatment::MicrobiomeTreatment
     c::Vector{Float64}
@@ -83,27 +83,41 @@ struct ProbioticAbundanceProblem{P<:BriggsParameters}
     dose_days::Vector{Float64}
     days::Int
 end
-function ProbioticAbundanceProblem(p::BriggsParameters, treatment::MicrobiomeTreatment; c,
-        c_treated, h, N::Integer, ε = 0.0, coverage = 0.0, dose_days = [0], days::Integer = 365)
+function ProbioticAbundanceProblem(
+        p::BriggsParameters, treatment::MicrobiomeTreatment; c,
+        c_treated, h, N::Integer, ε = 0.0, coverage = 0.0, dose_days = [0], days::Integer = 365
+    )
     N > 0 || throw(ArgumentError("need N > 0"))
     cs, cts = per_host(c, N, "c"), per_host(c_treated, N, "c_treated")
     (all(>=(0), cs) && all(>=(0), cts) && h > 0 && ε >= 0 && 0 <= coverage <= 1) ||
         throw(ArgumentError("need c, c_treated, ε ≥ 0, h > 0, N > 0, coverage in [0, 1]"))
-    return ProbioticAbundanceProblem(p, treatment, cs, cts, float(h), Int(N),
-        float(ε), float(coverage), sort!(collect(Float64, dose_days)), Int(days))
+    return ProbioticAbundanceProblem(
+        p, treatment, cs, cts, float(h), Int(N),
+        float(ε), float(coverage), sort!(collect(Float64, dose_days)), Int(days)
+    )
 end
 
-function CommonSolve.solve(prob::ProbioticAbundanceProblem, alg = Tsit5(); abstol = 1e-6,
-        reltol = 1e-6, kwargs...)
+function CommonSolve.solve(
+        prob::ProbioticAbundanceProblem, alg = Tsit5(); abstol = 1.0e-6,
+        reltol = 1.0e-6, kwargs...
+    )
     p, tr, N = prob.p, prob.treatment, prob.N
     hosts = BriggsHostState(fill(true, N), fill(NaN, N))
-    q = AbundanceODEParams(p, hosts, prob.c, prob.c_treated, prob.h, prob.ε,
-        log(2) / tr.abundance_half_life, tr.direct, 1 / tr.protective_fold)
+    q = AbundanceODEParams(
+        p, hosts, prob.c, prob.c_treated, prob.h, prob.ε,
+        log(2) / tr.abundance_half_life, tr.direct, 1 / tr.protective_fold
+    )
     bathed = 1:round(Int, prob.coverage * N)
     u = zeros(2N + 1)
     u[end] = prob.ε / (p.μ + p.γ * N / p.V)
-    stops = sort!(unique!(vcat(0.0, [d for d in prob.dose_days if 0 <= d < prob.days],
-        float(prob.days))))
+    stops = sort!(
+        unique!(
+            vcat(
+                0.0, [d for d in prob.dose_days if 0 <= d < prob.days],
+                float(prob.days)
+            )
+        )
+    )
     ts, us = Float64[], Vector{Float64}[]
     for k in 1:(length(stops) - 1)
         t0, t1 = stops[k], stops[k + 1]
@@ -112,8 +126,10 @@ function CommonSolve.solve(prob::ProbioticAbundanceProblem, alg = Tsit5(); absto
                 hosts.alive[i] && (u[N + i] = 1.0)
             end
         end
-        sol = solve(ODEProblem(abundance_rhs!, copy(u), (t0, t1), q), alg;
-            callback = briggs_death_callback(N), saveat = 1.0, abstol, reltol, kwargs...)
+        sol = solve(
+            ODEProblem(abundance_rhs!, copy(u), (t0, t1), q), alg;
+            callback = briggs_death_callback(N), saveat = 1.0, abstol, reltol, kwargs...
+        )
         SciMLBase.successful_retcode(sol) || error("abundance model: solver failed after day $t0")
         first = k == 1 ? 1 : 2                               # the stop itself is already saved
         append!(ts, sol.t[first:end])
@@ -125,10 +141,12 @@ function CommonSolve.solve(prob::ProbioticAbundanceProblem, alg = Tsit5(); absto
     avg(v, idx) = isempty(idx) ? NaN : sum(v[i] for i in idx) / length(idx)
     unbathed = (length(bathed) + 1):N
     alive = [living(t) for t in ts]
-    out = (t = ts, alive = length.(alive),
+    out = (
+        t = ts, alive = length.(alive),
         mean_load = [avg(v, a) for (v, a) in zip(us, alive)],
         abundance_bathed = [avg(v, [N + i for i in a if i in bathed]) for (v, a) in zip(us, alive)],
-        abundance_unbathed = [avg(v, [N + i for i in a if i in unbathed]) for (v, a) in zip(us, alive)])
+        abundance_unbathed = [avg(v, [N + i for i in a if i in unbathed]) for (v, a) in zip(us, alive)],
+    )
     death_day = [isnan(d) ? 0 : ceil(Int, d) for d in death]
     return merge(out, (death_day = death_day,))
 end

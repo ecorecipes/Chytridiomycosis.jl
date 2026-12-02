@@ -40,7 +40,7 @@ using LogDensityProblems
         @test s.days.min == 18                             # abstract: "between 22 and 33"
         @test s.output.mean ≈ 23.2875                      # text: 23.55
         lr = direnzo_logrank(frogs)
-        @test lr.chisq ≈ 1.2974 atol = 1e-4                # Fig. 1: χ² = 0.7
+        @test lr.chisq ≈ 1.2974 atol = 1.0e-4                # Fig. 1: χ² = 0.7
         @test lr.p > 0.05                                  # same conclusion
     end
 
@@ -57,7 +57,7 @@ using LogDensityProblems
         @test LogDensityProblems.logdensity(m, x) ≈ logpdf(MvNormal(6.0 .+ 0.35 .* t, Σ), y)
         mp = DiRenzoLoadModel([DiRenzoSeries("a", true, t, y)]; prior_effect = true)
         @test LogDensityProblems.logdensity(mp, [6.0, 0.35, 0.5, x[3:end]...]) ≈
-              logpdf(MvNormal(6.5 .+ 0.35 .* t, Σ), y)
+            logpdf(MvNormal(6.5 .+ 0.35 .* t, Σ), y)
         @test_throws ArgumentError DiRenzoSeries("a", false, [2.0, 1.0], [1.0, 1.0])
 
         # recovery: simulate 40 frogs from the printed slope and illustrative variances

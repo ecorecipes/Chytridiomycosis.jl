@@ -52,7 +52,7 @@ using Random: Xoshiro, randn
         @test !any(isempty, di.age) && !any(isempty, di.sex)
         @test count(==("Taricha sp."), di.species) == 0
         @test count(==("Taricha torosa"), di.species) + count(==("Taricha granulosa"), di.species) ==
-              count(==("Taricha torosa"), d.species) + count(==("Taricha granulosa"), d.species) + 42
+            count(==("Taricha torosa"), d.species) + count(==("Taricha granulosa"), d.species) + 42
         keep = findall(i -> !isempty(d.age[i]) && !isempty(d.sex[i]), 1:length(d))
         @test di.age[keep] == d.age[keep] && di.sex[keep] == d.sex[keep]
         @test length(Grear2025Problem(d; random = ()).model.y) == 11172
@@ -73,9 +73,11 @@ using Random: Xoshiro, randn
         Δ = LogDensityProblems.logdensity(p2, θ) - LogDensityProblems.logdensity(p1, θ)
         @test Δ ≈ (hst(1.7^2, 2.5) + log(2) + 2log(1.7)) - (hst(1.7, 2.5) + log(1.7))
         g2 = LogDensityProblems.logdensity_and_gradient(p2, θ)[2]
-        e = [0, 0, 0, 0, 1e-6]
-        @test g2[5] ≈ (LogDensityProblems.logdensity(p2, θ .+ e) -
-                       LogDensityProblems.logdensity(p2, θ .- e)) / 2e-6 rtol = 1e-5
+        e = [0, 0, 0, 0, 1.0e-6]
+        @test g2[5] ≈ (
+            LogDensityProblems.logdensity(p2, θ .+ e) -
+                LogDensityProblems.logdensity(p2, θ .- e)
+        ) / 2.0e-6 rtol = 1.0e-5
     end
 
     @testset "gradient" begin
@@ -85,17 +87,19 @@ using Random: Xoshiro, randn
         lp, g = LogDensityProblems.logdensity_and_gradient(p, θ)
         @test lp ≈ LogDensityProblems.logdensity(p, θ)
         for j in [1, 3, 6, 9, 12, 17, 18, 19, 20, 40, LogDensityProblems.dimension(p)]
-            e = zeros(length(θ)); e[j] = 1e-6
-            fd = (LogDensityProblems.logdensity(p, θ .+ e) -
-                  LogDensityProblems.logdensity(p, θ .- e)) / 2e-6
-            @test g[j] ≈ fd rtol = 1e-4 atol = 1e-3
+            e = zeros(length(θ)); e[j] = 1.0e-6
+            fd = (
+                LogDensityProblems.logdensity(p, θ .+ e) -
+                    LogDensityProblems.logdensity(p, θ .- e)
+            ) / 2.0e-6
+            @test g[j] ≈ fd rtol = 1.0e-4 atol = 1.0e-3
         end
     end
 
     @testset "phylogenetic correlation" begin
         ph = phylogenetic_correlation("((A_x:1,B_y:1.0):2,C_z:3);")
         @test ph.species == ["A x", "B y", "C z"]
-        @test ph.correlation ≈ [1 2/3 0; 2/3 1 0; 0 0 1]
+        @test ph.correlation ≈ [1 2 / 3 0; 2 / 3 1 0; 0 0 1]
         f = grear2025_phylogeny_path()
         if f !== nothing
             tr = grear2025_phylogeny(f)

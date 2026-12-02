@@ -8,13 +8,17 @@
 using Chytridiomycosis, Printf
 
 d = load_mosher2018()
-println("sites ", length(d.sites), ", site-years surveyed ",
-        count(I -> any(!ismissing, view(d.toad, I[1], I[2], :)), CartesianIndices(d.toad[:, :, 1])))
+println(
+    "sites ", length(d.sites), ", site-years surveyed ",
+    count(I -> any(!ismissing, view(d.toad, I[1], I[2], :)), CartesianIndices(d.toad[:, :, 1]))
+)
 t = @elapsed sel = mosher2018_model_selection(d)
 @printf("%-36s %3s %9s %9s %7s %6s\n", "model (Table 3 order)", "K", "deviance", "AICc", "ΔAICc", "conv")
 for f in sort(sel; by = f -> f.index)
-    @printf("%2d %-33s %3d %9.2f %9.2f %7.2f %6s\n", f.index, f.name, f.k, f.deviance, f.aicc,
-            f.Δaicc, f.converged)
+    @printf(
+        "%2d %-33s %3d %9.2f %9.2f %7.2f %6s\n", f.index, f.name, f.k, f.deviance, f.aicc,
+        f.Δaicc, f.converged
+    )
 end
 println("fitted in ", round(t; digits = 0), " s")
 

@@ -78,8 +78,10 @@ end
 BozzutoParameters(; c0, c1, c2, ℓc, p0 = 1.0, p1 = 0.0, k0, v, t1, t2, d, δ0, δ1) =
     BozzutoParameters(c0, c1, c2, ℓc, p0, p1, k0, v, t1, t2, d, δ0, δ1)
 
-function BozzutoParameters(key::Symbol; population::Symbol = :hibernation,
-        activity::Symbol = :table1, as_printed::Bool = false)
+function BozzutoParameters(
+        key::Symbol; population::Symbol = :hibernation,
+        activity::Symbol = :table1, as_printed::Bool = false
+    )
     population in BOZZUTO_POPULATIONS ||
         throw(ArgumentError("population must be one of $BOZZUTO_POPULATIONS"))
     activity in (:table1, :high) || throw(ArgumentError("activity must be :table1 or :high"))
@@ -88,15 +90,17 @@ function BozzutoParameters(key::Symbol; population::Symbol = :hibernation,
     as_printed && population === :hibernation && activity === :table1 &&
         push!(sets, "hibernation_table1")
     recs = parameter_records(key)
-    vals = Dict{Symbol,Float64}()
+    vals = Dict{Symbol, Float64}()
     for s in sets, r in recs
         r.set == s || continue
         vals[r.symbol] = _time_part(r.units) === nothing ? r.value : in_time_unit(r, :year)
     end
     val(k) = haskey(vals, k) ? vals[k] : throw(ArgumentError("$key has no $k for $population"))
-    return BozzutoParameters(; c0 = val(:c0), c1 = val(:c1), c2 = val(:c2), ℓc = val(:ℓc),
+    return BozzutoParameters(;
+        c0 = val(:c0), c1 = val(:c1), c2 = val(:c2), ℓc = val(:ℓc),
         p0 = val(:p0), p1 = val(:p1), k0 = val(:k0), v = val(:v), t1 = val(:t1),
-        t2 = val(:t2), d = 1 / val(:lifespan), δ0 = val(:δ0), δ1 = val(:δ1))
+        t2 = val(:t2), d = 1 / val(:lifespan), δ0 = val(:δ0), δ1 = val(:δ1)
+    )
 end
 
 time_unit(::Type{<:BozzutoParameters}) = :year
@@ -143,8 +147,10 @@ and computed it numerically, as here (a grid refined by golden-section search). 
 eq. (2) is `2m'`.
 """
 contact_scaling(c1::Real, c2::Real, ℓc::Real) =
-    (_periodic_extremum(t -> _contact_shape(c1, c2, ℓc, t), :min) +
-     _periodic_extremum(t -> _contact_shape(c1, c2, ℓc, t), :max)) / 2
+    (
+    _periodic_extremum(t -> _contact_shape(c1, c2, ℓc, t), :min) +
+        _periodic_extremum(t -> _contact_shape(c1, c2, ℓc, t), :max)
+) / 2
 contact_scaling(p::BozzutoParameters) = contact_scaling(p.c1, p.c2, p.ℓc)
 
 """
@@ -250,8 +256,10 @@ basic_reproduction_number(p::BozzutoParameters) = p.c0 * p.p0 * p.k0 / (p.d + p.
 for the density. `inflow` picks it as in [`disease_free_susceptibles`](@ref) (`:constant`
 is `k0`). The paper says `R0(t)` does not decide whether Bsal invades.
 """
-instantaneous_reproduction_number(p::BozzutoParameters, t; inflow::Symbol = :constant,
-        scale::Real = contact_scaling(p)) =
+instantaneous_reproduction_number(
+    p::BozzutoParameters, t; inflow::Symbol = :constant,
+    scale::Real = contact_scaling(p)
+) =
     contact_rate(p, t; scale) * transmission_probability(p, t) *
     disease_free_susceptibles(p, t; inflow) / (p.d + bsal_mortality(p, t))
 
@@ -264,13 +272,15 @@ Floquet-R0 of eq. (2): the infected subsystem is scalar, so its Floquet exponent
 average. With `inflow = :step` it differs from the numerical Floquet-R0 only by the
 covariance of `c(t)` with `S(t)`.
 """
-function averaged_reproduction_number(p::BozzutoParameters; inflow::Symbol = :constant,
-        n::Int = 4096)
+function averaged_reproduction_number(
+        p::BozzutoParameters; inflow::Symbol = :constant,
+        n::Int = 4096
+    )
     m′ = contact_scaling(p)
     ts = ((1:n) .- 0.5) ./ n
     mean_(f) = sum(f, ts) / n
     return mean_(t -> contact_rate(p, t; scale = m′)) * mean_(t -> transmission_probability(p, t)) *
-           mean_(t -> disease_free_susceptibles(p, t; inflow)) / (p.d + p.δ0)
+        mean_(t -> disease_free_susceptibles(p, t; inflow)) / (p.d + p.δ0)
 end
 
 """
@@ -287,18 +297,22 @@ seasonal_factor(p::BozzutoParameters) = seasonal_factor(p.c1, p.c2, p.ℓc)
 
 # ∫₀¹ J(t) dt for the scalar infected equation dI/dt = J(t) I at the disease-free state, by
 # integrating z' = J (log of eq. A3's y). Returns (∫ c p S, ∫ (d + δ)).
-function _floquet_integrals(p::BozzutoParameters, inflow::Symbol; abstol = 1e-12,
-        reltol = 1e-12)
+function _floquet_integrals(
+        p::BozzutoParameters, inflow::Symbol; abstol = 1.0e-12,
+        reltol = 1.0e-12
+    )
     m′ = contact_scaling(p)
     function rhs!(dz, z, _, t)
         dz[1] = contact_rate(p, t; scale = m′) * transmission_probability(p, t) *
-                disease_free_susceptibles(p, t; inflow)
+            disease_free_susceptibles(p, t; inflow)
         dz[2] = p.d + bsal_mortality(p, t)
         return nothing
     end
     stops = inflow === :step ? [p.t1, p.t2] : Float64[]
-    sol = solve(ODEProblem(rhs!, zeros(2), (0.0, 1.0)), Tsit5(); abstol, reltol,
-        tstops = stops, save_everystep = false)
+    sol = solve(
+        ODEProblem(rhs!, zeros(2), (0.0, 1.0)), Tsit5(); abstol, reltol,
+        tstops = stops, save_everystep = false
+    )
     return sol.u[end][1], sol.u[end][2]
 end
 
@@ -316,8 +330,10 @@ year). Bsal cannot invade when `ξ < 0`.
 - `method = :numerical`: integrates eq. (A3) for the disease-free `S(t)` of `inflow`
   (default `:step`, eq. A1).
 """
-function floquet_exponent(p::BozzutoParameters; method::Symbol = :analytic,
-        inflow::Symbol = method === :analytic ? :constant : :step)
+function floquet_exponent(
+        p::BozzutoParameters; method::Symbol = :analytic,
+        inflow::Symbol = method === :analytic ? :constant : :step
+    )
     if method === :analytic
         inflow in (:constant, :sinusoidal) ||
             throw(ArgumentError("the analytic exponent needs inflow = :constant or :sinusoidal"))
@@ -348,12 +364,16 @@ when `ξ < 0`, `Floquet-R0 = 1 + ξ/(d + δ0)`.
   multiplier one, from [`periodic_reproduction_number`](@ref). For this scalar subsystem it
   equals `:numerical`; it is here as an independent check.
 """
-function floquet_reproduction_number(p::BozzutoParameters; method::Symbol = :analytic,
-        inflow::Symbol = method === :analytic ? :constant : :step)
+function floquet_reproduction_number(
+        p::BozzutoParameters; method::Symbol = :analytic,
+        inflow::Symbol = method === :analytic ? :constant : :step
+    )
     if method === :spectral
         m′ = contact_scaling(p)
-        F(t) = fill(contact_rate(p, t; scale = m′) * transmission_probability(p, t) *
-                    disease_free_susceptibles(p, t; inflow), 1, 1)
+        F(t) = fill(
+            contact_rate(p, t; scale = m′) * transmission_probability(p, t) *
+                disease_free_susceptibles(p, t; inflow), 1, 1
+        )
         V(t) = fill(p.d + bsal_mortality(p, t), 1, 1)
         stops = inflow === :step ? [p.t1, p.t2] : Float64[]
         return periodic_reproduction_number(F, V, 1; tstops = stops)
@@ -383,8 +403,10 @@ function target_proportion(p::BozzutoParameters; basis::Symbol = :floquet, kwarg
         basic_reproduction_number(p)
     elseif basis === :peak
         m′ = contact_scaling(p)
-        _periodic_extremum(t -> instantaneous_reproduction_number(p, t; scale = m′, kwargs...),
-            :max; n = 8192)
+        _periodic_extremum(
+            t -> instantaneous_reproduction_number(p, t; scale = m′, kwargs...),
+            :max; n = 8192
+        )
     else
         throw(ArgumentError("basis must be :floquet, :nonseasonal or :peak"))
     end
@@ -399,7 +421,7 @@ The elasticities `(∂F/∂θ)(θ/F)` of the analytical Floquet-R0 `F` (eq. 2) w
 `c1`, `c2` and `ℓc`, by the central difference of eq. (A7b) with step `σ`, as in Fig. A5a.
 The elasticities of the target proportion `ϱF = 1/F` (Fig. A5b) are their negatives.
 """
-function floquet_elasticities(p::BozzutoParameters; σ::Real = 1e-6)
+function floquet_elasticities(p::BozzutoParameters; σ::Real = 1.0e-6)
     θ = (basic_reproduction_number(p), p.c1, p.c2, p.ℓc)
     F(x) = x[1] * seasonal_factor(x[2], x[3], x[4])
     F0 = F(θ)
@@ -422,12 +444,16 @@ the eigenvalues of the monodromy matrix `Φ(period)`, where `dΦ/dt = A(t) Φ`, 
 (eqs. A6a–c). `A(t)` returns an `n × n` matrix. The disease-free state is stable when every
 multiplier has modulus below one. Pass the times where `A` jumps as `tstops`.
 """
-function floquet_multipliers(A, n::Integer; period::Real = 1.0, tstops = Float64[],
-        abstol = 1e-10, reltol = 1e-10)
+function floquet_multipliers(
+        A, n::Integer; period::Real = 1.0, tstops = Float64[],
+        abstol = 1.0e-10, reltol = 1.0e-10
+    )
     rhs(Φ, _, t) = A(t) * Φ
     Φ0 = _identity(n)
-    sol = solve(ODEProblem(rhs, Φ0, (0.0, float(period))), Tsit5(); abstol, reltol,
-        tstops = collect(Float64, tstops), save_everystep = false)
+    sol = solve(
+        ODEProblem(rhs, Φ0, (0.0, float(period))), Tsit5(); abstol, reltol,
+        tstops = collect(Float64, tstops), save_everystep = false
+    )
     return eigvals(sol.u[end])
 end
 
@@ -443,15 +469,21 @@ The basic reproduction number of a periodic model (Bacaër & Guernaoui 2006; Wan
 compartments, at the disease-free state. Found by bisection on `log R`. `kwargs` go to
 [`floquet_multipliers`](@ref).
 """
-function periodic_reproduction_number(F, V, n::Integer; period::Real = 1.0,
-        tstops = Float64[], rtol::Real = 1e-10, kwargs...)
-    ρ(R) = maximum(abs, floquet_multipliers(t -> F(t) ./ R .- V(t), n; period, tstops,
-        kwargs...))
+function periodic_reproduction_number(
+        F, V, n::Integer; period::Real = 1.0,
+        tstops = Float64[], rtol::Real = 1.0e-10, kwargs...
+    )
+    ρ(R) = maximum(
+        abs, floquet_multipliers(
+            t -> F(t) ./ R .- V(t), n; period, tstops,
+            kwargs...
+        )
+    )
     ρ(Inf) < 1 || throw(ArgumentError("the infected subsystem without transmission is not stable"))
     lo, hi = 1.0, 1.0
     while ρ(lo) <= 1
         lo /= 2
-        lo < 1e-12 && return 0.0
+        lo < 1.0e-12 && return 0.0
     end
     while ρ(hi) > 1
         hi *= 2
@@ -501,15 +533,17 @@ times where a step inflow switches on and off are passed as `tstops`.
 struct SeasonalBsalProblem
     p::BozzutoParameters
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     inflow::Symbol
     scaled_contact::Bool
     seasonal::Bool
 end
 
-function SeasonalBsalProblem(p::BozzutoParameters; I0::Real = 0.01, u0 = nothing,
+function SeasonalBsalProblem(
+        p::BozzutoParameters; I0::Real = 0.01, u0 = nothing,
         tspan = (0.0, 1.0), inflow::Symbol = :step, scaled_contact::Bool = true,
-        seasonal::Bool = true)
+        seasonal::Bool = true
+    )
     inflow in BOZZUTO_INFLOWS || throw(ArgumentError("inflow must be one of $BOZZUTO_INFLOWS"))
     t0 = float(tspan[1])
     S0 = seasonal ? disease_free_susceptibles(p, t0; inflow) : p.k0
@@ -520,8 +554,10 @@ end
 
 function to_ode_problem(prob::SeasonalBsalProblem)
     p = prob.p
-    q = (; p, scale = prob.scaled_contact ? contact_scaling(p) : 1.0, inflow = prob.inflow,
-        seasonal = prob.seasonal)
+    q = (;
+        p, scale = prob.scaled_contact ? contact_scaling(p) : 1.0, inflow = prob.inflow,
+        seasonal = prob.seasonal,
+    )
     t0, tf = prob.tspan
     stops = Float64[]
     if prob.seasonal && prob.inflow === :step
@@ -532,5 +568,7 @@ function to_ode_problem(prob::SeasonalBsalProblem)
     return ODEProblem(bozzuto_rhs!, copy(prob.u0), prob.tspan, q; tstops = stops)
 end
 
-CommonSolve.solve(prob::SeasonalBsalProblem, alg = Tsit5(); abstol = 1e-8, reltol = 1e-8,
-    kwargs...) = solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)
+CommonSolve.solve(
+    prob::SeasonalBsalProblem, alg = Tsit5(); abstol = 1.0e-8, reltol = 1.0e-8,
+    kwargs...
+) = solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)

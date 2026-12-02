@@ -26,24 +26,25 @@ DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
 Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
 
+[sources]
+CategoricalPopulationDynamics = {url = "https://github.com/ecorecipes/CategoricalPopulationDynamics.jl"}
+DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
+DynamicalResilience = {rev = "main", url = "https://github.com/ecorecipes/DynamicalResilience.jl"}
+EcologicalMonitoring = {rev = "main", url = "https://github.com/ecorecipes/EcologicalMonitoring.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
+IntegralProjectionModels = {rev = "main", url = "https://github.com/ecorecipes/IntegralProjectionModels.jl"}
+ResilienceCore = {rev = "main", url = "https://github.com/ecorecipes/ResilienceCore.jl"}
+StructuredPopulationCore = {rev = "main", url = "https://github.com/ecorecipes/ProjectionModels.jl"}
+WildlifeEpidemiology = {rev = "main", url = "https://github.com/ecorecipes/WildlifeEpidemiology.jl"}
+
 [extensions]
 ChytridiomycosisCategoricalPopulationDynamicsExt = "CategoricalPopulationDynamics"
 ChytridiomycosisDecisionAnalysisExt = "DecisionAnalysis"
 ChytridiomycosisFiniteKernelsExt = "FiniteKernels"
 ChytridiomycosisTuringExt = "Turing"
 
-[sources]
-CategoricalPopulationDynamics = {url = "https://github.com/ecorecipes/CategoricalPopulationDynamics.jl"}
-DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
-DynamicalResilience = {url = "https://github.com/ecorecipes/DynamicalResilience.jl"}
-EcologicalMonitoring = {url = "https://github.com/ecorecipes/EcologicalMonitoring.jl"}
-FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
-IntegralProjectionModels = {url = "https://github.com/ecorecipes/IntegralProjectionModels.jl"}
-ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
-StructuredPopulationCore = {url = "https://github.com/ecorecipes/ProjectionModels.jl"}
-WildlifeEpidemiology = {url = "https://github.com/ecorecipes/WildlifeEpidemiology.jl"}
-
 [compat]
+Aqua = "0.8"
 CategoricalPopulationDynamics = "0.1"
 CommonSolve = "0.2.14"
 Dates = "1.11.0"
@@ -53,6 +54,7 @@ DynamicalResilience = "0.3, 0.4"
 EcologicalMonitoring = "0.1"
 FiniteKernels = "0.1"
 IntegralProjectionModels = "0.2"
+JET = "0.11, 0.12, 0.13"
 LinearAlgebra = "1.12.0"
 LogDensityProblems = "2.2.1"
 OrdinaryDiffEqTsit5 = "2.1.5"
@@ -67,11 +69,13 @@ WildlifeEpidemiology = "0.1"
 julia = "1.13"
 
 [extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 CategoricalPopulationDynamics = "04a5e6ed-5bdd-4eeb-ad4c-515b60df3359"
 DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
 
 [targets]
-test = ["CategoricalPopulationDynamics", "DecisionAnalysis", "FiniteKernels", "Test", "Turing"]
+test = ["Aqua", "CategoricalPopulationDynamics", "DecisionAnalysis", "FiniteKernels", "JET", "Test", "Turing"]

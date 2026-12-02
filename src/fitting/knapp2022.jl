@@ -43,7 +43,7 @@ end
 Path of the bundled Dusy Basin 2012 swab file (Knapp et al. 2022, CC BY 4.0); see
 `data/knapp2022/README.md`.
 """
-knapp2022_path() = joinpath(pkgdir(@__MODULE__), "data", "knapp2022", "dusy-2012-swabs.csv")
+knapp2022_path() = joinpath(_pkgdir(), "data", "knapp2022", "dusy-2012-swabs.csv")
 
 """
     load_knapp2022(path = knapp2022_path()) -> Vector{KnappSwab}
@@ -120,9 +120,11 @@ end
 
 const KNAPP_FAMILIES = (:lognormal, :gamma, :weibull)
 
-function KnappLoadModel(mechanism::Symbol = :bacteria; swabs = load_knapp2022(),
+function KnappLoadModel(
+        mechanism::Symbol = :bacteria; swabs = load_knapp2022(),
         p::BriggsParameters = BriggsParameters(:briggs2010), dt::Real = 0.05,
-        family::Symbol = :lognormal)
+        family::Symbol = :lognormal
+    )
     mechanism in KNAPP_MECHANISMS ||
         throw(ArgumentError("mechanism must be one of $(KNAPP_MECHANISMS)"))
     family in KNAPP_FAMILIES || throw(ArgumentError("family must be one of $(KNAPP_FAMILIES)"))
@@ -235,8 +237,10 @@ function predicted_loads(m::KnappLoadModel, x::AbstractVector; days = KNAPP_DAYS
     pre = days .< 0
     Lpre = knapp_equilibrium(q.ι, m.r0, knapp_suppression(m, q, :treated, -1.0), h)
     post = knapp_path(m, q, :treated, q.L0, 0.0, days[.!pre])
-    treated = (bd = vcat(fill(Lpre, count(pre)), post),
-        jl = [d < 0 ? zero(q.aT) : knapp_jl(q, :treated, d) for d in days])
+    treated = (
+        bd = vcat(fill(Lpre, count(pre)), post),
+        jl = [d < 0 ? zero(q.aT) : knapp_jl(q, :treated, d) for d in days],
+    )
     return (days = days, treated = treated, wild = wild, control = control)
 end
 
@@ -322,8 +326,10 @@ function LogDensityProblems.logdensity(m::KnappLoadModel, x::AbstractVector)
     return isfinite(ll) ? ll : oftype(ll, -Inf)
 end
 
-const KNAPP_START = (ι = 3e5, L0 = 50.0, σ = 2.0, aT = 200.0, hT = 4.0, aW = 50.0, hW = 5.0,
-    aC = 1500.0, σJ = 1.5, Δc = 1e5, h = 1e4, τ = 30.0, K = 50.0)
+const KNAPP_START = (
+    ι = 3.0e5, L0 = 50.0, σ = 2.0, aT = 200.0, hT = 4.0, aW = 50.0, hW = 5.0,
+    aC = 1500.0, σJ = 1.5, Δc = 1.0e5, h = 1.0e4, τ = 30.0, K = 50.0,
+)
 
 """
     knapp_start(m::KnappLoadModel)
@@ -376,9 +382,11 @@ likelihood cannot be evaluated are redrawn). Each start is polished by a second,
 simplex. Returns a `NamedTuple`: `model`, `x` (log parameters), `estimates` (natural scale,
 by name), `loglik`, `aic`, and `logliks` (best of each start, to check agreement).
 """
-function maximum_likelihood(m::KnappLoadModel; starts::Integer = 8, iters::Integer = 2000,
+function maximum_likelihood(
+        m::KnappLoadModel; starts::Integer = 8, iters::Integer = 2000,
         spread::Real = 1.0, x0::AbstractVector = knapp_start(m),
-        rng::AbstractRNG = Random.Xoshiro(1))
+        rng::AbstractRNG = Random.Xoshiro(1)
+    )
     f(x) = -LogDensityProblems.logdensity(m, x)
     best, bestf = copy(x0), Inf
     logliks = Float64[]
@@ -396,8 +404,10 @@ function maximum_likelihood(m::KnappLoadModel; starts::Integer = 8, iters::Integ
         fx < bestf && ((best, bestf) = (x, fx))
     end
     k = length(best)
-    return (model = m, x = best, estimates = knapp_params(m, best), loglik = -bestf,
-        aic = 2k + 2bestf, logliks = logliks)
+    return (
+        model = m, x = best, estimates = knapp_params(m, best), loglik = -bestf,
+        aic = 2k + 2bestf, logliks = logliks,
+    )
 end
 
 """
@@ -419,8 +429,10 @@ function profile_likelihood(fit::NamedTuple, name::Symbol, values; iters::Intege
     below, above = fit.x[others], fit.x[others]   # warm starts on each side
     for i in sortperm(abs.(log.(v) .- centre))
         lv = log(v[i])
-        f(y) = (x = Vector{Float64}(undef, length(fit.x)); x[j] = lv; x[others] = y;
-                -LogDensityProblems.logdensity(m, x))
+        f(y) = (
+            x = Vector{Float64}(undef, length(fit.x)); x[j] = lv; x[others] = y;
+            -LogDensityProblems.logdensity(m, x)
+        )
         y, fy = nelder_mead(f, lv < centre ? below : above; iters = iters, step = 0.3)
         y, fy = nelder_mead(f, y; iters = iters ÷ 2, step = 0.1)
         out[i] = -fy
@@ -438,9 +450,11 @@ end
 # docs/src/api/knapp_bayes.md.
 
 # (median, standard deviation of the log) for each parameter
-const KNAPP_PRIOR = (ι = (1e4, 3.0), L0 = (100.0, 3.0), σ = (2.0, 1.0), aT = (100.0, 3.0),
+const KNAPP_PRIOR = (
+    ι = (1.0e4, 3.0), L0 = (100.0, 3.0), σ = (2.0, 1.0), aT = (100.0, 3.0),
     hT = (7.0, 1.5), aW = (100.0, 3.0), hW = (7.0, 1.5), aC = (100.0, 3.0), σJ = (2.0, 1.0),
-    Δc = (1e4, 3.0), h = (1e3, 3.0), τ = (14.0, 1.5), K = (10.0, 3.0))
+    Δc = (1.0e4, 3.0), h = (1.0e3, 3.0), τ = (14.0, 1.5), K = (10.0, 3.0),
+)
 
 """
     knapp_prior(m::KnappLoadModel) -> NamedTuple
@@ -465,7 +479,8 @@ and `s` (95% of the prior within a factor `exp(1.96 s)` of the median):
 likelihood fit. These are new choices for this package, not published priors.
 """
 knapp_prior(m::KnappLoadModel) = NamedTuple{parameter_names(m)}(
-    Tuple(LogNormal(log(KNAPP_PRIOR[n][1]), KNAPP_PRIOR[n][2]) for n in parameter_names(m)))
+    Tuple(LogNormal(log(KNAPP_PRIOR[n][1]), KNAPP_PRIOR[n][2]) for n in parameter_names(m))
+)
 
 """
     KnappPosterior(m::KnappLoadModel; prior = knapp_prior(m))
@@ -605,8 +620,10 @@ function psis_loo(ll::AbstractMatrix)
         lpd[i] = logsumexp_(col) - log(S)
     end
     elpd = sum(pointwise)
-    return (elpd = elpd, se = sqrt(n * var_(pointwise)), p = sum(lpd) - elpd,
-        pointwise = pointwise, k = ks)
+    return (
+        elpd = elpd, se = sqrt(n * var_(pointwise)), p = sum(lpd) - elpd,
+        pointwise = pointwise, k = ks,
+    )
 end
 
 """
@@ -623,8 +640,10 @@ function waic(ll::AbstractMatrix)
     lpd = [logsumexp_(view(ll, :, i)) - log(S) for i in 1:n]
     pv = [var_(view(ll, :, i)) for i in 1:n]
     pointwise = lpd .- pv
-    return (elpd = sum(pointwise), se = sqrt(n * var_(pointwise)), p = sum(pv),
-        pointwise = pointwise)
+    return (
+        elpd = sum(pointwise), se = sqrt(n * var_(pointwise)), p = sum(pv),
+        pointwise = pointwise,
+    )
 end
 
 """

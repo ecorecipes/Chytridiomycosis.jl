@@ -42,7 +42,7 @@ using TOML
         @test round(loss_rate(syn); digits = 3) ≈ qs.μ atol = 0.001   # 0.0335 → "0.033"
         @test RefugiaPrior(:miller2025) == RefugiaPrior(; β_max = 2.0, α_max = 0.5, ω_max = 2.0)
         @test RefugiaPrior(:miller2025; set = "code_priors") ==
-              RefugiaPrior(; β_max = 1.0, α_max = 0.5, ω_max = 10.0)
+            RefugiaPrior(; β_max = 1.0, α_max = 0.5, ω_max = 10.0)
     end
 
     @testset "data" begin
@@ -63,9 +63,11 @@ using TOML
         ν = refugia_stoichiometry()
         # nu of build_stochastic_system() in fns_stochastic_model.R, row by row
         ν_R = zeros(Int, 8, 16)
-        for (j, from, to) in ((1, 1, 2), (2, 1, 0), (3, 2, 3), (4, 2, 0), (5, 3, 4), (6, 3, 0),
-                              (7, 4, 5), (8, 4, 0), (9, 5, 6), (10, 5, 0), (11, 6, 7),
-                              (12, 6, 0), (13, 7, 8), (14, 7, 0), (15, 8, 5), (16, 8, 0))
+        for (j, from, to) in (
+                (1, 1, 2), (2, 1, 0), (3, 2, 3), (4, 2, 0), (5, 3, 4), (6, 3, 0),
+                (7, 4, 5), (8, 4, 0), (9, 5, 6), (10, 5, 0), (11, 6, 7),
+                (12, 6, 0), (13, 7, 8), (14, 7, 0), (15, 8, 5), (16, 8, 0),
+            )
             ν_R[from, j] = -1
             to == 0 || (ν_R[to, j] = 1)
         end
@@ -100,11 +102,11 @@ using TOML
         # every jump is one column of the state-change matrix
         ν = refugia_stoichiometry()
         xs = vcat([collect(refugia_initial_state())], [collect(s) for s in tr.jump_states])
-        @test all(any(xs[i+1] .- xs[i] == ν[:, j] for j in 1:16) for i in 1:tr.events)
+        @test all(any(xs[i + 1] .- xs[i] == ν[:, j] for j in 1:16) for i in 1:tr.events)
         # survey columns equal the jump-path state at each week
         for (k, w) in enumerate(tr.t)
             i = searchsortedlast(tr.jump_times, w)
-            @test tr.u[:, k] == xs[i+1]
+            @test tr.u[:, k] == xs[i + 1]
         end
         totals = vec(sum(tr.u; dims = 1))
         @test all(tr.u .>= 0) && issorted(totals; rev = true) && totals[1] == 20
@@ -128,10 +130,10 @@ using TOML
         p0 = RefugiaParameters(:miller2025; β_sh = 0.0, β_un = 0.0)
         sims = [solve(RefugiaCTMCProblem(p0); rng = Xoshiro(i)).u for i in 1:4000]
         M, S = mean(sims), std(sims) ./ sqrt(4000)
-        O = reduce(hcat, solve(RefugiaODEProblem(p0); saveat = w, abstol = 1e-10, reltol = 1e-10).u)
+        O = reduce(hcat, solve(RefugiaODEProblem(p0); saveat = w, abstol = 1.0e-10, reltol = 1.0e-10).u)
         @test maximum(abs.(O .- M)[S .> 0] ./ S[S .> 0]) < 4
-        @test O[2, end] ≈ 5 * exp(-(0.4 + 0.021) * 15) rtol = 1e-6         # I_U1 decays
-        @test sum(O[:, end]) ≈ 20 * exp(-0.021 * 15) rtol = 1e-6
+        @test O[2, end] ≈ 5 * exp(-(0.4 + 0.021) * 15) rtol = 1.0e-6         # I_U1 decays
+        @test sum(O[:, end]) ≈ 20 * exp(-0.021 * 15) rtol = 1.0e-6
         # with transmission it is close to the simulation mean (not exact: small N)
         sims = [solve(RefugiaCTMCProblem(p); rng = Xoshiro(i)).u for i in 1:2000]
         O = reduce(hcat, solve(RefugiaODEProblem(p); saveat = w).u)
@@ -155,13 +157,17 @@ using TOML
         @test all(0 .<= r.accepted[:, 1:2] .<= prior.β_max) && all(r.accepted[:, 3] .<= 0.5)
         @test all(r.accepted[:, 5] .== q.μ) && issorted(r.distance)
         @test r.threshold == r.distance[end]
-        @test r.accepted == refugia_abc(data; nsamples = 4000, acceptance = 0.05, seed = 11,
-                                        chunk = 500).accepted
+        @test r.accepted == refugia_abc(
+            data; nsamples = 4000, acceptance = 0.05, seed = 11,
+            chunk = 500
+        ).accepted
         s = refugia_abc_summary(r)
         @test s.refugia_effect ≈ 1 - s.β_un.mean / s.β_sh.mean
         @test s.αβ_sh.lo <= s.αβ_sh.median <= s.αβ_sh.hi
-        rμ = refugia_abc(data; prior = RefugiaPrior(:miller2025; μ_max = 1.0), nsamples = 1000,
-                         acceptance = 1.0)
+        rμ = refugia_abc(
+            data; prior = RefugiaPrior(:miller2025; μ_max = 1.0), nsamples = 1000,
+            acceptance = 1.0
+        )
         @test 0 < minimum(rμ.accepted[:, 5]) && maximum(rμ.accepted[:, 5]) < 1
     end
 
@@ -175,10 +181,12 @@ using TOML
         consistent(block, k, pub) =
             abs(pub - block[k]["mean"]) <= 3 * block[k]["sd"] + 0.0005
         ex = res["exp_paper_priors"]                  # 20 runs, 10^6 draws, Table 3 priors
-        for (k, pub) in (("β_sh", q.β_sh), ("β_un", q.β_un), ("α", q.α), ("αβ_sh", q.αβ_sh),
-                         ("αβ_un", q.αβ_un), ("ω", q.ω), ("refugia_effect", q.refugia_effect),
-                         ("vaccination_effect_sh", q.vaccination_effect_sh),
-                         ("vaccination_effect_un", q.vaccination_effect_un))
+        for (k, pub) in (
+                ("β_sh", q.β_sh), ("β_un", q.β_un), ("α", q.α), ("αβ_sh", q.αβ_sh),
+                ("αβ_un", q.αβ_un), ("ω", q.ω), ("refugia_effect", q.refugia_effect),
+                ("vaccination_effect_sh", q.vaccination_effect_sh),
+                ("vaccination_effect_un", q.vaccination_effect_un),
+            )
             @test consistent(ex, k, pub)
         end
         # Shape of the posterior (run 1 medians and 95% intervals) against Table 3
@@ -195,8 +203,10 @@ using TOML
         # Table S3 (synthetic data). Consistent when μ = 0.033 (the paper's §S2.2 text)…
         qs = parameter_set(:miller2025; set = "synthetic_posterior")
         sp = res["syn_mu_paper"]
-        for (k, pub) in (("β_sh", qs.β_sh), ("β_un", qs.β_un), ("α", qs.α), ("αβ_sh", qs.αβ_sh),
-                         ("αβ_un", qs.αβ_un), ("ω", qs.ω))
+        for (k, pub) in (
+                ("β_sh", qs.β_sh), ("β_un", qs.β_un), ("α", qs.α), ("αβ_sh", qs.αβ_sh),
+                ("αβ_un", qs.αβ_un), ("ω", qs.ω),
+            )
             @test consistent(sp, k, pub)
         end
         # …but not with μ = 0.029, which the code's simulate_samples.R fixes for "syn".

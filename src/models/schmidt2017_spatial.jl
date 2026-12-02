@@ -37,7 +37,7 @@ The front is very sharp at the published values (its leading edge decays as `e^{
 `front_speed` for checking the speed against [`wave_speed`](@ref). `solve` returns the
 `ODESolution` (states are `n × 3` matrices); `to_ode_problem` gives the `ODEProblem`.
 """
-struct SchmidtPDEProblem{P<:SchmidtParameters,T}
+struct SchmidtPDEProblem{P <: SchmidtParameters, T}
     p::P
     L::Float64
     n::Int
@@ -46,9 +46,11 @@ struct SchmidtPDEProblem{P<:SchmidtParameters,T}
     tspan::T
 end
 
-function SchmidtPDEProblem(p::SchmidtParameters; L = 8.0, n::Integer = 2000,
+function SchmidtPDEProblem(
+        p::SchmidtParameters; L = 8.0, n::Integer = 2000,
         geometry::Symbol = :planar, tspan = (0.0, 0.5),
-        I0 = parameter_set(:schmidt2017).I0, x0 = L / n, u0 = nothing)
+        I0 = parameter_set(:schmidt2017).I0, x0 = L / n, u0 = nothing
+    )
     geometry in SCHMIDT_GEOMETRIES ||
         throw(ArgumentError("geometry must be one of $SCHMIDT_GEOMETRIES"))
     L > 0 && n >= 3 || throw(ArgumentError("need L > 0 and n ≥ 3"))
@@ -56,7 +58,7 @@ function SchmidtPDEProblem(p::SchmidtParameters; L = 8.0, n::Integer = 2000,
         x = cell_centres(L, n)
         u = zeros(n, 3)
         u[:, 1] .= p.K
-        u[x .<= x0 + 1e-12, 3] .= I0
+        u[x .<= x0 + 1.0e-12, 3] .= I0
     else
         size(u0) == (n, 3) || throw(ArgumentError("u0 must be an n × 3 matrix (S, L, I)"))
         u = Matrix{Float64}(u0)
@@ -83,11 +85,11 @@ function schmidt_grid(L, n, geometry)
     else
         # radial: face i+1/2 at r = i h has weight r; the annulus of cell i has area
         # (r_{i+1/2}² - r_{i-1/2}²)/2 = h r_i (per radian)
-        return SchmidtGrid(h, collect((1:n-1) .* h), cell_centres(L, n) .* h)
+        return SchmidtGrid(h, collect((1:(n - 1)) .* h), cell_centres(L, n) .* h)
     end
 end
 
-struct SchmidtPDEParams{P<:SchmidtParameters}
+struct SchmidtPDEParams{P <: SchmidtParameters}
     p::P
     grid::SchmidtGrid
 end
@@ -104,10 +106,10 @@ function schmidt_pde_rhs!(du, u, q::SchmidtPDEParams, t)
         du[i, 3] = p.e * Li - (p.d + p.d_I) * I - γ * I * N
     end
     Dh = p.D / g.h
-    @inbounds for j in 1:3, i in 1:n-1
-        flux = Dh * g.wface[i] * (u[i+1, j] - u[i, j])
+    @inbounds for j in 1:3, i in 1:(n - 1)
+        flux = Dh * g.wface[i] * (u[i + 1, j] - u[i, j])
         du[i, j] += flux / g.vol[i]
-        du[i+1, j] -= flux / g.vol[i+1]
+        du[i + 1, j] -= flux / g.vol[i + 1]
     end
     return nothing
 end
@@ -118,8 +120,10 @@ end
 The method-of-lines `ODEProblem` (state: `n × 3` matrix of `S`, `L`, `I` per cell).
 """
 to_ode_problem(prob::SchmidtPDEProblem) =
-    ODEProblem(schmidt_pde_rhs!, copy(prob.u0), prob.tspan,
-        SchmidtPDEParams(prob.p, schmidt_grid(prob.L, prob.n, prob.geometry)))
+    ODEProblem(
+    schmidt_pde_rhs!, copy(prob.u0), prob.tspan,
+    SchmidtPDEParams(prob.p, schmidt_grid(prob.L, prob.n, prob.geometry))
+)
 
 CommonSolve.solve(prob::SchmidtPDEProblem, alg = Tsit5(); kwargs...) =
     solve(to_ode_problem(prob), alg; kwargs...)
@@ -139,7 +143,7 @@ function front_position(prob::SchmidtPDEProblem, u; level = 0.5)
     i === nothing && return 0.0
     i == length(S) && return x[end]
     # S[i] < thr ≤ S[i+1]
-    return x[i] + (thr - S[i]) / (S[i+1] - S[i]) * (x[i+1] - x[i])
+    return x[i] + (thr - S[i]) / (S[i + 1] - S[i]) * (x[i + 1] - x[i])
 end
 
 """
@@ -150,9 +154,11 @@ Least-squares slope of [`front_position`](@ref) against time over the saved time
 inside `window`; compare with the analytic travelling-wave speed [`wave_speed`](@ref)
 (eq. 2.4). Solve with dense `saveat` inside the window.
 """
-function front_speed(prob::SchmidtPDEProblem, sol;
-        window = ((prob.tspan[1] + prob.tspan[2]) / 2, prob.tspan[2]), level = 0.5)
-    idx = findall(t -> window[1] - 1e-12 <= t <= window[2] + 1e-12, sol.t)
+function front_speed(
+        prob::SchmidtPDEProblem, sol;
+        window = ((prob.tspan[1] + prob.tspan[2]) / 2, prob.tspan[2]), level = 0.5
+    )
+    idx = findall(t -> window[1] - 1.0e-12 <= t <= window[2] + 1.0e-12, sol.t)
     length(idx) >= 2 || throw(ArgumentError("need at least two saved times in the window"))
     ts = sol.t[idx]
     xs = [front_position(prob, sol.u[k]; level) for k in idx]
@@ -213,27 +219,41 @@ struct SchmidtColonyProblem{T}
     c::Float64
     tspan::T
     area::Float64
-    origin::Union{Symbol,NTuple{2,Float64}}
+    origin::Union{Symbol, NTuple{2, Float64}}
     max_colonies::Int
 end
 
-function SchmidtColonyProblem(p::SchmidtParameters; μ = p.μ, c = wave_speed(p),
+function SchmidtColonyProblem(
+        p::SchmidtParameters; μ = p.μ, c = wave_speed(p),
         tspan = (0.0, 8.0), area = parameter_set(:schmidt2017).habitat_area,
-        origin = :centre, max_colonies::Integer = 10^6)
+        origin = :centre, max_colonies::Integer = 10^6
+    )
     μ >= 0 && c >= 0 && area > 0 || throw(ArgumentError("need μ ≥ 0, c ≥ 0, area > 0"))
     o = origin isa Symbol ? origin : (Float64(origin[1]), Float64(origin[2]))
     o isa Symbol && !(o in (:centre, :random)) &&
         throw(ArgumentError("origin must be :centre, :random or an (x, y) position"))
-    return SchmidtColonyProblem(float(μ), float(c), float.(tspan), float(area), o,
-        Int(max_colonies))
+    return SchmidtColonyProblem(
+        float(μ), float(c), float.(tspan), float(area), o,
+        Int(max_colonies)
+    )
 end
 
-function CommonSolve.solve(prob::SchmidtColonyProblem; rng::AbstractRNG = Random.default_rng(),
-        saveat = range(prob.tspan[1], prob.tspan[2]; length = 9), resolution = 1.0)
+function CommonSolve.solve(
+        prob::SchmidtColonyProblem; rng::AbstractRNG = Random.default_rng(),
+        saveat = range(prob.tspan[1], prob.tspan[2]; length = 9), resolution = 1.0
+    )
     t0, T = prob.tspan
     side = sqrt(prob.area)
-    start = prob.origin === :centre ? (side / 2, side / 2) :
-            prob.origin === :random ? (side * rand(rng), side * rand(rng)) : prob.origin
+    origin = prob.origin
+    start = if origin === :centre
+        (side / 2, side / 2)
+    elseif origin === :random
+        (side * rand(rng), side * rand(rng))
+    elseif origin isa NTuple{2, Float64}
+        origin
+    else
+        throw(ArgumentError("unexpected origin: $origin"))
+    end
     times = [t0]
     xs = [start[1]]
     ys = [start[2]]
@@ -253,8 +273,10 @@ function CommonSolve.solve(prob::SchmidtColonyProblem; rng::AbstractRNG = Random
     summed = [sum(π * (prob.c * (s - ti))^2 for ti in times if ti <= s; init = 0.0) for s in ts]
     infected = resolution === nothing ? fill(NaN, length(ts)) :
         colony_union_area(times, xs, ys, prob.c, side, float(resolution), ts)
-    return (times = times, positions = hcat(xs, ys), saveat = ts, colonies = colonies,
-        summed_area = summed, infected_area = infected, fraction = infected ./ prob.area)
+    return (
+        times = times, positions = hcat(xs, ys), saveat = ts, colonies = colonies,
+        summed_area = summed, infected_area = infected, fraction = infected ./ prob.area,
+    )
 end
 
 # Union of growing discs inside the square [0, side]², on a raster of cell size `res`:

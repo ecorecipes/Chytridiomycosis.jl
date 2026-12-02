@@ -21,10 +21,12 @@ start = grear2025_fit(prob; iters = 2000)          # posterior mode as the initi
 model = AbstractMCMC.LogDensityModel(prob)
 nchains, ndraws, nadapt = 4, 1000, 1000
 draws = map(1:nchains) do c
-    ch = sample(Xoshiro(2025 + c), model, NUTS(0.95), ndraws + nadapt; n_adapts = nadapt,
-                initial_params = start.x .+ 0.01 .* randn(Xoshiro(c), length(start.x)),
-                progress = false)
-    reduce(hcat, [t.z.θ for t in ch[nadapt+1:end]])'
+    ch = sample(
+        Xoshiro(2025 + c), model, NUTS(0.95), ndraws + nadapt; n_adapts = nadapt,
+        initial_params = start.x .+ 0.01 .* randn(Xoshiro(c), length(start.x)),
+        progress = false
+    )
+    reduce(hcat, [t.z.θ for t in ch[(nadapt + 1):end]])'
 end
 X = reduce(vcat, draws)
 coef = [hurdle_coefficients(prob.model, X[i, :]) for i in axes(X, 1)]

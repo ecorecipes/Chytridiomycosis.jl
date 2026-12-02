@@ -59,18 +59,24 @@ Base.@kwdef struct ChytridBiology
     adult_to_larva::Float64 = 5.2
     carry_over::Float64 = 0.0
     fadeout_density::Float64 = 0.0
-    function ChytridBiology(latent, environment, load, recovery, larvae, larval_infection,
+    function ChytridBiology(
+            latent, environment, load, recovery, larvae, larval_infection,
             environmental_fraction, pool_half_life, light_shedding, progression, recovery_rate,
-            larval_period, larval_death, adult_to_larva, carry_over, fadeout_density)
-        (0 <= environmental_fraction <= 1 && pool_half_life > 0 && 0 <= light_shedding <= 1 &&
-         progression > 0 && recovery_rate >= 0 && larval_period > 0 && larval_death >= 0 &&
-         adult_to_larva >= 0 && 0 <= carry_over <= 1 && fadeout_density >= 0) ||
+            larval_period, larval_death, adult_to_larva, carry_over, fadeout_density
+        )
+        (
+            0 <= environmental_fraction <= 1 && pool_half_life > 0 && 0 <= light_shedding <= 1 &&
+                progression > 0 && recovery_rate >= 0 && larval_period > 0 && larval_death >= 0 &&
+                adult_to_larva >= 0 && 0 <= carry_over <= 1 && fadeout_density >= 0
+        ) ||
             throw(ArgumentError("ChytridBiology: a value is out of range"))
         larval_infection && !larvae &&
             throw(ArgumentError("larval_infection needs larvae = true"))
-        return new(latent, environment, load, recovery, larvae, larval_infection,
+        return new(
+            latent, environment, load, recovery, larvae, larval_infection,
             environmental_fraction, pool_half_life, light_shedding, progression, recovery_rate,
-            larval_period, larval_death, adult_to_larva, carry_over, fadeout_density)
+            larval_period, larval_death, adult_to_larva, carry_over, fadeout_density
+        )
     end
 end
 function ChytridBiology(key::Symbol; kwargs...)
@@ -125,8 +131,10 @@ function nested_flows(emit::F, u, q, t) where {F}
     # births: susceptible adults, light infections, and treated infected adults in proportion
     # to their tolerance (as in ProbioticSLIProblem)
     scale = bio.larvae ? p.b * (m + bio.larval_death) / m : p.b
-    births = scale * (x(2, 1, 1) + x(2, 2, 1) + x(2, 1, 3) + x(2, 2, 3) +
-                      tol * (x(2, 2, 2) + x(2, 2, 4)))
+    births = scale * (
+        x(2, 1, 1) + x(2, 2, 1) + x(2, 1, 3) + x(2, 2, 3) +
+            tol * (x(2, 2, 2) + x(2, 2, 4))
+    )
     emit(0, ix(bio.larvae ? 1 : 2, 1, 1), births)
     # larvae: infection, death and metamorphosis
     if bio.larvae
@@ -187,7 +195,7 @@ function invasion_growth_rate(p::SchmidtParameters, bio::ChytridBiology)
     push!(infected, NESTED_Z)
     f0, f1 = zeros(NESTED_Z), zeros(NESTED_Z)
     nested_rhs!(f0, u0, q, 0.0)
-    h = 1e-6
+    h = 1.0e-6
     J = zeros(length(infected), length(infected))
     for (j, c) in enumerate(infected)
         u = copy(u0); u[c] += h
@@ -214,7 +222,7 @@ reservoir of bacteria, so `treatment.environmental` must be 0.
 `final_prevalence` and `final_treated`; and, for the fade-out rule, `pathogen_fadeout` and
 `host_extinction` (the times they happened, or `NaN`).
 """
-struct NestedChytridProblem{P<:SchmidtParameters}
+struct NestedChytridProblem{P <: SchmidtParameters}
     p::P
     biology::ChytridBiology
     treatment::MicrobiomeTreatment
@@ -224,12 +232,14 @@ struct NestedChytridProblem{P<:SchmidtParameters}
     retention::Float64
     t_intro::Float64
     I0::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function NestedChytridProblem(p::SchmidtParameters, biology::ChytridBiology,
+function NestedChytridProblem(
+        p::SchmidtParameters, biology::ChytridBiology,
         treatment::MicrobiomeTreatment = MicrobiomeTreatment(); treat::Symbol = :adults,
         coverage = 0.0, treat_times = [0.0], retention = 0.0, t_intro = 0.0, I0 = 0.01,
-        tspan = (0.0, 10.0))
+        tspan = (0.0, 10.0)
+    )
     treat in (:adults, :larvae, :both) ||
         throw(ArgumentError("treat must be :adults, :larvae or :both"))
     (treat === :adults || biology.larvae) ||
@@ -237,19 +247,27 @@ function NestedChytridProblem(p::SchmidtParameters, biology::ChytridBiology,
     (0 <= coverage <= 1 && 0 <= retention <= 1) ||
         throw(ArgumentError("coverage and retention must be in [0, 1]"))
     treatment.environmental == 0 ||
-        throw(ArgumentError("the nested model has no environmental reservoir of bacteria; " *
-                            "set environmental = 0 (spread is through `direct` only)"))
-    return NestedChytridProblem(p, biology, treatment, treat, float(coverage),
+        throw(
+        ArgumentError(
+            "the nested model has no environmental reservoir of bacteria; " *
+                "set environmental = 0 (spread is through `direct` only)"
+        )
+    )
+    return NestedChytridProblem(
+        p, biology, treatment, treat, float(coverage),
         collect(float.(treat_times)), float(retention), float(t_intro), float(I0),
-        (float(tspan[1]), float(tspan[2])))
+        (float(tspan[1]), float(tspan[2]))
+    )
 end
 
-function CommonSolve.solve(prob::NestedChytridProblem, alg = Tsit5(); dt = 0.01,
-        abstol = 1e-10, reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::NestedChytridProblem, alg = Tsit5(); dt = 0.01,
+        abstol = 1.0e-10, reltol = 1.0e-8, kwargs...
+    )
     p, (t0, t1) = prob.p, prob.tspan
     clock = Ref(t0)
     q = (p, prob.biology, prob.treatment, prob.retention, clock)
-    events = Tuple{Float64,Symbol}[(t, :treat) for t in prob.treat_times if t0 <= t < t1]
+    events = Tuple{Float64, Symbol}[(t, :treat) for t in prob.treat_times if t0 <= t < t1]
     t0 <= prob.t_intro < t1 && push!(events, (prob.t_intro, :introduce))
     push!(events, (t1, :stop))
     sort!(events; by = e -> (e[1], e[2] === :introduce))
@@ -279,11 +297,17 @@ function CommonSolve.solve(prob::NestedChytridProblem, alg = Tsit5(); dt = 0.01,
         end
         return nothing
     end
-    extra = limit > 0 ? (callback = DiscreteCallback((v, t, integ) -> low_hosts(v) || low_pathogen(v, t),
-        fade!; save_positions = (false, false)),) : (;)
+    extra = limit > 0 ? (
+            callback = DiscreteCallback(
+                (v, t, integ) -> low_hosts(v) || low_pathogen(v, t),
+                fade!; save_positions = (false, false)
+            ),
+        ) : (;)
     for (te, kind) in events
-        t = probiotic_advance!(u, t, te, nested_rhs!, q, alg, ts, us; dt, abstol, reltol, extra...,
-            kwargs...)
+        t = probiotic_advance!(
+            u, t, te, nested_rhs!, q, alg, ts, us; dt, abstol, reltol, extra...,
+            kwargs...
+        )
         if kind === :treat
             clock[] = te
             for s in stages, k in 1:4
@@ -301,11 +325,13 @@ function CommonSolve.solve(prob::NestedChytridProblem, alg = Tsit5(); dt = 0.01,
     infected = [A(v, 1:2, 2:4) for v in us]
     after = findall(>=(prob.t_intro), ts)
     rel = adults[after] ./ p.K
-    return (t = ts, adults = adults, infected = infected, min_adults = minimum(rel),
+    return (
+        t = ts, adults = adults, infected = infected, min_adults = minimum(rel),
         mean_adults = sum(rel) / length(rel), final_adults = rel[end],
         final_prevalence = adults[end] > 0 ? max(infected[end], 0.0) / adults[end] : 0.0,
         final_treated = adults[end] > 0 ? A(us[end], 2:2, 1:4) / adults[end] : 0.0,
-        pathogen_fadeout = pathogen_gone[], host_extinction = host_gone[])
+        pathogen_fadeout = pathogen_gone[], host_extinction = host_gone[],
+    )
 end
 
 # ---------------------------------------------------------------------------------------------
@@ -346,22 +372,24 @@ end
 
 function Base.:(==)(a::NestedStratificationSpec, b::NestedStratificationSpec)
     return a.disease_classes == b.disease_classes &&
-           a.has_environment == b.has_environment &&
-           a.stages == b.stages &&
-           a.treatments == b.treatments &&
-           a.species == b.species &&
-           a.seasons == b.seasons &&
-           a.patches == b.patches &&
-           a.active_processes == b.active_processes
+        a.has_environment == b.has_environment &&
+        a.stages == b.stages &&
+        a.treatments == b.treatments &&
+        a.species == b.species &&
+        a.seasons == b.seasons &&
+        a.patches == b.patches &&
+        a.active_processes == b.active_processes
 end
 
 function Base.show(io::IO, s::NestedStratificationSpec)
     n_host = length(s.disease_classes) * length(s.stages) * length(s.treatments) *
-             length(s.species) * max(length(s.patches), 1) * max(length(s.seasons), 1)
+        length(s.species) * max(length(s.patches), 1) * max(length(s.seasons), 1)
     n_env = s.has_environment ? max(length(s.patches), 1) : 0
-    print(io, "NestedStratificationSpec(", n_host, " host, ", n_env, " env; ",
-          "disease=", s.disease_classes, ", stages=", s.stages,
-          ", treatments=", s.treatments)
+    print(
+        io, "NestedStratificationSpec(", n_host, " host, ", n_env, " env; ",
+        "disease=", s.disease_classes, ", stages=", s.stages,
+        ", treatments=", s.treatments
+    )
     s.species == [:host] || print(io, ", species=", s.species)
     isempty(s.patches) || print(io, ", patches=", s.patches)
     isempty(s.seasons) || print(io, ", seasons=", s.seasons)
@@ -379,10 +407,12 @@ disease classes, whether the shared environmental zoospore pool `:Z` is present,
 treatment strata, any extra species/seasonal/spatial strata, and the exact typed transitions
 active in the model.
 """
-function chytrid_stratification_spec(bio::ChytridBiology;
-                                     species::AbstractVector{Symbol} = Symbol[:host],
-                                     seasons::AbstractVector{Symbol} = Symbol[],
-                                     patches::AbstractVector{Symbol} = Symbol[])
+function chytrid_stratification_spec(
+        bio::ChytridBiology;
+        species::AbstractVector{Symbol} = Symbol[:host],
+        seasons::AbstractVector{Symbol} = Symbol[],
+        patches::AbstractVector{Symbol} = Symbol[]
+    )
     isempty(species) && throw(ArgumentError("at least one species is required"))
     allunique(species) || throw(ArgumentError("species names must be distinct, got $species"))
     allunique(seasons) || throw(ArgumentError("season names must be distinct, got $seasons"))
@@ -405,8 +435,10 @@ function chytrid_stratification_spec(bio::ChytridBiology;
         push!(active_processes, :metamorphosis_clear)
         bio.carry_over > 0 && push!(active_processes, :metamorphosis_carry)
     end
-    push!(active_processes, :microbiome_spread, :microbiome_loss,
-          :disease_mortality, :adult_mortality)
+    push!(
+        active_processes, :microbiome_spread, :microbiome_loss,
+        :disease_mortality, :adult_mortality
+    )
     bio.larvae && push!(active_processes, :larval_mortality)
     if bio.environment
         push!(active_processes, :shedding, :pool_decay)
@@ -433,8 +465,10 @@ chytrid_stratification_spec(prob::NestedChytridProblem; kwargs...) =
 
 const ChytridStateCoord = NamedTuple{
     (:name, :state_type, :disease, :stage, :treatment, :species, :patch, :season),
-    Tuple{Symbol, Symbol, Symbol, Symbol, Symbol,
-          Union{Nothing,Symbol}, Union{Nothing,Symbol}, Union{Nothing,Symbol}},
+    Tuple{
+        Symbol, Symbol, Symbol, Symbol, Symbol,
+        Union{Nothing, Symbol}, Union{Nothing, Symbol}, Union{Nothing, Symbol},
+    },
 }
 
 """
@@ -452,7 +486,7 @@ purely from the pullback's natural projection legs (`state_coords`), and the pre
 transition table (`t_src`, `t_tgt`, `t_kind`, `t_weight`) used by
 [`chytrid_pullback_rhs!`](@ref).
 """
-struct ChytridPullbackModel{P<:SchmidtParameters, SR, TN, F}
+struct ChytridPullbackModel{P <: SchmidtParameters, SR, TN, F}
     p::P
     biology::ChytridBiology
     treatment::MicrobiomeTreatment
@@ -460,7 +494,7 @@ struct ChytridPullbackModel{P<:SchmidtParameters, SR, TN, F}
     clock::Base.RefValue{Float64}
     spec::NestedStratificationSpec
     type_net::TN
-    factors::Vector{Pair{Symbol,F}}
+    factors::Vector{Pair{Symbol, F}}
     steps::Vector{SR}
     stratification::SR
     state_coords::Vector{ChytridStateCoord}
@@ -468,16 +502,18 @@ struct ChytridPullbackModel{P<:SchmidtParameters, SR, TN, F}
     t_tgt::Vector{Int}
     t_kind::Vector{Symbol}
     t_weight::Vector{Float64}
-    species_shedding::Dict{Symbol,Float64}
-    nested_indices::Union{Nothing,Vector{Int}}
+    species_shedding::Dict{Symbol, Float64}
+    nested_indices::Union{Nothing, Vector{Int}}
 end
 
 function Base.show(io::IO, m::ChytridPullbackModel)
     n_host = count(c -> c.state_type === :host, m.state_coords)
     n_env = count(c -> c.state_type === :env, m.state_coords)
     fnames = join([string(first(f)) for f in m.factors], " ×_B ")
-    print(io, "ChytridPullbackModel(", fnames, ": ",
-          n_host, " host, ", n_env, " env, ", length(m.t_kind), " transitions)")
+    print(
+        io, "ChytridPullbackModel(", fnames, ": ",
+        n_host, " host, ", n_env, " env, ", length(m.t_kind), " transitions)"
+    )
     return nothing
 end
 
@@ -485,10 +521,16 @@ end
 # ChytridPullbackModel and NestedChytridProblem's 17-element state vector.
 function chytrid_embed_state(m::ChytridPullbackModel, u::AbstractVector)
     idx = m.nested_indices
-    idx === nothing && throw(ArgumentError(
-        "canonical 17-state embedding is only defined for single-species, non-spatial, non-seasonal models"))
-    length(u) == length(idx) || throw(DimensionMismatch(
-        "pullback state length $(length(u)) != $(length(idx))"))
+    idx === nothing && throw(
+        ArgumentError(
+            "canonical 17-state embedding is only defined for single-species, non-spatial, non-seasonal models"
+        )
+    )
+    length(u) == length(idx) || throw(
+        DimensionMismatch(
+            "pullback state length $(length(u)) != $(length(idx))"
+        )
+    )
     out = zeros(promote_type(eltype(u), Float64), NESTED_Z)
     @inbounds for i in eachindex(idx)
         out[idx[i]] = u[i]
@@ -498,10 +540,16 @@ end
 
 function chytrid_restrict_state(m::ChytridPullbackModel, u17::AbstractVector)
     idx = m.nested_indices
-    idx === nothing && throw(ArgumentError(
-        "canonical 17-state restriction is only defined for single-species, non-spatial, non-seasonal models"))
-    length(u17) == NESTED_Z || throw(DimensionMismatch(
-        "nested state length $(length(u17)) != $NESTED_Z"))
+    idx === nothing && throw(
+        ArgumentError(
+            "canonical 17-state restriction is only defined for single-species, non-spatial, non-seasonal models"
+        )
+    )
+    length(u17) == NESTED_Z || throw(
+        DimensionMismatch(
+            "nested state length $(length(u17)) != $NESTED_Z"
+        )
+    )
     return [u17[i] for i in idx]
 end
 
@@ -520,14 +568,18 @@ function chytrid_disease_free_state(m::ChytridPullbackModel)
     return u0
 end
 
-to_ode_problem(m::ChytridPullbackModel;
-               u0::AbstractVector = chytrid_disease_free_state(m),
-               tspan = (0.0, 10.0)) =
+to_ode_problem(
+    m::ChytridPullbackModel;
+    u0::AbstractVector = chytrid_disease_free_state(m),
+    tspan = (0.0, 10.0)
+) =
     ODEProblem(chytrid_pullback_rhs!, collect(float.(u0)), (float(tspan[1]), float(tspan[2])), m)
 
-CommonSolve.solve(m::ChytridPullbackModel, alg = Tsit5();
-                  u0::AbstractVector = chytrid_disease_free_state(m),
-                  tspan = (0.0, 10.0), kwargs...) =
+CommonSolve.solve(
+    m::ChytridPullbackModel, alg = Tsit5();
+    u0::AbstractVector = chytrid_disease_free_state(m),
+    tspan = (0.0, 10.0), kwargs...
+) =
     solve(to_ode_problem(m; u0 = u0, tspan = tspan), alg; kwargs...)
 
 # ---------------------------------------------------------------------------------------------
@@ -703,24 +755,30 @@ function _schmidt_parameter_events(p::SchmidtParameters)
     if p == ref
         append!(evs, ResilienceCore.derivation_events(parameter_records(:schmidt2017)))
     else
-        witness = Dict{Symbol,Any}(
+        witness = Dict{Symbol, Any}(
             :b => float(p.b), :d => float(p.d), :d_I => float(p.d_I),
             :e => float(p.e), :β => float(p.β), :K => float(p.K),
             :D => float(p.D), :μ => float(p.μ),
         )
-        push!(evs, ResilienceCore.DerivationEvent(:parameterize, :schmidt_parameters;
-            inputs = Symbol[:schmidt2017],
-            witness = witness,
-            verification = :checked_runtime,
-            note = "SchmidtParameters (b=$(p.b), d=$(p.d), d_I=$(p.d_I), e=$(p.e), β=$(p.β), K=$(p.K))"))
+        push!(
+            evs, ResilienceCore.DerivationEvent(
+                :parameterize, :schmidt_parameters;
+                inputs = Symbol[:schmidt2017],
+                witness = witness,
+                verification = :checked_runtime,
+                note = "SchmidtParameters (b=$(p.b), d=$(p.d), d_I=$(p.d_I), e=$(p.e), β=$(p.β), K=$(p.K))"
+            )
+        )
     end
     return evs
 end
 
-function _treatment_event(tr::MicrobiomeTreatment, retention::Float64;
-                          target::Symbol = :microbiome_treatment,
-                          extra_witness::Dict{Symbol,Any} = Dict{Symbol,Any}())
-    witness = Dict{Symbol,Any}(
+function _treatment_event(
+        tr::MicrobiomeTreatment, retention::Float64;
+        target::Symbol = :microbiome_treatment,
+        extra_witness::Dict{Symbol, Any} = Dict{Symbol, Any}()
+    )
+    witness = Dict{Symbol, Any}(
         :efficacy => tr.efficacy,
         :tolerance => tr.tolerance,
         :shedding_reduction => tr.shedding_reduction,
@@ -731,17 +789,19 @@ function _treatment_event(tr::MicrobiomeTreatment, retention::Float64;
         :retention => retention,
     )
     merge!(witness, extra_witness)
-    return ResilienceCore.DerivationEvent(:intervene, target;
+    return ResilienceCore.DerivationEvent(
+        :intervene, target;
         inputs = Symbol[:treatment],
         witness = witness,
         verification = :checked_runtime,
-        note = "MicrobiomeTreatment (efficacy=$(tr.efficacy), tolerance=$(tr.tolerance), shedding_reduction=$(tr.shedding_reduction), retention=$(retention))")
+        note = "MicrobiomeTreatment (efficacy=$(tr.efficacy), tolerance=$(tr.tolerance), shedding_reduction=$(tr.shedding_reduction), retention=$(retention))"
+    )
 end
 
 function ResilienceCore.derivation_events(bio::ChytridBiology; name::Symbol = :chytrid_biology)
     switches = _chytrid_active_switches(bio)
     spec = chytrid_stratification_spec(bio)
-    witness = Dict{Symbol,Any}(
+    witness = Dict{Symbol, Any}(
         :switches => switches,
         :disease_classes => spec.disease_classes,
         :has_environment => spec.has_environment,
@@ -760,19 +820,23 @@ function ResilienceCore.derivation_events(bio::ChytridBiology; name::Symbol = :c
         :fadeout_density => bio.fadeout_density,
     )
     sw_desc = isempty(switches) ? "none (minimal S-I)" : join(string.(switches), ", ")
-    ev = ResilienceCore.DerivationEvent(:specify, name;
+    ev = ResilienceCore.DerivationEvent(
+        :specify, name;
         inputs = switches,
         witness = witness,
         verification = :checked_runtime,
-        note = "ChytridBiology switches=[$(sw_desc)]; $(length(spec.disease_classes)) disease class(es), $(length(spec.stages)) stage(s), env=$(spec.has_environment)")
+        note = "ChytridBiology switches=[$(sw_desc)]; $(length(spec.disease_classes)) disease class(es), $(length(spec.stages)) stage(s), env=$(spec.has_environment)"
+    )
     return ResilienceCore.DerivationEvent[ev]
 end
 
-function ResilienceCore.derivation_ledger(bio::ChytridBiology;
-                                          model_name::Symbol = :chytrid_biology)
+function ResilienceCore.derivation_ledger(
+        bio::ChytridBiology;
+        model_name::Symbol = :chytrid_biology
+    )
     spec = chytrid_stratification_spec(bio)
     switches = _chytrid_active_switches(bio)
-    meta = Dict{Symbol,Any}(
+    meta = Dict{Symbol, Any}(
         :type => :ChytridBiology,
         :switches => switches,
         :disease_classes => spec.disease_classes,
@@ -780,15 +844,19 @@ function ResilienceCore.derivation_ledger(bio::ChytridBiology;
         :has_environment => spec.has_environment,
         :active_processes => spec.active_processes,
     )
-    return ResilienceCore.ModelLedger(model_name,
-        ResilienceCore.derivation_events(bio; name = model_name), meta)
+    return ResilienceCore.ModelLedger(
+        model_name,
+        ResilienceCore.derivation_events(bio; name = model_name), meta
+    )
 end
 
-function ResilienceCore.derivation_events(prob::NestedChytridProblem;
-                                          name::Symbol = :nested_chytrid_problem)
+function ResilienceCore.derivation_events(
+        prob::NestedChytridProblem;
+        name::Symbol = :nested_chytrid_problem
+    )
     evs = _schmidt_parameter_events(prob.p)
     append!(evs, ResilienceCore.derivation_events(prob.biology))
-    extra = Dict{Symbol,Any}(
+    extra = Dict{Symbol, Any}(
         :treat => prob.treat,
         :coverage => prob.coverage,
         :treat_times => copy(prob.treat_times),
@@ -796,15 +864,21 @@ function ResilienceCore.derivation_events(prob::NestedChytridProblem;
         :I0 => prob.I0,
         :tspan => prob.tspan,
     )
-    push!(evs, _treatment_event(prob.treatment, prob.retention;
-        target = name, extra_witness = extra))
+    push!(
+        evs, _treatment_event(
+            prob.treatment, prob.retention;
+            target = name, extra_witness = extra
+        )
+    )
     return evs
 end
 
-function ResilienceCore.derivation_ledger(prob::NestedChytridProblem;
-                                          model_name::Symbol = :nested_chytrid_problem)
+function ResilienceCore.derivation_ledger(
+        prob::NestedChytridProblem;
+        model_name::Symbol = :nested_chytrid_problem
+    )
     spec = chytrid_stratification_spec(prob.biology)
-    meta = Dict{Symbol,Any}(
+    meta = Dict{Symbol, Any}(
         :type => :NestedChytridProblem,
         :switches => _chytrid_active_switches(prob.biology),
         :disease_classes => spec.disease_classes,
@@ -815,8 +889,10 @@ function ResilienceCore.derivation_ledger(prob::NestedChytridProblem;
         :coverage => prob.coverage,
         :retention => prob.retention,
     )
-    return ResilienceCore.ModelLedger(model_name,
-        ResilienceCore.derivation_events(prob; name = model_name), meta)
+    return ResilienceCore.ModelLedger(
+        model_name,
+        ResilienceCore.derivation_events(prob; name = model_name), meta
+    )
 end
 
 # ---------------------------------------------------------------------------------------------
@@ -870,13 +946,15 @@ Supported metrics:
 The returned `CoarseningBound` records both models' active biology switches and summary
 diagnostics in `witness`, and composes associatively via `ResilienceCore.compose_bounds`.
 """
-function model_coarsening_bound(fine_prob::NestedChytridProblem,
-                                coarse_prob::NestedChytridProblem;
-                                metric::Symbol = :tv,
-                                fine_model::Symbol = :nested_fine,
-                                coarse_model::Symbol = :nested_coarse,
-                                dt::Real = 0.05,
-                                kwargs...)
+function model_coarsening_bound(
+        fine_prob::NestedChytridProblem,
+        coarse_prob::NestedChytridProblem;
+        metric::Symbol = :tv,
+        fine_model::Symbol = :nested_fine,
+        coarse_model::Symbol = :nested_coarse,
+        dt::Real = 0.05,
+        kwargs...
+    )
     metric in (:tv, :l1, :spectral) ||
         throw(ArgumentError("metric must be :tv, :l1, or :spectral; got :$metric"))
     fine_sw = _chytrid_active_switches(fine_prob.biology)
@@ -886,17 +964,19 @@ function model_coarsening_bound(fine_prob::NestedChytridProblem,
         λ_fine = invasion_growth_rate(fine_prob.p, fine_prob.biology)
         λ_coarse = invasion_growth_rate(coarse_prob.p, coarse_prob.biology)
         err = abs(λ_fine - λ_coarse)
-        witness = Dict{Symbol,Any}(
+        witness = Dict{Symbol, Any}(
             :fine_invasion_rate => λ_fine,
             :coarse_invasion_rate => λ_coarse,
             :fine_switches => fine_sw,
             :coarse_switches => coarse_sw,
         )
         note = "nested chytrid spectral invasion-rate coarsening bound " *
-               "(λ_fine=$(round(λ_fine; sigdigits = 4)), λ_coarse=$(round(λ_coarse; sigdigits = 4)))"
-        return ResilienceCore.coarsening_bound(fine_model, coarse_model, err;
-                                               metric = :spectral, method = :surrogate,
-                                               witness = witness, note = note)
+            "(λ_fine=$(round(λ_fine; sigdigits = 4)), λ_coarse=$(round(λ_coarse; sigdigits = 4)))"
+        return ResilienceCore.coarsening_bound(
+            fine_model, coarse_model, err;
+            metric = :spectral, method = :surrogate,
+            witness = witness, note = note
+        )
     end
 
     fine_prob.tspan == coarse_prob.tspan ||
@@ -933,7 +1013,7 @@ function model_coarsening_bound(fine_prob::NestedChytridProblem,
     end
 
     err = metric === :tv ? 0.5 * max_l1 : max_l1
-    witness = Dict{Symbol,Any}(
+    witness = Dict{Symbol, Any}(
         :max_tv => 0.5 * max_l1,
         :max_l1 => max_l1,
         :final_tv => 0.5 * final_l1,
@@ -944,18 +1024,22 @@ function model_coarsening_bound(fine_prob::NestedChytridProblem,
         :coarse_switches => coarse_sw,
     )
     note = "nested chytrid trajectory coarsening bound over t=$(fine_prob.tspan) " *
-           "(fine=$(fine_sw), coarse=$(coarse_sw), metric=:$metric)"
-    return ResilienceCore.coarsening_bound(fine_model, coarse_model, err;
-                                           metric = metric, method = :surrogate,
-                                           witness = witness, note = note)
+        "(fine=$(fine_sw), coarse=$(coarse_sw), metric=:$metric)"
+    return ResilienceCore.coarsening_bound(
+        fine_model, coarse_model, err;
+        metric = metric, method = :surrogate,
+        witness = witness, note = note
+    )
 end
 
-function model_coarsening_bound(p::SchmidtParameters,
-                                fine_bio::ChytridBiology,
-                                coarse_bio::ChytridBiology;
-                                treatment::MicrobiomeTreatment = MicrobiomeTreatment(),
-                                tspan = (0.0, 10.0),
-                                kwargs...)
+function model_coarsening_bound(
+        p::SchmidtParameters,
+        fine_bio::ChytridBiology,
+        coarse_bio::ChytridBiology;
+        treatment::MicrobiomeTreatment = MicrobiomeTreatment(),
+        tspan = (0.0, 10.0),
+        kwargs...
+    )
     fine_prob = NestedChytridProblem(p, fine_bio, treatment; tspan = tspan)
     coarse_prob = NestedChytridProblem(p, coarse_bio, treatment; tspan = tspan)
     return model_coarsening_bound(fine_prob, coarse_prob; kwargs...)

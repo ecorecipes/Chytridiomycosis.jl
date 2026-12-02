@@ -50,7 +50,7 @@ pool_derivatives(pool::ZoosporePool, ZL, ZD; shedding = 0, uptake = 0) =
     (shedding - pool.m * ZL - uptake, pool.m * ZL - pool.d * ZD)
 
 # (1 − exp(−x t))/x, equal to t at x = 0, written so that it stays accurate near x = 0
-_expm1_ratio(x, t) = abs(x * t) < 1e-8 ? t * (1 - x * t / 2) : -expm1(-x * t) / x
+_expm1_ratio(x, t) = abs(x * t) < 1.0e-8 ? t * (1 - x * t / 2) : -expm1(-x * t) / x
 
 """
     pool_state(pool::ZoosporePool, ZL0, t; ZD0 = 0) -> (ZL, ZD)

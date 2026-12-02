@@ -56,8 +56,10 @@
 # licence (Zenodo "other-open", no licence file) and is not bundled; see data/wilber2022/.
 
 const WILBER2022_YEARS = 2004:2019
-const WILBER2022_DEPOSIT = joinpath("wilber2022_si", "zenodo7114634", "extracted",
-                                    "mqwilber-host_density_and_bd-4903d73")
+const WILBER2022_DEPOSIT = joinpath(
+    "wilber2022_si", "zenodo7114634", "extracted",
+    "mqwilber-host_density_and_bd-4903d73"
+)
 
 """
     wilber2022_path() -> String
@@ -71,16 +73,19 @@ directory that has it (the lab workspace layout). Throws an `ArgumentError` if n
 """
 function wilber2022_path()
     p = _wilber2022_find()
-    p === nothing && throw(ArgumentError(
-        "Wilber et al. 2022 deposit not found: download doi:10.5281/zenodo.7114634, extract " *
-        "it and set ENV[\"CHYTRIDIOMYCOSIS_WILBER2022\"] to its root (see data/wilber2022/README.md)"))
+    p === nothing && throw(
+        ArgumentError(
+            "Wilber et al. 2022 deposit not found: download doi:10.5281/zenodo.7114634, extract " *
+                "it and set ENV[\"CHYTRIDIOMYCOSIS_WILBER2022\"] to its root (see data/wilber2022/README.md)"
+        )
+    )
     return p
 end
 
 function _wilber2022_find()
     e = get(ENV, "CHYTRIDIOMYCOSIS_WILBER2022", "")
     isempty(e) || return isdir(e) ? e : nothing
-    d = pkgdir(@__MODULE__)
+    d = _pkgdir()
     while true
         c = joinpath(d, "papers", WILBER2022_DEPOSIT)
         isdir(c) && return c
@@ -88,6 +93,7 @@ function _wilber2022_find()
         parent == d && return nothing
         d = parent
     end
+    return
 end
 
 # --- reading the deposit (R's NA = NaN; data.table semantics reproduced) ---------------------
@@ -104,15 +110,17 @@ function _w22_surveys(root; include_subadults::Bool, tadpole::Symbol, subadult_r
     hdr, rows = _w22_csv(joinpath(root, "data", "formatted", "combined_Bd_data_for_analysis_allVES.csv"))
     hdr[[1, 2, 9, 11, 13, 14]] == ["site_id", "year", "bd_load", "adult", "subadult", "tadpole"] ||
         throw(ArgumentError("unexpected columns in combined_Bd_data_for_analysis_allVES.csv"))
-    groups = Dict{Tuple{Int,Int},Vector{NTuple{4,Float64}}}()
+    groups = Dict{Tuple{Int, Int}, Vector{NTuple{4, Float64}}}()
     for r in rows
         y = parse(Int, r[2])
         y >= first(WILBER2022_YEARS) || continue
-        push!(get!(groups, (parse(Int, r[1]), y), NTuple{4,Float64}[]),
-              (_w22num(r[9]), _w22num(r[11]), _w22num(r[13]), _w22num(r[14])))
+        push!(
+            get!(groups, (parse(Int, r[1]), y), NTuple{4, Float64}[]),
+            (_w22num(r[9]), _w22num(r[11]), _w22num(r[13]), _w22num(r[14]))
+        )
     end
     maxnm(v) = (w = filter(!isnan, v); isempty(w) ? -1.0 : maximum(w))
-    out = Dict{Tuple{Int,Int},NamedTuple}()
+    out = Dict{Tuple{Int, Int}, NamedTuple}()
     for (k, g) in groups
         bd = [x[1] for x in g]
         allna = all(isnan, bd)
@@ -138,8 +146,10 @@ function _w22_surveys(root; include_subadults::Bool, tadpole::Symbol, subadult_r
         else
             a1 + a2
         end
-        out[k] = (num_inf = ninf, num_samps = nsamp, tadpole = tad, frog = frog,
-                  frog_combined = max(frog, Float64(nsamp)))
+        out[k] = (
+            num_inf = ninf, num_samps = nsamp, tadpole = tad, frog = frog,
+            frog_combined = max(frog, Float64(nsamp)),
+        )
     end
     return out
 end
@@ -156,7 +166,7 @@ function _w22_impute(row::AbstractVector; missingval = -1.0)
         prev = findlast(<(t), idx)
         next = findfirst(>(t), idx)
         x[t] = prev === nothing ? row[idx[next]] :
-               next === nothing ? row[idx[prev]] : (row[idx[prev]] + row[idx[next]]) / 2
+            next === nothing ? row[idx[prev]] : (row[idx[prev]] + row[idx[next]]) / 2
     end
     return x
 end
@@ -173,7 +183,7 @@ function _w22_lake_year_table(path, lakecol, valcol, lakes)
     hdr, rows = _w22_csv(path)
     il, iy, iv = findfirst(==(lakecol), hdr), findfirst(==("year"), hdr), findfirst(==(valcol), hdr)
     want = Set(lakes)
-    d = Dict{Tuple{Int,Int},Float64}()
+    d = Dict{Tuple{Int, Int}, Float64}()
     for r in rows
         l = parse(Int, r[il])
         l in want || continue
@@ -228,7 +238,7 @@ struct Wilber2022Data
     snow::Matrix{Float64}
     tadpole::Matrix{Float64}
     missing_abundance::BitMatrix
-    likelihoods::Array{Float64,3}
+    likelihoods::Array{Float64, 3}
     scaling::NamedTuple
     cutoff::Float64
     cutoff_rule::Symbol
@@ -247,9 +257,11 @@ low- and high-prevalence states (the paper uses 0.25, 0.3333 and 0.5). `tadpole 
 `subadult_rule = :sum` and `cutoff_rule = :exact` replace two coding quirks of the original
 (see [`Wilber2022Data`](@ref) and the source notes); the defaults reproduce the paper.
 """
-function wilber2022_data(; cutoff::Real = 0.25, tadpole::Symbol = :presence,
-                         include_subadults::Bool = true, subadult_rule::Symbol = :code,
-                         cutoff_rule::Symbol = :code, path::AbstractString = wilber2022_path())
+function wilber2022_data(;
+        cutoff::Real = 0.25, tadpole::Symbol = :presence,
+        include_subadults::Bool = true, subadult_rule::Symbol = :code,
+        cutoff_rule::Symbol = :code, path::AbstractString = wilber2022_path()
+    )
     tadpole in (:presence, :log_abundance) ||
         throw(ArgumentError("tadpole must be :presence or :log_abundance"))
     subadult_rule in (:code, :sum) || throw(ArgumentError("subadult_rule must be :code or :sum"))
@@ -271,10 +283,18 @@ function wilber2022_data(; cutoff::Real = 0.25, tadpole::Symbol = :presence,
     imp(M) = reduce(vcat, permutedims(_w22_impute(r)) for r in eachrow(M))
     abund = imp([get_(l, y, :frog_combined, -1.0) for l in sites, y in years])
     tad = imp([get_(l, y, :tadpole, -1.0) for l in sites, y in years])
-    tdat = _w22_lake_year_table(joinpath(path, "data", "environmental_covariates",
-        "summer_lake_temperatures.csv"), "lake_id", "max_summer_temp_C", sites)
-    sdat = _w22_lake_year_table(joinpath(path, "data", "environmental_covariates",
-        "cdec_snowpack_april1.csv"), "lake_id", "SWEmm", sites)
+    tdat = _w22_lake_year_table(
+        joinpath(
+            path, "data", "environmental_covariates",
+            "summer_lake_temperatures.csv"
+        ), "lake_id", "max_summer_temp_C", sites
+    )
+    sdat = _w22_lake_year_table(
+        joinpath(
+            path, "data", "environmental_covariates",
+            "cdec_snowpack_april1.csv"
+        ), "lake_id", "SWEmm", sites
+    )
     temp = imp([get(tdat, (l, y), -1.0) for l in sites, y in years])
     snow = imp([get(sdat, (l, y), -1.0) for l in sites, y in years])
     any(==(-1), abund) && throw(ArgumentError("a lake has no abundance data at all"))
@@ -293,13 +313,19 @@ function wilber2022_data(; cutoff::Real = 0.25, tadpole::Symbol = :presence,
     missing_abund = BitMatrix(frog .== -1)
     lik = zeros(L, Y, 4)
     for i in 1:L, t in 1:Y
-        lik[i, t, :] .= wilber2022_emission(obs[i, t], nsamp[i, t], ninf[i, t], cutoff;
-                                            cutoff_rule)
+        lik[i, t, :] .= wilber2022_emission(
+            obs[i, t], nsamp[i, t], ninf[i, t], cutoff;
+            cutoff_rule
+        )
     end
-    scaling = (abundance = (mean = aμ, sd = as), temperature = (mean = tμ, sd = ts),
-               snow = (mean = sμ, sd = ss))
-    return Wilber2022Data(sites, years, obs, nsamp, ninf, abund_s, temp_s, snow_s, tad_s,
-                          missing_abund, lik, scaling, Float64(cutoff), cutoff_rule, tadpole)
+    scaling = (
+        abundance = (mean = aμ, sd = as), temperature = (mean = tμ, sd = ts),
+        snow = (mean = sμ, sd = ss),
+    )
+    return Wilber2022Data(
+        sites, years, obs, nsamp, ninf, abund_s, temp_s, snow_s, tad_s,
+        missing_abund, lik, scaling, Float64(cutoff), cutoff_rule, tadpole
+    )
 end
 
 # convert_to_states() and adjust_threes()
@@ -325,7 +351,7 @@ function _w22_states(ninf, nsamp, frog, ρ)
         threes = findall(==(3), r)
         isempty(threes) && continue
         last_obs = findlast(!=(-1), r)
-        r[threes[1:end-1]] .= -1
+        r[threes[1:(end - 1)]] .= -1
         threes[end] < last_obs && (r[threes[end]] = -1)
     end
     return S
@@ -340,8 +366,10 @@ function _w22_summed(lo, hi, n, a, b, y)
     lo <= hi || return 0.0
     for k in lo:hi
         lm = (_lgamma(n + 1) + _lgamma(n + 2) + _lgamma(k + y + 1) + _lgamma(2n - k - y + 1)) -
-             (_lgamma(k + 1) + _lgamma(n - k + 1) + _lgamma(y + 1) + _lgamma(n - y + 1) +
-              _lgamma(2n + 2))
+            (
+            _lgamma(k + 1) + _lgamma(n - k + 1) + _lgamma(y + 1) + _lgamma(n - y + 1) +
+                _lgamma(2n + 2)
+        )
         B = Beta(k + y + 1, 2n - k - y + 1)
         s += exp(lm) * (cdf(B, b) - cdf(B, a))
     end
@@ -363,8 +391,10 @@ prevalence over `[a, b]`; obs E gives `(0, 0, 0, 1)`. The LP class is `1 ≤ K �
 (`cutoff_rule = :code`) or `1 ≤ K ≤ ⌊nρ⌋` (`:exact`). The weights are not normalised over
 observations, as in the original.
 """
-function wilber2022_emission(obs::Integer, n::Integer, y::Integer, ρ::Real;
-                             cutoff_rule::Symbol = :code)
+function wilber2022_emission(
+        obs::Integer, n::Integer, y::Integer, ρ::Real;
+        cutoff_rule::Symbol = :code
+    )
     obs == -1 && return (1.0, 1.0, 1.0, 1.0)
     obs == 3 && return (0.0, 0.0, 0.0, 1.0)
     obs == 0 && return (1.0, _w22_undetected(n, 0.0, ρ), _w22_undetected(n, ρ, 1.0), 0.0)
@@ -431,8 +461,10 @@ function OutbreakHMMProblem(data::Wilber2022Data; model::Symbol = :full)
     want = model === :log_tadpole ? :log_abundance : :presence
     data.tadpole_covariate === want ||
         throw(ArgumentError("model $model needs data built with tadpole = :$want"))
-    names = vcat([:logit_a, :logit_ext], [Symbol(:omega_, t) for t in terms],
-                 [Symbol(:phi_, t) for t in terms], [:log_sigma_abundance])
+    names = vcat(
+        [:logit_a, :logit_ext], [Symbol(:omega_, t) for t in terms],
+        [Symbol(:phi_, t) for t in terms], [:log_sigma_abundance]
+    )
     return OutbreakHMMProblem{model}(data, model, names)
 end
 
@@ -453,7 +485,7 @@ Natural-scale parameters of the outbreak-state HMM: `a` (yearly Bd arrival proba
 coefficients, keyed by covariate term) and `sigma` (sd of the missing abundance covariate).
 Build from an unconstrained vector with [`wilber2022_parameters`](@ref).
 """
-struct Wilber2022Parameters{T<:Real,N<:NamedTuple}
+struct Wilber2022Parameters{T <: Real, N <: NamedTuple}
     a::T
     ext::T
     omega::N
@@ -472,8 +504,8 @@ function wilber2022_parameters(prob::OutbreakHMMProblem, θ::AbstractVector)
     terms = _w22_terms(prob)
     m = length(terms)
     il(x) = 1 / (1 + exp(-x))
-    ω = NamedTuple{terms}(Tuple(θ[3:2+m]))
-    φ = NamedTuple{terms}(Tuple(θ[3+m:2+2m]))
+    ω = NamedTuple{terms}(Tuple(θ[3:(2 + m)]))
+    φ = NamedTuple{terms}(Tuple(θ[(3 + m):(2 + 2m)]))
     a, e, σ = promote(il(θ[1]), il(θ[2]), exp(θ[end]))
     return Wilber2022Parameters(a, e, ω, φ, σ)
 end
@@ -487,10 +519,12 @@ HP → (0, 0, 1 − ext, ext); E absorbing.
 """
 function outbreak_transition_matrix(a, e, ω, φ)
     z = zero(promote_type(typeof(a), typeof(e), typeof(ω), typeof(φ)))
-    return [1-a      a*ω          a*(1-ω)            z
-            φ        ω*(1-φ)      (1-ω)*(1-φ)        z
-            z        z            1-e                e
-            z        z            z                  one(z)]
+    return [
+        1 - a      a * ω          a * (1 - ω)            z
+        φ        ω * (1 - φ)      (1 - ω) * (1 - φ)        z
+        z        z            1 - e                e
+        z        z            z                  one(z)
+    ]
 end
 
 _Φ(x) = cdf(Normal(), x)
@@ -500,7 +534,7 @@ function _w22_rate(d::Wilber2022Data, model::Symbol, β::NamedTuple, σ, i, t)
     T = d.temperature[i, t]
     η = β.intercept + β.temperature * T
     if model in (:full, :log_tadpole)
-        S = d.snow[i, t+1]
+        S = d.snow[i, t + 1]
         η += β.snow * S + β.temp_snow * T * S
     elseif model === :quadratic_temp
         η += β.temperature2 * T^2
@@ -512,7 +546,7 @@ function _w22_rate(d::Wilber2022Data, model::Symbol, β::NamedTuple, σ, i, t)
     s = sqrt(1 + (β.abundance * σ)^2)
     model === :log_tadpole && return _Φ((η + β.tadpole * tad + β.abundance * D) / s)
     return tad * _Φ((η + β.tadpole + β.abundance * D) / s) +
-           (1 - tad) * _Φ((η + β.abundance * D) / s)
+        (1 - tad) * _Φ((η + β.abundance * D) / s)
 end
 
 """
@@ -525,8 +559,8 @@ function outbreak_rates(prob::OutbreakHMMProblem, θ::AbstractVector)
     p = wilber2022_parameters(prob, θ)
     d = prob.data
     L, Y = size(d.obs)
-    ω = [_w22_rate(d, prob.model, p.omega, p.sigma, i, t) for i in 1:L, t in 1:Y-1]
-    φ = [_w22_rate(d, prob.model, p.phi, p.sigma, i, t) for i in 1:L, t in 1:Y-1]
+    ω = [_w22_rate(d, prob.model, p.omega, p.sigma, i, t) for i in 1:L, t in 1:(Y - 1)]
+    φ = [_w22_rate(d, prob.model, p.phi, p.sigma, i, t) for i in 1:L, t in 1:(Y - 1)]
     return (omega = ω, phi = φ)
 end
 
@@ -542,10 +576,16 @@ function outbreak_sequences(prob::OutbreakHMMProblem, θ::AbstractVector)
     r = outbreak_rates(prob, θ)
     d = prob.data
     init = [1.0, 0.0, 0.0, 0.0]
-    return [(initial = init,
-             transitions = [outbreak_transition_matrix(p.a, p.ext, r.omega[i, t], r.phi[i, t])
-                            for t in axes(r.omega, 2)],
-             likelihoods = d.likelihoods[i, :, :]) for i in axes(d.obs, 1)]
+    return [
+        (
+            initial = init,
+            transitions = [
+                outbreak_transition_matrix(p.a, p.ext, r.omega[i, t], r.phi[i, t])
+                    for t in axes(r.omega, 2)
+            ],
+            likelihoods = d.likelihoods[i, :, :],
+        ) for i in axes(d.obs, 1)
+    ]
 end
 
 function _w22_logprior(prob::OutbreakHMMProblem, θ)
@@ -554,7 +594,7 @@ function _w22_logprior(prob::OutbreakHMMProblem, θ)
     lp = logpdf(Normal(0, 5), θ[1]) + logpdf(Normal(0, 5), θ[2])
     for (j, t) in enumerate(terms)
         s = t === :intercept ? 5 : 3
-        lp += logpdf(Normal(0, s), θ[2+j]) + logpdf(Normal(0, s), θ[2+m+j])
+        lp += logpdf(Normal(0, s), θ[2 + j]) + logpdf(Normal(0, s), θ[2 + m + j])
     end
     σ = exp(θ[end])
     return lp + log(2) + logpdf(Cauchy(0, 2), σ) + θ[end]
@@ -623,6 +663,14 @@ The most probable hidden state path of every lake (lake × year; codes `0` U, `1
 """
 function outbreak_viterbi(prob::OutbreakHMMProblem, θ::AbstractVector)
     seqs = outbreak_sequences(prob, θ)
-    return permutedims(reduce(hcat, [hmm_viterbi(s.initial, s.transitions, s.likelihoods;
-                                                 emit_first = false).path .- 1 for s in seqs]))
+    return permutedims(
+        reduce(
+            hcat, [
+                hmm_viterbi(
+                    s.initial, s.transitions, s.likelihoods;
+                    emit_first = false
+                ).path .- 1 for s in seqs
+            ]
+        )
+    )
 end

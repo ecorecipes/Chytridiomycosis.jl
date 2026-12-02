@@ -9,21 +9,25 @@
 using Chytridiomycosis, Printf, Random
 
 function main()
-    fits = Dict{Bool,Any}()
+    fits = Dict{Bool, Any}()
     for coupled in (false, true)
         m = KnappJointModel(; coupled)
         f = maximum_likelihood(m; starts = 6, iters = 3000, spread = 0.7)
         fits[coupled] = f
-        @printf("\ncoupled = %s: %d swabs, log-likelihood %.2f, AIC %.2f (starts: %s)\n",
-            coupled, f.n, f.loglik, f.aic, join((@sprintf("%.2f", l) for l in f.logliks), ", "))
+        @printf(
+            "\ncoupled = %s: %d swabs, log-likelihood %.2f, AIC %.2f (starts: %s)\n",
+            coupled, f.n, f.loglik, f.aic, join((@sprintf("%.2f", l) for l in f.logliks), ", ")
+        )
         for (k, v) in pairs(f.estimates)
             @printf("  %-14s %10.4f\n", k, v)
         end
         @printf("  J. lividum half-life %.2f days\n", log(2) / f.estimates.decline)
     end
     lr = 2 * (fits[true].loglik - fits[false].loglik)
-    @printf("\nlikelihood ratio (coupled vs not): %.2f on 2 parameters; ΔAIC = %.2f\n", lr,
-        fits[true].aic - fits[false].aic)
+    @printf(
+        "\nlikelihood ratio (coupled vs not): %.2f on 2 parameters; ΔAIC = %.2f\n", lr,
+        fits[true].aic - fits[false].aic
+    )
     # profile κ_growth: re-fit the other parameters at each value
     m = KnappJointModel(; coupled = true)
     best = fits[true]
@@ -35,6 +39,7 @@ function main()
         z, fz = Chytridiomycosis.nelder_mead(f, z; iters = 1500, step = 0.2)
         @printf("  κ_growth = %5.1f: %9.2f  (%6.2f)\n", κ, -fz, -fz - best.loglik)
     end
+    return
 end
 
 main()

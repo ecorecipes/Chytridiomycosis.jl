@@ -49,7 +49,7 @@ Base.@kwdef struct BriggsSeasonalParameters
     η::Float64
     σ::Float64
     adult::BriggsStage
-    tadpole::Union{Nothing,BriggsStage} = nothing
+    tadpole::Union{Nothing, BriggsStage} = nothing
     R::Float64
     K::Int
     θZ::Float64
@@ -62,11 +62,15 @@ function BriggsSeasonalParameters(key::Symbol; set::AbstractString)
     p = parameter_set(key; set)
     adult = BriggsStage(; γ = p.γ, ν = p.ν, f = p.f, Smax = p.Smax, θ = p.θF)
     tadpole = haskey(p, :γ_tadpole) ?
-        BriggsStage(; γ = p.γ_tadpole, ν = p.ν, f = p.f, Smax = p.Smax_tadpole,
-            θ = p.θ_tadpole, lethal = false) : nothing
-    return BriggsSeasonalParameters(; V = p.V, μ = p.μ, η = p.η, σ = p.σ, adult, tadpole,
+        BriggsStage(;
+            γ = p.γ_tadpole, ν = p.ν, f = p.f, Smax = p.Smax_tadpole,
+            θ = p.θ_tadpole, lethal = false
+        ) : nothing
+    return BriggsSeasonalParameters(;
+        V = p.V, μ = p.μ, η = p.η, σ = p.σ, adult, tadpole,
         R = p.R, K = Int(p.K), θZ = p.θZ, m = get(p, :m, 0.0), εZ = get(p, :εZ, 0.0),
-        summer = p.summer)
+        summer = p.summer
+    )
 end
 
 """
@@ -89,16 +93,18 @@ struct BriggsSeasonalProblem
     tadpoles0::Int
     Z0::Float64
 end
-function BriggsSeasonalProblem(p::BriggsSeasonalParameters; years::Integer = 10, Δt = 1.0,
+function BriggsSeasonalProblem(
+        p::BriggsSeasonalParameters; years::Integer = 10, Δt = 1.0,
         poisson_below = 100.0, S0 = 10.0, adults0::Integer = p.K,
-        tadpoles0::Integer = p.tadpole === nothing ? 0 : round(Int, p.R * p.K), Z0 = 0.0)
+        tadpoles0::Integer = p.tadpole === nothing ? 0 : round(Int, p.R * p.K), Z0 = 0.0
+    )
     Δt > 0 || throw(ArgumentError("Δt must be positive"))
     adults0 >= 1 || throw(ArgumentError("need at least one adult to carry the infection"))
     return BriggsSeasonalProblem(p, years, Δt, poisson_below, S0, adults0, tadpoles0, Z0)
 end
 
 # (e^{c Δt} − 1)/c, continuous through c = 0
-growth_integral(c, Δt) = abs(c * Δt) < 1e-12 ? Δt : expm1(c * Δt) / c
+growth_integral(c, Δt) = abs(c * Δt) < 1.0e-12 ? Δt : expm1(c * Δt) / c
 
 maybe_poisson(rng, x, below) = (0 < x < below) ? Float64(rand(rng, Poisson(x))) : max(x, 0.0)
 
@@ -143,7 +149,7 @@ function briggs_summer!(rng, adults, tadpoles, Z, prob::BriggsSeasonalProblem)
             briggs_stage_step!(rng, tadpoles, p.tadpole, p, Z, Δt, below)
         Z = maybe_poisson(rng, Znew, below)
         t += Δt
-        while t >= nextday - 1e-9          # external source arrives once a day
+        while t >= nextday - 1.0e-9          # external source arrives once a day
             p.εZ > 0 && (Z += rand(rng, Poisson(p.εZ)))
             nextday += 1.0
         end
@@ -179,8 +185,10 @@ function CommonSolve.solve(prob::BriggsSeasonalProblem; rng::AbstractRNG = Rando
     tadpoles = zeros(prob.tadpoles0)
     Z = prob.Z0
     n = prob.years
-    out = (adults = zeros(Int, n), tadpoles = zeros(Int, n), infected_adults = zeros(Int, n),
-        mean_adult_load = zeros(n), Z = zeros(n), deaths = zeros(Int, n))
+    out = (
+        adults = zeros(Int, n), tadpoles = zeros(Int, n), infected_adults = zeros(Int, n),
+        mean_adult_load = zeros(n), Z = zeros(n), deaths = zeros(Int, n),
+    )
     for y in 1:n
         Z, deaths = briggs_summer!(rng, adults, tadpoles, Z, prob)
         out.adults[y] = length(adults)
@@ -202,7 +210,9 @@ end
 Fraction of `nruns` runs in which hosts and Bd are both present at the end (the quantity
 mapped in Fig. 3 A, C and E of Briggs et al. 2010, for `years = 10`).
 """
-function persistence_probability(prob::BriggsSeasonalProblem; nruns::Integer = 100,
-        rng::AbstractRNG = Random.default_rng())
+function persistence_probability(
+        prob::BriggsSeasonalProblem; nruns::Integer = 100,
+        rng::AbstractRNG = Random.default_rng()
+    )
     return count(_ -> solve(prob; rng).persisted, 1:nruns) / nruns
 end

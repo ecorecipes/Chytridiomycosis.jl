@@ -52,17 +52,19 @@ struct HurdleRegressionProblem
     xscale::Vector{Float64}
     covariates::Vector{String}
     groups::Vector{NamedTuple}
-    chol::Vector{Union{Nothing,Matrix{Float64}}}
+    chol::Vector{Union{Nothing, Matrix{Float64}}}
     priors::NamedTuple
     blocks::NamedTuple
     names::Vector{Symbol}
 end
 
-function HurdleRegressionProblem(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real},
+function HurdleRegressionProblem(
+        y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real},
         groups::AbstractVector = NamedTuple[];
         names::AbstractVector = ["x$j" for j in axes(X, 2)], prior_b::Real = 20,
         prior_a::Real = 20, prior_b_hu::Real = 1, prior_a_hu::Real = 1,
-        prior_scale::Real = 2.5, prior_scale_hu::Real = 2.5, sigma_prior::Symbol = :sd)
+        prior_scale::Real = 2.5, prior_scale_hu::Real = 2.5, sigma_prior::Symbol = :sd
+    )
     sigma_prior in (:sd, :variance) || throw(ArgumentError("sigma_prior must be :sd or :variance"))
     n, p = size(X)
     length(y) == n || throw(DimensionMismatch("y has $(length(y)) entries, X has $n rows"))
@@ -73,7 +75,7 @@ function HurdleRegressionProblem(y::AbstractVector{<:Real}, X::AbstractMatrix{<:
     xbar = vec(sum(X; dims = 1)) ./ n
     xs = [max(sqrt(sum(abs2, view(X, :, j) .- xbar[j]) / n), eps()) for j in 1:p]
     Xc = (Matrix{Float64}(X) .- xbar') ./ xs'
-    chol = Union{Nothing,Matrix{Float64}}[]
+    chol = Union{Nothing, Matrix{Float64}}[]
     gs = NamedTuple[]
     for g in groups
         length(g.index) == n || throw(DimensionMismatch("group $(g.name): index length"))
@@ -81,11 +83,13 @@ function HurdleRegressionProblem(y::AbstractVector{<:Real}, X::AbstractMatrix{<:
             throw(ArgumentError("group $(g.name): index outside 1…$(g.levels)"))
         push!(gs, (name = Symbol(g.name), index = collect(Int, g.index), levels = Int(g.levels)))
         C = g.correlation
-        push!(chol, C === nothing ? nothing :
-              Matrix(LinearAlgebra.cholesky(Symmetric(Matrix{Float64}(C))).L))
+        push!(
+            chol, C === nothing ? nothing :
+                Matrix(LinearAlgebra.cholesky(Symmetric(Matrix{Float64}(C))).L)
+        )
     end
     nm = Symbol[]
-    blk = Dict{Symbol,Any}()
+    blk = Dict{Symbol, Any}()
     add!(key, labels) = (blk[key] = length(nm) .+ (1:length(labels)); append!(nm, labels))
     add!(:a, [:intercept])
     add!(:b, Symbol.(names))
@@ -103,14 +107,20 @@ function HurdleRegressionProblem(y::AbstractVector{<:Real}, X::AbstractMatrix{<:
         append!(nm, [Symbol("z_hu_", s, "_", k) for k in 1:g.levels])
         push!(gb, (log_sd = r1, log_sd_hu = r1 + 1, z = rz, z_hu = rzh))
     end
-    blocks = (a = blk[:a][1], b = blk[:b], a_hu = blk[:a_hu][1], b_hu = blk[:b_hu],
-              log_sigma = blk[:log_sigma][1], groups = gb)
-    priors = (b = Float64(prior_b), a = Float64(prior_a), b_hu = Float64(prior_b_hu),
-              a_hu = Float64(prior_a_hu), scale = Float64(prior_scale),
-              scale_hu = Float64(prior_scale_hu), sigma_on = sigma_prior)
+    blocks = (
+        a = blk[:a][1], b = blk[:b], a_hu = blk[:a_hu][1], b_hu = blk[:b_hu],
+        log_sigma = blk[:log_sigma][1], groups = gb,
+    )
+    priors = (
+        b = Float64(prior_b), a = Float64(prior_a), b_hu = Float64(prior_b_hu),
+        a_hu = Float64(prior_a_hu), scale = Float64(prior_scale),
+        scale_hu = Float64(prior_scale_hu), sigma_on = sigma_prior,
+    )
     ly = [v > 0 ? log(v) : 0.0 for v in y]
-    return HurdleRegressionProblem(collect(Float64, y), ly, pos, Xc, xbar, xs, string.(names), gs,
-                                   chol, priors, blocks, nm)
+    return HurdleRegressionProblem(
+        collect(Float64, y), ly, pos, Xc, xbar, xs, string.(names), gs,
+        chol, priors, blocks, nm
+    )
 end
 
 LogDensityProblems.dimension(p::HurdleRegressionProblem) = length(p.names)
@@ -174,9 +184,9 @@ function _hr_eval(prob::HurdleRegressionProblem, θ::AbstractVector, want_grad::
     end
     # priors
     lp += -0.5 * (θ[bl.a] / pr.a)^2 - 0.5 * sum(abs2, b ./ prob.xscale) / pr.b^2 -
-          0.5 * (θ[bl.a_hu] / pr.a_hu)^2 - 0.5 * sum(abs2, bh ./ prob.xscale) / pr.b_hu^2
+        0.5 * (θ[bl.a_hu] / pr.a_hu)^2 - 0.5 * sum(abs2, bh ./ prob.xscale) / pr.b_hu^2
     ls, dls = pr.sigma_on === :sd ? _hst_logpdf(θ[bl.log_sigma], pr.scale) :
-              _hst_logpdf_variance(θ[bl.log_sigma], pr.scale)
+        _hst_logpdf_variance(θ[bl.log_sigma], pr.scale)
     lp += ls
     for (g, gb) in enumerate(bl.groups)
         l1, _ = _hst_logpdf(θ[gb.log_sd], pr.scale)
@@ -215,8 +225,10 @@ function LogDensityProblems.logdensity(prob::HurdleRegressionProblem, θ::Abstra
     return isnan(lp) ? -Inf : lp
 end
 
-function LogDensityProblems.logdensity_and_gradient(prob::HurdleRegressionProblem,
-                                                    θ::AbstractVector)
+function LogDensityProblems.logdensity_and_gradient(
+        prob::HurdleRegressionProblem,
+        θ::AbstractVector
+    )
     return _hr_eval(prob, θ, true)
 end
 
@@ -233,11 +245,15 @@ function hurdle_coefficients(prob::HurdleRegressionProblem, θ::AbstractVector)
     b, bh = θ[bl.b] ./ prob.xscale, θ[bl.b_hu] ./ prob.xscale
     a = θ[bl.a] - dot(prob.xbar, b)
     ah = θ[bl.a_hu] - dot(prob.xbar, bh)
-    return (covariates = prob.covariates, intercept = a, b = b, hu_intercept = ah, b_hu = bh,
-            prevalence_intercept = -ah, b_prevalence = -bh, sigma = exp(θ[bl.log_sigma]),
-            sd = Dict(g.name => exp(θ[bl.groups[k].log_sd]) for (k, g) in enumerate(prob.groups)),
-            sd_hu = Dict(g.name => exp(θ[bl.groups[k].log_sd_hu])
-                         for (k, g) in enumerate(prob.groups)))
+    return (
+        covariates = prob.covariates, intercept = a, b = b, hu_intercept = ah, b_hu = bh,
+        prevalence_intercept = -ah, b_prevalence = -bh, sigma = exp(θ[bl.log_sigma]),
+        sd = Dict(g.name => exp(θ[bl.groups[k].log_sd]) for (k, g) in enumerate(prob.groups)),
+        sd_hu = Dict(
+            g.name => exp(θ[bl.groups[k].log_sd_hu])
+                for (k, g) in enumerate(prob.groups)
+        ),
+    )
 end
 
 """
@@ -248,8 +264,10 @@ Maximum a posteriori estimate of a LogDensityProblems target with gradient (such
 `gradient` and `iterations`. For hierarchical models the mode is on the unconstrained
 (log-sd, non-centred) scale, not a summary of the posterior.
 """
-function posterior_mode(prob; x0::Union{Nothing,AbstractVector} = nothing,
-                        iters::Integer = 5000, gtol::Real = 1e-5, memory::Integer = 10)
+function posterior_mode(
+        prob; x0::Union{Nothing, AbstractVector} = nothing,
+        iters::Integer = 5000, gtol::Real = 1.0e-5, memory::Integer = 10
+    )
     d = LogDensityProblems.dimension(prob)
     x = x0 === nothing ? zeros(d) : collect(Float64, x0)
     fg(v) = (r = LogDensityProblems.logdensity_and_gradient(prob, v); (-r[1], -r[2]))
@@ -282,15 +300,15 @@ function posterior_mode(prob; x0::Union{Nothing,AbstractVector} = nothing,
         end
         t = 1.0
         xn, fn, gn = x, f, g
-        while t > 1e-16
+        while t > 1.0e-16
             xn = x .+ t .* dir
             fn, gn = fg(xn)
-            isfinite(fn) && fn <= f + 1e-4 * t * slope && break
+            isfinite(fn) && fn <= f + 1.0e-4 * t * slope && break
             t /= 2
         end
-        t <= 1e-16 && break
+        t <= 1.0e-16 && break
         s, yv = xn .- x, gn .- g
-        if dot(s, yv) > 1e-12
+        if dot(s, yv) > 1.0e-12
             push!(S, s); push!(Y, yv)
             length(S) > memory && (popfirst!(S); popfirst!(Y))
         end
@@ -311,9 +329,9 @@ underscores replaced by spaces.
 """
 function phylogenetic_correlation(newick::AbstractString)
     s = strip(newick)
-    s = endswith(s, ";") ? s[1:end-1] : s
+    s = endswith(s, ";") ? s[1:(end - 1)] : s
     tips = String[]
-    paths = Vector{Vector{Tuple{Int,Float64}}}()   # (node id, branch length) from root
+    paths = Vector{Vector{Tuple{Int, Float64}}}()   # (node id, branch length) from root
     pos = Ref(1)
     nodeid = Ref(0)
     chars = collect(s)
@@ -322,7 +340,7 @@ function phylogenetic_correlation(newick::AbstractString)
         while pos[] <= length(chars) && !(chars[pos[]] in (',', ')', '(', ':'))
             pos[] += 1
         end
-        return String(chars[st:pos[]-1])
+        return String(chars[st:(pos[] - 1)])
     end
     function readlength()
         pos[] <= length(chars) && chars[pos[]] == ':' || return 0.0
@@ -331,18 +349,18 @@ function phylogenetic_correlation(newick::AbstractString)
         while pos[] <= length(chars) && !(chars[pos[]] in (',', ')'))
             pos[] += 1
         end
-        return parse(Float64, String(chars[st:pos[]-1]))
+        return parse(Float64, String(chars[st:(pos[] - 1)]))
     end
     # parse a subtree; returns list of (tip index, path below this node's parent edge)
-    function subtree(stack::Vector{Tuple{Int,Float64}})
+    function subtree(stack::Vector{Tuple{Int, Float64}})
         if chars[pos[]] == '('
             pos[] += 1
             nodeid[] += 1
             me = nodeid[]
             members = Int[]
-            child = Vector{Tuple{Int,Float64}}[]
+            child = Vector{Tuple{Int, Float64}}[]
             while true
-                append!(members, subtree(Tuple{Int,Float64}[]))
+                append!(members, subtree(Tuple{Int, Float64}[]))
                 chars[pos[]] == ',' ? (pos[] += 1) : break
             end
             chars[pos[]] == ')' || throw(ArgumentError("malformed Newick at $(pos[])"))
@@ -361,7 +379,7 @@ function phylogenetic_correlation(newick::AbstractString)
             return [length(tips)]
         end
     end
-    subtree(Tuple{Int,Float64}[])
+    subtree(Tuple{Int, Float64}[])
     n = length(tips)
     V = zeros(n, n)
     for i in 1:n, j in i:n

@@ -28,8 +28,12 @@ function equilibrium_state(prob::SchmidtSLIProblem, state::Symbol)
     p = prob.p
     if state === :endemic
         eq = endemic_equilibrium(p)
-        eq === nothing && throw(ArgumentError("no endemic state: K = $(p.K) is at or below the invasion " *
-                                              "threshold $(invasion_threshold(p))"))
+        eq === nothing && throw(
+            ArgumentError(
+                "no endemic state: K = $(p.K) is at or below the invasion " *
+                    "threshold $(invasion_threshold(p))"
+            )
+        )
         return [eq.S, eq.L, eq.I]
     elseif state === :disease_free
         return [float(p.K), 0.0, 0.0]
@@ -88,11 +92,13 @@ end
 function _mitchell_jacobian(p::MitchellParameters, u::AbstractVector)
     PX, PY, M, A, Z = u
     eZ = exp(-p.φ * Z)
-    return [-(p.μP + p.ν * Z)  0.0               0.0                    0.0                     -p.ν * PX
-            p.ν * Z            -(p.μP + p.αP)    0.0                    0.0                     p.ν * PX
-            0.0                0.0               -(p.μJ + p.ε)          0.0                     0.0
-            0.0                0.0               p.ε * (1 - A / p.K)    -(p.ε * M / p.K + p.μA) 0.0
-            0.0                p.ρ               0.0                    0.0                     p.γ * (1 - p.φ * Z) * eZ - p.μZ]
+    return [
+        -(p.μP + p.ν * Z)  0.0               0.0                    0.0                     -p.ν * PX
+        p.ν * Z            -(p.μP + p.αP)    0.0                    0.0                     p.ν * PX
+        0.0                0.0               -(p.μJ + p.ε)          0.0                     0.0
+        0.0                0.0               p.ε * (1 - A / p.K)    -(p.ε * M / p.K + p.μA) 0.0
+        0.0                p.ρ               0.0                    0.0                     p.γ * (1 - p.φ * Z) * eZ - p.μZ
+    ]
 end
 
 function _daversa_jacobian(p::DaversaParameters, μ::AbstractVector, u::AbstractVector)
@@ -179,8 +185,10 @@ end
 # Nonnegative-orthant directional Jacobian for NestedChytridProblem (central differences on
 # strictly positive compartments, forward differences on zero-boundary compartments because
 # `nested_flows` clamps negative abundances to 0).
-function _nested_jacobian(prob::NestedChytridProblem, u0::AbstractVector;
-                          t::Real = first(prob.tspan), h::Real = 1e-6)
+function _nested_jacobian(
+        prob::NestedChytridProblem, u0::AbstractVector;
+        t::Real = first(prob.tspan), h::Real = 1.0e-6
+    )
     q = (prob.p, prob.biology, prob.treatment, prob.retention, Ref(float(t)))
     n = NESTED_Z
     f0 = zeros(Float64, n)
@@ -271,8 +279,10 @@ function ResilienceCore.linearise(prob::MultiHostPoolProblem; state::Symbol = :d
     return ContinuousJacobian(_daversa_jacobian(prob.p, prob.μ, u), u)
 end
 
-function ResilienceCore.linearise(prob::DoddingtonODEProblem; state::Symbol = :disease_free,
-                                  t::Real = first(prob.tspan))
+function ResilienceCore.linearise(
+        prob::DoddingtonODEProblem; state::Symbol = :disease_free,
+        t::Real = first(prob.tspan)
+    )
     u = equilibrium_state(prob, state)
     return ContinuousJacobian(_doddington_jacobian(prob.p, prob.maturation, u, t), u)
 end
@@ -282,8 +292,10 @@ function ResilienceCore.linearise(prob::OverlappingHabitatProblem; state::Symbol
     return ContinuousJacobian(_espira_jacobian(prob.p, u), u)
 end
 
-function ResilienceCore.linearise(prob::NestedChytridProblem; state::Symbol = :disease_free,
-                                  t::Real = first(prob.tspan), h::Real = 1e-6)
+function ResilienceCore.linearise(
+        prob::NestedChytridProblem; state::Symbol = :disease_free,
+        t::Real = first(prob.tspan), h::Real = 1.0e-6
+    )
     u = equilibrium_state(prob, state)
     return ContinuousJacobian(_nested_jacobian(prob, u; t = t, h = h), u)
 end
@@ -301,8 +313,10 @@ form; this method also returns the next-generation matrix `K`.
 """
 function DynamicalResilience.reproduction_number(prob::SchmidtSLIProblem)
     newinf(u, p, t) = [p.β * u[1] * u[3], zero(eltype(u))]
-    return DynamicalResilience.reproduction_number(to_ode_problem(prob), equilibrium_state(prob, :disease_free);
-                                                   infected = [2, 3], new_infections = newinf)
+    return DynamicalResilience.reproduction_number(
+        to_ode_problem(prob), equilibrium_state(prob, :disease_free);
+        infected = [2, 3], new_infections = newinf
+    )
 end
 
 function DynamicalResilience.reproduction_number(prob::BsalLarvalProblem)
@@ -312,6 +326,8 @@ function DynamicalResilience.reproduction_number(prob::BsalLarvalProblem)
         λW = s.adult_to_larva * I + s.larva_to_larva * WI
         return [λW * WS, p.β * S * I + s.larva_to_adult * S * WI, zero(eltype(u))]
     end
-    return DynamicalResilience.reproduction_number(to_ode_problem(prob), equilibrium_state(prob, :disease_free);
-                                                   infected = [5, 2, 3], new_infections = newinf)
+    return DynamicalResilience.reproduction_number(
+        to_ode_problem(prob), equilibrium_state(prob, :disease_free);
+        infected = [5, 2, 3], new_infections = newinf
+    )
 end

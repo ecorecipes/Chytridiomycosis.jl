@@ -30,10 +30,13 @@ Throws an `ArgumentError` if neither exists.
 """
 function barnett2026_path()
     p = _barnett2026_find()
-    p === nothing && throw(ArgumentError(
-        "Barnett et al. 2026 files not found: clone " *
-        "https://github.com/kmbarnett100/protection_to_amplification and set " *
-        "ENV[\"CHYTRIDIOMYCOSIS_BARNETT2026\"] to that folder"))
+    p === nothing && throw(
+        ArgumentError(
+            "Barnett et al. 2026 files not found: clone " *
+                "https://github.com/kmbarnett100/protection_to_amplification and set " *
+                "ENV[\"CHYTRIDIOMYCOSIS_BARNETT2026\"] to that folder"
+        )
+    )
     return p
 end
 
@@ -41,7 +44,7 @@ function _barnett2026_find()
     ok(c) = isfile(joinpath(c, "field data", "raw", "all_years_field_swab_data_clean.csv"))
     e = get(ENV, "CHYTRIDIOMYCOSIS_BARNETT2026", "")
     isempty(e) || return ok(e) ? e : nothing
-    d = pkgdir(@__MODULE__)
+    d = _pkgdir()
     while true
         c = joinpath(d, "papers", "barnett2026", "github")
         ok(c) && return c
@@ -49,6 +52,7 @@ function _barnett2026_find()
         parent == d && return nothing
         d = parent
     end
+    return
 end
 
 """
@@ -66,18 +70,24 @@ function load_barnett2026(; path::AbstractString = barnett2026_path())
         ip, iy, it, ib, il, ii = col("pond"), col("year"), col("treatment"),
             col("before.after"), col(ycol), col(icol)
         keep = filter(r -> r[il] != "NA" && r[ii] != "NA", rows)
-        return (pond = [String(r[ip]) for r in keep], year = [parse(Int, r[iy]) for r in keep],
-                vaccine = [r[it] == "vaccine" for r in keep],
-                before = [r[ib] == "before" for r in keep],
-                load = [parse(Float64, r[il]) for r in keep],
-                infected = [parse(Int, r[ii]) == 1 for r in keep])
+        return (
+            pond = [String(r[ip]) for r in keep], year = [parse(Int, r[iy]) for r in keep],
+            vaccine = [r[it] == "vaccine" for r in keep],
+            before = [r[ib] == "before" for r in keep],
+            load = [parse(Float64, r[il]) for r in keep],
+            infected = [parse(Int, r[ii]) == 1 for r in keep],
+        )
     end
-    return (field = read("all_years_field_swab_data_clean.csv", "swab1", "infected"),
-            challenge = read("challenge_uninfected.csv", "swab2", "bd_end"))
+    return (
+        field = read("all_years_field_swab_data_clean.csv", "swab1", "infected"),
+        challenge = read("challenge_uninfected.csv", "swab2", "bd_end"),
+    )
 end
 
-const BARNETT_BACI = (:field_intensity, :field_prevalence, :challenge_intensity,
-                      :challenge_prevalence)
+const BARNETT_BACI = (
+    :field_intensity, :field_prevalence, :challenge_intensity,
+    :challenge_prevalence,
+)
 
 """
     BarnettBACIModel(kind; data = load_barnett2026())
@@ -116,7 +126,7 @@ function BarnettBACIModel(kind::Symbol; data = load_barnett2026())
         lev = sort(unique(f))
         [findfirst(==(v), lev) for v in f]
     end
-    counts = Dict{Any,Int}()
+    counts = Dict{Any, Int}()
     for i in eachindex(y)
         k = (y[i], d.vaccine[i], d.before[i], map(g -> g[i], idx)...)
         counts[k] = get(counts, k, 0) + 1
@@ -125,8 +135,10 @@ function BarnettBACIModel(kind::Symbol; data = load_barnett2026())
     X = reduce(vcat, [[1.0 k[2] k[3] k[2] * k[3]] for k in ks])
     cell = [1 + Int(k[3]) + 2Int(k[2]) for k in ks]   # sham after, sham before, vaccine …
     groups = [[k[3 + g] for k in ks] for g in eachindex(idx)]
-    return BarnettBACIModel(kind, zinb, [k[1] for k in ks], [Float64(counts[k]) for k in ks], X,
-                            groups, [maximum(g) for g in idx], cell)
+    return BarnettBACIModel(
+        kind, zinb, [k[1] for k in ks], [Float64(counts[k]) for k in ks], X,
+        groups, [maximum(g) for g in idx], cell
+    )
 end
 
 _baci_dim(m::BarnettBACIModel) =
@@ -174,13 +186,13 @@ function _baci_laplace(m::BarnettBACIModel, θ::AbstractVector, u0::AbstractVect
     k = m.zinb ? exp(θ[end]) : 1.0
     # log Γ(y + k)/(Γ(k) y!), from the negative binomial at p = 1/2
     lc = m.zinb ? [logpdf(NegativeBinomial(k, 0.5), y) + (k + y) * log(2) for y in round.(Int, m.y)] :
-         zeros(n)
+        zeros(n)
     fix = [m.X * β[c] for c in 1:np]
     col(c, g, i) = (c - 1) * q1 + offs[g] + m.groups[g][i]
     function joint(u, deriv)
-        f = -0.5 * sum(abs2, u)
-        G = deriv ? -copy(u) : u
-        H = deriv ? Matrix{Float64}(-I, nu, nu) : zeros(0, 0)
+        f_val = -0.5 * sum(abs2, u)
+        G_val = deriv ? -copy(u) : u
+        H_val = deriv ? Matrix{Float64}(-I, nu, nu) : zeros(0, 0)
         for i in 1:n
             ηc = fix[1][i]
             ηz = np == 2 ? fix[2][i] : 0.0
@@ -190,19 +202,19 @@ function _baci_laplace(m::BarnettBACIModel, θ::AbstractVector, u0::AbstractVect
             end
             ℓ, d1, d2, h11, h12, h22 = _baci_row(m.zinb, m.y[i], ηc, ηz, k, lc[i])
             w = m.w[i]
-            f += w * ℓ
+            f_val += w * ℓ
             deriv || continue
             ds = (d1, d2)
             hs = ((h11, h12), (h12, h22))
             for c in 1:np, g in 1:ng
                 a = col(c, g, i)
-                G[a] += w * ds[c] * sd[c][g]
+                G_val[a] += w * ds[c] * sd[c][g]
                 for c2 in 1:np, g2 in 1:ng
-                    H[a, col(c2, g2, i)] += w * hs[c][c2] * sd[c][g] * sd[c2][g2]
+                    H_val[a, col(c2, g2, i)] += w * hs[c][c2] * sd[c][g] * sd[c2][g2]
                 end
             end
         end
-        return f, G, H
+        return f_val, G_val, H_val
     end
     u = copy(u0)
     f, G, H = joint(u, true)
@@ -212,20 +224,20 @@ function _baci_laplace(m::BarnettBACIModel, θ::AbstractVector, u0::AbstractVect
     for _ in 1:200
         F = cholesky(Symmetric(-H + τ * I); check = false)
         if !issuccess(F)
-            τ = max(4τ, 1e-2)
+            τ = max(4τ, 1.0e-2)
             continue
         end
         s = F \ G
         dec = dot(G, s)
-        last = τ == 0 && dec < 1e-11                     # quadratic: this step is exact
+        last = τ == 0 && dec < 1.0e-11                     # quadratic: this step is exact
         fn = last ? f : joint(u + s, false)[1]
-        if fn >= f || dec < 1e-9                         # below that f is flat to rounding
+        if fn >= f || dec < 1.0e-9                         # below that f is flat to rounding
             u += s
             f, G, H = joint(u, true)
             last && break
-            τ = τ < 1e-2 ? 0.0 : τ / 8
+            τ = τ < 1.0e-2 ? 0.0 : τ / 8
         else                                             # worse, or NaN
-            τ = max(4τ, 1e-2)
+            τ = max(4τ, 1.0e-2)
         end
     end
     F = cholesky(Symmetric(-H); check = false)
@@ -267,12 +279,14 @@ z and two-sided P of the treatment × time term of the count or binomial part), 
 the 95% interval on the link scale (`lower`, `upper`) and the back-transformed `response`,
 `response_lower` and `response_upper`.
 """
-function maximum_likelihood(m::BarnettBACIModel; x0::AbstractVector = _baci_start(m),
-        iters::Integer = 400)
+function maximum_likelihood(
+        m::BarnettBACIModel; x0::AbstractVector = _baci_start(m),
+        iters::Integer = 400
+    )
     p = _baci_dim(m)
     u = Ref(zeros((m.zinb ? 2 : 1) * sum(m.sizes)))     # warm start of the inner search
     f(x) = -_baci_laplace(m, x, u[])[1]
-    function grad(x, h = 1e-5)
+    function grad(x, h = 1.0e-5)
         g = similar(x)
         for i in 1:p
             a = copy(x); a[i] += h
@@ -281,20 +295,20 @@ function maximum_likelihood(m::BarnettBACIModel; x0::AbstractVector = _baci_star
         end
         return g
     end
-    function hess(x, h = 5e-3)
-        H = zeros(p, p)
+    function hess(x, h = 5.0e-3)
+        H_mat = zeros(p, p)
         for j in 1:p
             a = copy(x); a[j] += h
             b = copy(x); b[j] -= h
-            H[:, j] = (grad(a, 5e-4) - grad(b, 5e-4)) / 2h
+            H_mat[:, j] = (grad(a, 5.0e-4) - grad(b, 5.0e-4)) / 2h
         end
-        return (H + H') / 2
+        return (H_mat + H_mat') / 2
     end
     # step along s (at most 3 long) with backtracking; nothing if f does not fall
     function search(x, fx, s)
         norm(s) > 3 && (s = s * (3 / norm(s)))
         t = 1.0
-        while t > 1e-6
+        while t > 1.0e-6
             fn = f(x + t * s)
             fn < fx && return x + t * s, fn
             t /= 2
@@ -316,18 +330,18 @@ function maximum_likelihood(m::BarnettBACIModel; x0::AbstractVector = _baci_star
         dg = gn - g
         g = gn
         ρ = dot(dx, dg)
-        if ρ > 1e-12
-            V = I - dx * dg' / ρ
-            B = V * B * V' + dx * dx' / ρ
+        if ρ > 1.0e-12
+            M = I - dx * dg' / ρ
+            B = M * B * M' + dx * dx' / ρ
         end
-        drop < 1e-9 && break
+        drop < 1.0e-9 && break
     end
     H = hess(x)
     for _ in 1:25                                       # Newton polish
         g = grad(x)
         e = eigen(Symmetric(H))
-        s = -e.vectors * ((e.vectors' * g) ./ max.(abs.(e.values), 1e-4))
-        abs(dot(s, g)) < 1e-10 && break
+        s = -e.vectors * ((e.vectors' * g) ./ max.(abs.(e.values), 1.0e-4))
+        abs(dot(s, g)) < 1.0e-10 && break
         r = search(x, fx, s)
         r === nothing && break
         x, fx = r
@@ -340,8 +354,10 @@ function maximum_likelihood(m::BarnettBACIModel; x0::AbstractVector = _baci_star
     ll, umode, fix, sd = _baci_laplace(m, x, u[])
     ng = length(m.groups)
     offs = cumsum([0; m.sizes[1:(end - 1)]])
-    η = [fix[1][i] + sum(sd[1][g] * umode[offs[g] + m.groups[g][i]] for g in 1:ng)
-         for i in eachindex(m.y)]
+    η = [
+        fix[1][i] + sum(sd[1][g] * umode[offs[g] + m.groups[g][i]] for g in 1:ng)
+            for i in eachindex(m.y)
+    ]
     inv_link(z) = m.zinb ? exp(z) : inv(1 + exp(-z))
     z975 = quantile(Normal(), 0.975)
     means = NamedTuple{(:sham_after, :sham_before, :vaccine_after, :vaccine_before)}(
@@ -351,22 +367,27 @@ function maximum_likelihood(m::BarnettBACIModel; x0::AbstractVector = _baci_star
             xc = m.X[r[1], :]
             s = sqrt(dot(xc, V[1:4, 1:4] * xc))
             lo, hi = link - z975 * s, link + z975 * s
-            (; link, se = s, lower = lo, upper = hi, response = inv_link(link),
-               response_lower = inv_link(lo), response_upper = inv_link(hi))
-        end)
+            (;
+                link, se = s, lower = lo, upper = hi, response = inv_link(link),
+                response_lower = inv_link(lo), response_upper = inv_link(hi),
+            )
+        end
+    )
     z = x[4] / se[4]
     names = parameter_names(m)
-    return (; loglik = ll, x, estimates = NamedTuple{names}(Tuple(x)),
-            se = NamedTuple{names}(Tuple(se)), means,
-            interaction = (; estimate = x[4], se = se[4], z, p = 2 * ccdf(Normal(), abs(z))),
-            gradient = maximum(abs, g))
+    return (;
+        loglik = ll, x, estimates = NamedTuple{names}(Tuple(x)),
+        se = NamedTuple{names}(Tuple(se)), means,
+        interaction = (; estimate = x[4], se = se[4], z, p = 2 * ccdf(Normal(), abs(z))),
+        gradient = maximum(abs, g),
+    )
 end
 
 # The fits take up to half a minute; keep them for the session (validation targets, tests).
-const _BARNETT_BACI_FITS = Dict{Symbol,Any}()
+const _BARNETT_BACI_FITS = Dict{Symbol, Any}()
 _barnett_baci(kind::Symbol) =
     get!(() -> maximum_likelihood(BarnettBACIModel(kind)), _BARNETT_BACI_FITS, kind)
 
 # The stored comparison of the ABM with the authors' runs (scripts/barnett2026_abm.jl).
 _barnett_reproduction() =
-    TOML.parsefile(joinpath(pkgdir(@__MODULE__), "data", "barnett2026", "reproduction.toml"))
+    TOML.parsefile(joinpath(_pkgdir(), "data", "barnett2026", "reproduction.toml"))

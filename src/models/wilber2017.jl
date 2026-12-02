@@ -33,9 +33,11 @@
 #   infected frog (Appendix S2 says f x; eqn 3 and the simulation use eˣ) and s0 = 1.
 
 const WILBER2017_TRANSMISSION = (:zpool, :zpool_dd, :zpool_fd, :const, :const_dd, :const_fd)
-const WILBER2017_FIELDS = (:b00, :b10, :surv_mean, :surv_sd, :b01, :b11, :b21, :v01, :c01,
+const WILBER2017_FIELDS = (
+    :b00, :b10, :surv_mean, :surv_sd, :b01, :b11, :b21, :v01, :c01,
     :b02, :b12, :b22, :b03, :b13, :v03, :c03, :s0, :β0, :β1, :μA, :μT, :sT1, :sT2, :sT3, :pT1,
-    :pT2, :pT3, :mT1, :mT2, :mT3, :pA, :λ, :K, :ν, :Δt)
+    :pT2, :pT3, :mT1, :mT2, :mT3, :pA, :λ, :K, :ν, :Δt,
+)
 
 """
     Wilber2017Parameters(; b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12,
@@ -115,9 +117,11 @@ struct Wilber2017Parameters
     K::Float64
     ν::Float64
     Δt::Float64
-    function Wilber2017Parameters(b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02,
+    function Wilber2017Parameters(
+            b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02,
             b12, b22, b03, b13, v03, c03, s0, transmission, β0, β1, μA, μT, sT1, sT2, sT3,
-            pT1, pT2, pT3, mT1, mT2, mT3, pA, λ, K, ν, Δt)
+            pT1, pT2, pT3, mT1, mT2, mT3, pA, λ, K, ν, Δt
+        )
         transmission in WILBER2017_TRANSMISSION ||
             throw(ArgumentError("transmission must be one of $WILBER2017_TRANSMISSION"))
         (v01 > 0 && v03 > 0 && surv_sd > 0) ||
@@ -128,21 +132,29 @@ struct Wilber2017Parameters
         (isnan(ν) || 0 <= ν < 1) || throw(ArgumentError("ν must be NaN or lie in [0, 1)"))
         (β0 >= 0 && β1 >= 0 && μA >= 0 && μT >= 0 && λ >= 0 && K > 0 && Δt > 0) ||
             throw(ArgumentError("β0, β1, μA, μT, λ must be non-negative and K, Δt positive"))
-        return new(b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12, b22, b03,
+        return new(
+            b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12, b22, b03,
             b13, v03, c03, s0, transmission, β0, β1, μA, μT, sT1, sT2, sT3, pT1, pT2, pT3,
-            mT1, mT2, mT3, pA, λ, K, ν, Δt)
+            mT1, mT2, mT3, pA, λ, K, ν, Δt
+        )
     end
 end
 
-Wilber2017Parameters(; b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12, b22,
-        b03, b13, v03, c03, s0, transmission::Symbol = :zpool_dd, β0, β1 = 0.0, μA, μT, sT1,
-        sT2, sT3, pT1, pT2, pT3, mT1, mT2, mT3, pA, λ, K, ν = NaN, Δt = 3.0) =
-    Wilber2017Parameters(b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12, b22,
-        b03, b13, v03, c03, s0, transmission, β0, β1, μA, μT, sT1, sT2, sT3, pT1, pT2, pT3,
-        mT1, mT2, mT3, pA, λ, K, ν, Δt)
+Wilber2017Parameters(;
+    b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12, b22,
+    b03, b13, v03, c03, s0, transmission::Symbol = :zpool_dd, β0, β1 = 0.0, μA, μT, sT1,
+    sT2, sT3, pT1, pT2, pT3, mT1, mT2, mT3, pA, λ, K, ν = NaN, Δt = 3.0
+) =
+    Wilber2017Parameters(
+    b00, b10, surv_mean, surv_sd, b01, b11, b21, v01, c01, b02, b12, b22,
+    b03, b13, v03, c03, s0, transmission, β0, β1, μA, μT, sT1, sT2, sT3, pT1, pT2, pT3,
+    mT1, mT2, mT3, pA, λ, K, ν, Δt
+)
 
-function Wilber2017Parameters(key::Symbol; transmission::Symbol = :zpool_dd,
-        set::AbstractString = "", kwargs...)
+function Wilber2017Parameters(
+        key::Symbol; transmission::Symbol = :zpool_dd,
+        set::AbstractString = "", kwargs...
+    )
     transmission in WILBER2017_TRANSMISSION ||
         throw(ArgumentError("transmission must be one of $WILBER2017_TRANSMISSION"))
     q = parameter_set(key; set)
@@ -150,8 +162,12 @@ function Wilber2017Parameters(key::Symbol; transmission::Symbol = :zpool_dd,
     names = filter(s -> s ∉ (:β0, :β1, :ν, :Δt) && haskey(q, s), WILBER2017_FIELDS)
     base = NamedTuple{names}(Tuple(getfield(q, s) for s in names))
     rec = only(filter(r -> r.symbol === :Δt && r.set == "", parameter_records(key)))
-    base = merge(base, (; Δt = in_time_unit(rec, :day), transmission, β0 = tr.β0,
-        β1 = haskey(tr, :β1) ? tr.β1 : 0.0))
+    base = merge(
+        base, (;
+            Δt = in_time_unit(rec, :day), transmission, β0 = tr.β0,
+            β1 = haskey(tr, :β1) ? tr.β1 : 0.0,
+        )
+    )
     return Wilber2017Parameters(; merge(base, values(kwargs))...)
 end
 
@@ -167,7 +183,8 @@ with(p::Wilber2017Parameters; kw...) =
     Wilber2017Parameters(; (f => get(kw, f, getfield(p, f)) for f in fieldnames(Wilber2017Parameters))...)
 
 _with(p::Wilber2017Parameters; kw...) = Wilber2017Parameters(;
-    (f => get(kw, f, getfield(p, f)) for f in fieldnames(Wilber2017Parameters))...)
+    (f => get(kw, f, getfield(p, f)) for f in fieldnames(Wilber2017Parameters))...
+)
 
 # IPMKernel(p::Wilber2017Parameters; temperature): the within-season kernel (documented
 # under IPMKernel).
@@ -195,9 +212,9 @@ function _NaturalSpline(x::AbstractVector, y::AbstractVector)
     A = zeros(n, n)
     r = zeros(n)
     A[1, 1] = A[n, n] = 1
-    for i in 2:n-1
-        A[i, i-1], A[i, i], A[i, i+1] = h[i-1], 2(h[i-1] + h[i]), h[i]
-        r[i] = 6 * ((y[i+1] - y[i]) / h[i] - (y[i] - y[i-1]) / h[i-1])
+    for i in 2:(n - 1)
+        A[i, i - 1], A[i, i], A[i, i + 1] = h[i - 1], 2(h[i - 1] + h[i]), h[i]
+        r[i] = 6 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1])
     end
     return _NaturalSpline(collect(Float64, x), collect(Float64, y), A \ r)
 end
@@ -208,28 +225,32 @@ function (s::_NaturalSpline)(t::Real)
     n = length(x)
     if t < x[1] || t > x[n]
         i = t < x[1] ? 1 : n - 1
-        h = x[i+1] - x[i]
-        slope = (y[i+1] - y[i]) / h - h * (2M[i] + M[i+1]) / 6
-        t > x[n] && (slope = (y[n] - y[n-1]) / h + h * (M[n-1] + 2M[n]) / 6)
+        h = x[i + 1] - x[i]
+        slope = (y[i + 1] - y[i]) / h - h * (2M[i] + M[i + 1]) / 6
+        t > x[n] && (slope = (y[n] - y[n - 1]) / h + h * (M[n - 1] + 2M[n]) / 6)
         return t < x[1] ? y[1] + slope * (t - x[1]) : y[n] + slope * (t - x[n])
     end
     i = clamp(searchsortedlast(x, t), 1, n - 1)
-    h = x[i+1] - x[i]
-    a, b = x[i+1] - t, t - x[i]
-    return M[i] * a^3 / (6h) + M[i+1] * b^3 / (6h) + (y[i] / h - M[i] * h / 6) * a +
-           (y[i+1] / h - M[i+1] * h / 6) * b
+    h = x[i + 1] - x[i]
+    a, b = x[i + 1] - t, t - x[i]
+    return M[i] * a^3 / (6h) + M[i + 1] * b^3 / (6h) + (y[i] / h - M[i] * h / 6) * a +
+        (y[i + 1] / h - M[i + 1] * h / 6) * b
 end
 
-const _WOODHAMS_DEATH = Ref{Union{Nothing,_NaturalSpline}}(nothing)
+const _WOODHAMS_DEATH = Ref{Union{Nothing, _NaturalSpline}}(nothing)
 
 # Zoospore death rate per day as a function of temperature, from the compendium.
 function _woodhams_death_spline()
     _WOODHAMS_DEATH[] === nothing || return _WOODHAMS_DEATH[]::_NaturalSpline
-    recs = filter(r -> r.symbol === :dZ && startswith(r.set, "table1"),
-        parameter_records(:woodhams2008))
+    recs = filter(
+        r -> r.symbol === :dZ && startswith(r.set, "table1"),
+        parameter_records(:woodhams2008)
+    )
     sort!(recs; by = r -> Float64(r.system["temperature_C"]))
-    s = _NaturalSpline([Float64(r.system["temperature_C"]) for r in recs],
-        [in_time_unit(r, :day) for r in recs])
+    s = _NaturalSpline(
+        [Float64(r.system["temperature_C"]) for r in recs],
+        [in_time_unit(r, :day) for r in recs]
+    )
     _WOODHAMS_DEATH[] = s
     return s
 end
@@ -267,7 +288,7 @@ function _force(p::Wilber2017Parameters, Z, I, A)
     tr = p.transmission
     env = tr in (:zpool, :zpool_dd, :zpool_fd) ? p.β0 * log(Z + 1) : p.β0 * (Z > 0)
     host = tr in (:zpool_dd, :const_dd) ? p.β1 * I :
-           tr in (:zpool_fd, :const_fd) ? (A > 0 ? p.β1 * I / A : 0.0) : 0.0
+        tr in (:zpool_fd, :const_fd) ? (A > 0 ? p.β1 * I / A : 0.0) : 0.0
     return env + host
 end
 
@@ -351,14 +372,18 @@ function wilber2017_temperature(; key::Symbol = :wilber2017)
     q = parameter_set(key)
     period = q.days_per_year
     φ0 = acos(clamp((q.T_start - q.T_mean) / -q.T_amplitude, -1, 1))
-    return SeasonalTemperature(; mean = q.T_mean, amplitude = q.T_amplitude,
-        peak = (π - φ0) * period / (2π), period)
+    return SeasonalTemperature(;
+        mean = q.T_mean, amplitude = q.T_amplitude,
+        peak = (π - φ0) * period / (2π), period
+    )
 end
 
-function HybridIPMProblem(p::Wilber2017Parameters; mesh::IPMMesh = IPMMesh(:wilber2017),
-        years::Union{Nothing,Real} = nothing, temperature = nothing,
-        u0::Union{Nothing,AbstractVector} = nothing, stochastic::Bool = true,
-        zoospore_removal::Bool = true)
+function HybridIPMProblem(
+        p::Wilber2017Parameters; mesh::IPMMesh = IPMMesh(:wilber2017),
+        years::Union{Nothing, Real} = nothing, temperature = nothing,
+        u0::Union{Nothing, AbstractVector} = nothing, stochastic::Bool = true,
+        zoospore_removal::Bool = true
+    )
     q = parameter_set(:wilber2017)
     years = years === nothing ? q.years : years
     temperature = temperature === nothing ? wilber2017_temperature() : temperature
@@ -382,8 +407,10 @@ function HybridIPMProblem(p::Wilber2017Parameters; mesh::IPMMesh = IPMMesh(:wilb
             flag = !flag
         end
     end
-    return HybridIPMProblem(p, mesh, temperature, collect(Float64, u0), steps, reproduce,
-        stochastic, zoospore_removal, Float64(q.days_per_year))
+    return HybridIPMProblem(
+        p, mesh, temperature, collect(Float64, u0), steps, reproduce,
+        stochastic, zoospore_removal, Float64(q.days_per_year)
+    )
 end
 
 _temperature_at(T::Real, _) = Float64(T)
@@ -425,13 +452,15 @@ function hybrid_summary(sol::HybridIPMSolution)
     ys = meshpoints(sol.mesh)
     tad = vec(sum(U[1:3, :]; dims = 1))
     S = U[4, :]
-    Iv = U[5:4+n, :]
+    Iv = U[5:(4 + n), :]
     I = vec(sum(Iv; dims = 1))
     A = S .+ I
     ml = [I[k] > 0 ? dot(view(Iv, :, k), ys) / I[k] : NaN for k in eachindex(I)]
-    return (t = sol.t, years = sol.t ./ 366, tadpoles = tad, adults = A, uninfected = S,
+    return (
+        t = sol.t, years = sol.t ./ 366, tadpoles = tad, adults = A, uninfected = S,
         infected = I, prevalence = [a > 0 ? i / a : NaN for (i, a) in zip(I, A)],
-        mean_load = ml, zoospores = U[end, :], extinct = (tad .+ A) .== 0)
+        mean_load = ml, zoospores = U[end, :], extinct = (tad .+ A) .== 0,
+    )
 end
 
 # Per-temperature pieces of the within-season matrix.
@@ -445,12 +474,12 @@ end
 
 struct _HybridCache
     prob::HybridIPMProblem
-    pieces::Dict{Float64,_HybridPieces}
+    pieces::Dict{Float64, _HybridPieces}
 end
-_HybridCache(prob::HybridIPMProblem) = _HybridCache(prob, Dict{Float64,_HybridPieces}())
+_HybridCache(prob::HybridIPMProblem) = _HybridCache(prob, Dict{Float64, _HybridPieces}())
 
 function _pieces(c::_HybridCache, T::Float64)
-    get!(c.pieces, T) do
+    return get!(c.pieces, T) do
         p, mesh = c.prob.p, c.prob.mesh
         n = mesh.n
         k = IPMKernel(p; temperature = T)
@@ -459,11 +488,11 @@ function _pieces(c::_HybridCache, T::Float64)
         N = n + 5
         W = zeros(N, N)
         W[1, 1], W[2, 2], W[3, 3] = p.sT1, p.sT2, p.sT3
-        W[4, 5:4+n] .= d.loss
-        W[5:4+n, 5:4+n] .= d.P
+        W[4, 5:(4 + n)] .= d.loss
+        W[5:(4 + n), 5:(4 + n)] .= d.P
         ys = meshpoints(mesh)
         W[N, 1:3] .= p.μT
-        W[N, 5:4+n] .= p.μA .* exp.(ys)
+        W[N, 5:(4 + n)] .= p.μA .* exp.(ys)
         W[N, N] = ν
         _HybridPieces(d, ν, k.initial_load.μ, k.initial_load.σ, W)
     end
@@ -477,14 +506,14 @@ function _hybrid_matrix!(A, c::_HybridCache, u, k)
     T = _temperature_at(prob.temperature, k * p.Δt)
     pc = _pieces(c, T)
     S = u[4]
-    Itot = sum(@view u[5:4+n])
+    Itot = sum(@view u[5:(4 + n)])
     Ad = S + Itot
     Z = u[end]
     φ = infection_probability(p; Z, I = Itot, A = Ad)
     φZ = infection_probability(p; Z, I = 0.0, A = Ad)
     copyto!(A, pc.W)
     A[4, 4] = p.s0 * (1 - φ)
-    @views A[5:4+n, 4] .= (p.s0 * φ) .* pc.d.recruitment
+    @views A[5:(4 + n), 4] .= (p.s0 * φ) .* pc.d.recruitment
     prob.reproduce[k] && _demography!(A, p, n, Ad)
     return T, φ, φZ, pc
 end
@@ -493,12 +522,12 @@ end
 # eqns 22–27; build_demography_matrix): rows T1, T2, T3 and S change, the rest are identity.
 function _demography!(A, p::Wilber2017Parameters, n, adults)
     r = exp(-adults / p.K)
-    adult_rows = 4:4+n
+    adult_rows = 4:(4 + n)
     newT1 = p.λ * p.pA .* vec(sum(@view(A[adult_rows, :]); dims = 1))
     newT2 = p.pT1 .* A[1, :]
     newT3 = p.pT2 .* A[2, :]
     recruits = ((1 - p.pT1) * p.mT1 * r) .* A[1, :] .+ ((1 - p.pT2) * p.mT2 * r) .* A[2, :] .+
-               ((1 - p.pT3) * p.mT3 * r) .* A[3, :]
+        ((1 - p.pT3) * p.mT3 * r) .* A[3, :]
     A[4, :] .+= recruits
     A[1, :] .= newT1
     A[2, :] .= newT2
@@ -526,9 +555,9 @@ function _hybrid_step!(out, buf, c::_HybridCache, u, k, rng)
     copyto!(Tm, A)
     fill!(F, 0.0)
     @views F[1, 2:N] .= A[1, 2:N]
-    @views F[N, 1:N-1] .= A[N, 1:N-1]
+    @views F[N, 1:(N - 1)] .= A[N, 1:(N - 1)]
     @views Tm[1, 2:N] .= 0
-    @views Tm[N, 1:N-1] .= 0
+    @views Tm[N, 1:(N - 1)] .= 0
     Tm[N, N] = 0.0
     copyto!(v, u)
     v[N] = 0.0
@@ -557,7 +586,7 @@ function CommonSolve.solve(prob::HybridIPMProblem; rng::AbstractRNG = Random.def
     φs = similar(Ts)
     buf = _hybrid_buffers(N)
     for k in 1:prob.steps
-        Ts[k], φs[k] = @views _hybrid_step!(U[:, k+1], buf, c, U[:, k], k, rng)
+        Ts[k], φs[k] = @views _hybrid_step!(U[:, k + 1], buf, c, U[:, k], k, rng)
     end
     t = collect(0:prob.steps) .* prob.p.Δt
     return HybridIPMSolution(t, U, Ts, φs, prob.mesh)
@@ -599,8 +628,10 @@ tadpoles and no adults remain, at each time. Returns `years` (`t/366`), `probabi
 `extinction_step` (the first extinct step of each run, `typemax(Int)` if none). Extinction
 is absorbing, so each run stops when it occurs.
 """
-function extinction_curve(prob::HybridIPMProblem; nsims::Union{Nothing,Integer} = nothing,
-        rng::AbstractRNG = Random.default_rng())
+function extinction_curve(
+        prob::HybridIPMProblem; nsims::Union{Nothing, Integer} = nothing,
+        rng::AbstractRNG = Random.default_rng()
+    )
     prob.stochastic || throw(ArgumentError("extinction_curve needs a stochastic problem"))
     nsims = nsims === nothing ? round(Int, parameter_set(:wilber2017).n_sims) : nsims
     c = _HybridCache(prob)
@@ -621,7 +652,7 @@ function _extinction_steps(c::_HybridCache, nsims, rng)
         for k in 1:prob.steps
             _hybrid_step!(w, buf, c, u, k, rng)
             u, w = w, u
-            if sum(@view u[1:N-1]) == 0
+            if sum(@view u[1:(N - 1)]) == 0
                 ext[s] = k
                 break
             end
@@ -651,10 +682,12 @@ Density dependence (`:zpool_dd`, `:const_dd`) gives each infected adult `β1 S` 
 day; frequency dependence (`:zpool_fd`, `:const_fd`) gives `β1`. The 50-bin mesh is the
 authors'.
 """
-function basic_reproduction_number(p::Wilber2017Parameters; temperature::Real, S::Real,
-        mesh::Union{Nothing,IPMMesh} = nothing, as_coded::Bool = true)
+function basic_reproduction_number(
+        p::Wilber2017Parameters; temperature::Real, S::Real,
+        mesh::Union{Nothing, IPMMesh} = nothing, as_coded::Bool = true
+    )
     mesh = mesh === nothing ?
-           IPMMesh(:wilber2017; n = round(Int, parameter_set(:wilber2017).mesh_n_R0)) : mesh
+        IPMMesh(:wilber2017; n = round(Int, parameter_set(:wilber2017).mesh_n_R0)) : mesh
     q = as_coded ? _with(p; s0 = 1.0) : p
     d = discretize(IPMKernel(q; temperature), mesh)
     ys = meshpoints(mesh)
@@ -662,9 +695,11 @@ function basic_reproduction_number(p::Wilber2017Parameters; temperature::Real, S
     tr = p.transmission
     host = tr in (:zpool_dd, :const_dd) ? p.β1 * S : tr in (:zpool_fd, :const_fd) ? p.β1 : 0.0
     shed = as_coded ? log.(exp.(ys) .+ 1) : p.μA .* exp.(ys)
-    r = reservoir_reproduction_number(d; host_transmission = host * dt,
+    r = reservoir_reproduction_number(
+        d; host_transmission = host * dt,
         pool_transmission = p.β0 * S * dt, shedding = shed,
-        pool_survival = zoospore_survival(p, temperature))
+        pool_survival = zoospore_survival(p, temperature)
+    )
     inv(R) = R > 1 ? 1 - 1 / R : 0.0
     return merge(r, (invasion = inv(r.total), invasion_host = inv(r.host)))
 end
@@ -681,15 +716,17 @@ in `b11` or `b00` move `s(x*)` a lot. Returns `x` and `survival`; `x = Inf` and 
 function stasis_load(p::Wilber2017Parameters; temperature::Real)
     x = p.b11 < 1 ? (p.b01 + p.b21 * temperature) / (1 - p.b11) : Inf
     s = IPMKernel(p; temperature).survival
-    return (x = x, survival = isfinite(x) ? s(x) : s(1e6))
+    return (x = x, survival = isfinite(x) ? s(x) : s(1.0e6))
 end
 
 # --- Sensitivity analysis (Fig. 3) ------------------------------------------------------------
 
 # The 19 parameters perturbed by sensitivity_analysis.R, in its order, and the ones dropped
 # for each transmission function.
-const WILBER2017_SENSITIVITY = (:b00, :b10, :b01, :b21, :b11, :v01, :c01, :b03, :b13, :v03,
-    :c03, :b02, :b22, :b12, :β0, :β1)
+const WILBER2017_SENSITIVITY = (
+    :b00, :b10, :b01, :b21, :b11, :v01, :c01, :b03, :b13, :v03,
+    :c03, :b02, :b22, :b12, :β0, :β1,
+)
 
 """
     extinction_sensitivity(p::Wilber2017Parameters; nsims = 1000, σ = 0.3, years = 8,
@@ -708,20 +745,22 @@ and `:zpool_fd`, 15 for `:zpool`.
 Returns `names`, the perturbed values `X` (`nsims × length(names)`) and `extinct`
 (`Bool` per run). [`sensitivity_weights`](@ref) fits the logistic regression of Fig. 3.
 """
-function extinction_sensitivity(p::Wilber2017Parameters; nsims::Union{Nothing,Integer} = nothing,
-        σ::Union{Nothing,Real} = nothing, years::Union{Nothing,Real} = nothing,
+function extinction_sensitivity(
+        p::Wilber2017Parameters; nsims::Union{Nothing, Integer} = nothing,
+        σ::Union{Nothing, Real} = nothing, years::Union{Nothing, Real} = nothing,
         mesh::IPMMesh = IPMMesh(:wilber2017), rng::AbstractRNG = Random.default_rng(),
-        zoospore_removal::Bool = true)
+        zoospore_removal::Bool = true
+    )
     q = parameter_set(:wilber2017)
     nsims = nsims === nothing ? round(Int, q.n_sensitivity) : nsims
     σ = σ === nothing ? q.σ_sensitivity : σ
     years = years === nothing ? q.years_sensitivity : years
-    names = p.transmission in (:zpool, :const) ? WILBER2017_SENSITIVITY[1:end-1] :
-            WILBER2017_SENSITIVITY
+    names = p.transmission in (:zpool, :const) ? WILBER2017_SENSITIVITY[1:(end - 1)] :
+        WILBER2017_SENSITIVITY
     X = Matrix{Float64}(undef, nsims, length(names))
     extinct = falses(nsims)
     for s in 1:nsims
-        vals = [getfield(p, f) * exp(σ * randn(rng)) for f in names]
+        vals = [(getfield(p, f)::Float64) * exp(σ * randn(rng)) for f in names]
         X[s, :] .= vals
         ps = _with(p; (f => v for (f, v) in zip(names, vals))...)
         prob = HybridIPMProblem(ps; mesh, years, stochastic = true, zoospore_removal)
@@ -756,7 +795,7 @@ function sensitivity_weights(X::AbstractMatrix, y::AbstractVector; C::Real = 1.0
         H = LinearAlgebra.I(k + 1) + C .* (Z' * (h .* Z))
         Δ = H \ g
         w .-= Δ
-        maximum(abs, Δ) < 1e-12 && break
+        maximum(abs, Δ) < 1.0e-12 && break
     end
     return (weights = w[1:k], intercept = w[end])
 end

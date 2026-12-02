@@ -33,12 +33,12 @@ const with_ = Chytridiomycosis.with
             u = equilibrium_state(prob, state)
             du = zeros(3)
             Chytridiomycosis.schmidt_rhs!(du, u, p, 0.0)
-            @test maximum(abs, du) < 1e-9
+            @test maximum(abs, du) < 1.0e-9
         end
         @test_throws ArgumentError equilibrium_state(prob, :no_such_state)
         J = RC.linearise(prob; state = :endemic)
         @test J isa RC.ContinuousJacobian
-        @test J.J ≈ RC.linearise(to_ode_problem(prob), equilibrium_state(prob, :endemic)).J rtol = 1e-9
+        @test J.J ≈ RC.linearise(to_ode_problem(prob), equilibrium_state(prob, :endemic)).J rtol = 1.0e-9
         @test RC.resilience(J) ≈ -Chytridiomycosis.equilibrium_stability(p)
 
         @test DR.reproduction_number(prob).R0 ≈ basic_reproduction_number(p)
@@ -60,16 +60,18 @@ const with_ = Chytridiomycosis.with
 
     @testset "Bsal with larvae: R₀ and the disease-free state" begin
         p = SchmidtParameters(:schmidt2017)
-        stage = BsalLarvalStage(; carry_over = 0.5, adult_to_larva = 0.05, larva_to_larva = 0.01,
-                                larva_to_adult = 0.02)
+        stage = BsalLarvalStage(;
+            carry_over = 0.5, adult_to_larva = 0.05, larva_to_larva = 0.01,
+            larva_to_adult = 0.02
+        )
         for K in (0.5, 25.0)
             prob = BsalLarvalProblem(with_(p; K = K), stage)
             u = equilibrium_state(prob, :disease_free)
             du = zeros(5)
             Chytridiomycosis.bsal_larval_rhs!(du, u, (prob.p, prob.stage), 0.0)
-            @test maximum(abs, du) < 1e-9
+            @test maximum(abs, du) < 1.0e-9
             r = DR.reproduction_number(prob)
-            @test r.R0 ≈ basic_reproduction_number(prob.p, stage) rtol = 1e-10
+            @test r.R0 ≈ basic_reproduction_number(prob.p, stage) rtol = 1.0e-10
             @test RC.isstable(RC.linearise(prob)) == (r.R0 < 1)
         end
     end
@@ -81,7 +83,7 @@ const with_ = Chytridiomycosis.with
         low = RC.linearise(m)
         @test RC.isstable(low)
         @test !RC.isstable(RC.linearise(m; state = :threshold))
-        @test low.J ≈ RC.linearise(to_ode_problem(m), equilibrium_state(m, :low_load)).J rtol = 1e-10
+        @test low.J ≈ RC.linearise(to_ode_problem(m), equilibrium_state(m, :low_load)).J rtol = 1.0e-10
         ιs = collect(0.5:0.35:6.2)                                         # …, 4.70, 5.05, …
         setι(q, ι) = LoadTipping(ι, q.λ, q.σ, q.c, q.h, q.κ)
         path = DR.resilience_along(to_ode_problem(m), setι, ιs; u0 = equilibrium_state(m, :low_load))
@@ -91,7 +93,7 @@ const with_ = Chytridiomycosis.with
         @test path.transition.kind === :fold
         @test 4.7 <= path.transition.estimate <= 5.05
         # resilience along the path is that of the analytic linearisation, and falls towards zero
-        @test path.metrics.resilience[ok] ≈ [RC.resilience(RC.linearise(setι(m, ι))) for ι in ιs[ok]] rtol = 1e-8
+        @test path.metrics.resilience[ok] ≈ [RC.resilience(RC.linearise(setι(m, ι))) for ι in ιs[ok]] rtol = 1.0e-8
         @test issorted(path.metrics.resilience[ok]; rev = true)
         @test_throws ArgumentError equilibrium_state(setι(m, 6.0), :low_load)
     end

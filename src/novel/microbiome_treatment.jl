@@ -63,16 +63,26 @@ Base.@kwdef struct MicrobiomeTreatment
     shedding_reduction::Float64 = 0.0
     abundance_half_life::Float64 = Inf
     protective_fold::Float64 = Inf
-    function MicrobiomeTreatment(efficacy, half_life, direct, environmental,
+    function MicrobiomeTreatment(
+            efficacy, half_life, direct, environmental,
             reservoir_half_life, tolerance, shedding_reduction, abundance_half_life,
-            protective_fold)
-        (0 <= efficacy <= 1 && 0 <= tolerance <= 1 && 0 <= shedding_reduction <= 1 &&
-         half_life > 0 && direct >= 0 && environmental >= 0 && reservoir_half_life > 0 &&
-         abundance_half_life > 0 && protective_fold > 0) ||
-            throw(ArgumentError("need 0 ≤ efficacy, tolerance, shedding_reduction ≤ 1, " *
-                "half-lives and protective_fold > 0 and transmission rates ≥ 0"))
-        return new(efficacy, half_life, direct, environmental, reservoir_half_life, tolerance,
-            shedding_reduction, abundance_half_life, protective_fold)
+            protective_fold
+        )
+        (
+            0 <= efficacy <= 1 && 0 <= tolerance <= 1 && 0 <= shedding_reduction <= 1 &&
+                half_life > 0 && direct >= 0 && environmental >= 0 && reservoir_half_life > 0 &&
+                abundance_half_life > 0 && protective_fold > 0
+        ) ||
+            throw(
+            ArgumentError(
+                "need 0 ≤ efficacy, tolerance, shedding_reduction ≤ 1, " *
+                    "half-lives and protective_fold > 0 and transmission rates ≥ 0"
+            )
+        )
+        return new(
+            efficacy, half_life, direct, environmental, reservoir_half_life, tolerance,
+            shedding_reduction, abundance_half_life, protective_fold
+        )
     end
 end
 
@@ -122,8 +132,10 @@ disease-induced death as proportional to load raised to `death_exponent`:
 function load_reducing_treatment(load_reduction::Real; death_exponent::Real = 1.0, kwargs...)
     (0 <= load_reduction <= 1 && death_exponent >= 0) ||
         throw(ArgumentError("need 0 ≤ load_reduction ≤ 1 and death_exponent ≥ 0"))
-    return MicrobiomeTreatment(; kwargs..., shedding_reduction = load_reduction,
-        tolerance = 1 - (1 - load_reduction)^death_exponent)
+    return MicrobiomeTreatment(;
+        kwargs..., shedding_reduction = load_reduction,
+        tolerance = 1 - (1 - load_reduction)^death_exponent
+    )
 end
 
 """Rate at which a treated host reverts to untreated, `log 2 / half_life`."""
@@ -173,8 +185,10 @@ Proportional reduction in the risk of death in a two-arm challenge trial,
 `1 − p_treated/p_control`, as `(median, lower, upper)` with a 95% interval. Each arm's risk has
 a Beta(½, ½) prior. A statistical summary of one trial, not a parameter for another host.
 """
-function mortality_reduction(deaths_treated::Real, n_treated::Real, deaths_control::Real,
-        n_control::Real; draws::Integer = 20_000, rng::AbstractRNG = Random.default_rng())
+function mortality_reduction(
+        deaths_treated::Real, n_treated::Real, deaths_control::Real,
+        n_control::Real; draws::Integer = 20_000, rng::AbstractRNG = Random.default_rng()
+    )
     (0 <= deaths_treated <= n_treated && 0 <= deaths_control <= n_control) ||
         throw(ArgumentError("deaths must lie between 0 and the group size"))
     pt = rand(rng, Beta(deaths_treated + 0.5, n_treated - deaths_treated + 0.5), draws)
@@ -248,26 +262,32 @@ infectious per ha) arrives at `t_intro`. Time in years.
 `mean_hosts` and `final_hosts` after `t_intro`, as fractions of `K`, and `final_prevalence`
 (the infectious fraction of hosts at the end).
 """
-struct ProbioticSLIProblem{P<:SchmidtParameters}
+struct ProbioticSLIProblem{P <: SchmidtParameters}
     p::P
     treatment::MicrobiomeTreatment
     coverage::Float64
     treat_times::Vector{Float64}
     t_intro::Float64
     I0::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function ProbioticSLIProblem(p::SchmidtParameters, treatment::MicrobiomeTreatment;
-        coverage = 0.0, treat_times = [0.0], t_intro = 0.0, I0 = 0.01, tspan = (0.0, 10.0))
+function ProbioticSLIProblem(
+        p::SchmidtParameters, treatment::MicrobiomeTreatment;
+        coverage = 0.0, treat_times = [0.0], t_intro = 0.0, I0 = 0.01, tspan = (0.0, 10.0)
+    )
     0 <= coverage <= 1 || throw(ArgumentError("coverage must be in [0, 1]"))
-    return ProbioticSLIProblem(p, treatment, float(coverage), collect(float.(treat_times)),
-        float(t_intro), float(I0), (float(tspan[1]), float(tspan[2])))
+    return ProbioticSLIProblem(
+        p, treatment, float(coverage), collect(float.(treat_times)),
+        float(t_intro), float(I0), (float(tspan[1]), float(tspan[2]))
+    )
 end
 
-function CommonSolve.solve(prob::ProbioticSLIProblem, alg = Tsit5(); dt = 0.01,
-        abstol = 1e-10, reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::ProbioticSLIProblem, alg = Tsit5(); dt = 0.01,
+        abstol = 1.0e-10, reltol = 1.0e-8, kwargs...
+    )
     p, (t0, t1) = prob.p, prob.tspan
-    events = Tuple{Float64,Symbol}[(t, :treat) for t in prob.treat_times if t0 <= t < t1]
+    events = Tuple{Float64, Symbol}[(t, :treat) for t in prob.treat_times if t0 <= t < t1]
     t0 <= prob.t_intro < t1 && push!(events, (prob.t_intro, :introduce))
     push!(events, (t1, :stop))
     sort!(events; by = e -> (e[1], e[2] === :introduce))      # treat before Bsal at a tie
@@ -276,8 +296,10 @@ function CommonSolve.solve(prob::ProbioticSLIProblem, alg = Tsit5(); dt = 0.01,
     t = t0
     clock = Ref(t0)                                  # time of the last application
     for (te, kind) in events
-        t = probiotic_advance!(u, t, te, probiotic_sli_rhs!, (p, prob.treatment, clock), alg,
-            ts, us; dt, abstol, reltol, kwargs...)
+        t = probiotic_advance!(
+            u, t, te, probiotic_sli_rhs!, (p, prob.treatment, clock), alg,
+            ts, us; dt, abstol, reltol, kwargs...
+        )
         if kind === :treat
             clock[] = te
             for i in (1, 3, 5)
@@ -294,12 +316,16 @@ function CommonSolve.solve(prob::ProbioticSLIProblem, alg = Tsit5(); dt = 0.01,
     after = findall(>=(prob.t_intro), ts)
     rel = hosts[after] ./ p.K
     span = ts[after[end]] - ts[after[1]]
-    mean_hosts = span > 0 ? sum((rel[i] + rel[i + 1]) / 2 * (ts[after[i + 1]] - ts[after[i]])
-        for i in 1:(length(after) - 1)) / span : rel[end]
-    return (t = ts, hosts = hosts, treated = [x[2] + x[4] + x[6] for x in us],
+    mean_hosts = span > 0 ? sum(
+            (rel[i] + rel[i + 1]) / 2 * (ts[after[i + 1]] - ts[after[i]])
+            for i in 1:(length(after) - 1)
+        ) / span : rel[end]
+    return (
+        t = ts, hosts = hosts, treated = [x[2] + x[4] + x[6] for x in us],
         infectious = infectious, min_hosts = minimum(rel), mean_hosts = mean_hosts,
         final_hosts = rel[end],
-        final_prevalence = hosts[end] > 0 ? max(infectious[end], 0.0) / hosts[end] : 0.0)
+        final_prevalence = hosts[end] > 0 ? max(infectious[end], 0.0) / hosts[end] : 0.0,
+    )
 end
 
 # Relative transmission from a treated host: it is infected (1 − efficacy) times as often,
@@ -307,7 +333,7 @@ end
 # (b + d_I)/(b + (1 − tolerance) d_I) at the disease-free state (where d + γK = b).
 function relative_transmission(p::SchmidtParameters, t::MicrobiomeTreatment)
     return (1 - t.efficacy) * (1 - t.shedding_reduction) * (p.b + p.d_I) /
-           (p.b + (1 - t.tolerance) * p.d_I)
+        (p.b + (1 - t.tolerance) * p.d_I)
 end
 
 """
@@ -379,8 +405,10 @@ function probiotic_pond_flows(emit::F, u, q, t) where {F}
     emit(5, 10, on * st.adult_relative_susceptibility * p.ν * Z * AU)
     emit(10, 5, st.adult_clearance * AY); emit(10, 0, (p.μA + st.adult_disease_death) * AY)
     # zoospores (7)
-    emit(0, 7, p.ρ * (PYU + (1 - g * tr.shedding_reduction) * PYT) +
-               on * st.adult_relative_shedding * p.ρ * AY + p.γ * Z * exp(-p.φ * Z))
+    emit(
+        0, 7, p.ρ * (PYU + (1 - g * tr.shedding_reduction) * PYT) +
+            on * st.adult_relative_shedding * p.ρ * AY + p.γ * Z * exp(-p.φ * Z)
+    )
     emit(7, 0, p.μZ * Z)
     return δ * (PT / Pref - E)
 end
@@ -403,9 +431,9 @@ end
 function tau_leap!(u, flows::F, q, t, tn, dt, rng; continuous::Int = 0) where {F}
     k = length(u)
     rates, dests = [Float64[] for _ in 1:k], [Int[] for _ in 1:k]
-    births = Tuple{Int,Float64}[]
+    births = Tuple{Int, Float64}[]
     Δ = zeros(k)
-    while t < tn - 1e-12
+    while t < tn - 1.0e-12
         h = min(dt, tn - t)
         foreach(empty!, rates); foreach(empty!, dests); empty!(births)
         dc = flows(u, q, t) do from, to, f
@@ -495,30 +523,40 @@ struct ProbioticPondProblem
     stages::PostMetamorphicInfection
     redose_days::Vector{Float64}
 end
-function ProbioticPondProblem(p::MitchellParameters, treatment::MicrobiomeTreatment;
+function ProbioticPondProblem(
+        p::MitchellParameters, treatment::MicrobiomeTreatment;
         stage::Symbol = :tadpoles, coverage = 0.0, years::Integer = 35,
         treat_years = 0:(years - 1), maternal = 0.0, adult_seeding = 0.0,
-        spinup::Integer = 100, Z0 = 1e4, A0 = p.K / 2, toad_limit = 50.0, bd_limit = 100.0,
-        stages::PostMetamorphicInfection = PostMetamorphicInfection(), redose_days = Float64[])
+        spinup::Integer = 100, Z0 = 1.0e4, A0 = p.K / 2, toad_limit = 50.0, bd_limit = 100.0,
+        stages::PostMetamorphicInfection = PostMetamorphicInfection(), redose_days = Float64[]
+    )
     stage in (:tadpoles, :adults) || throw(ArgumentError("stage must be :tadpoles or :adults"))
-    (stages.adult_exposure_days == 0 || stage === :tadpoles) || throw(ArgumentError(
-        "infected adults (adult_exposure_days > 0) are untreated; use stage = :tadpoles"))
+    (stages.adult_exposure_days == 0 || stage === :tadpoles) || throw(
+        ArgumentError(
+            "infected adults (adult_exposure_days > 0) are untreated; use stage = :tadpoles"
+        )
+    )
     stages.adult_exposure_days < 365 ||
         throw(ArgumentError("adult_exposure_days must be less than a year"))
     (0 <= coverage <= 1 && 0 <= maternal <= 1 && adult_seeding >= 0) ||
         throw(ArgumentError("need coverage, maternal in [0, 1] and adult_seeding ≥ 0"))
-    return ProbioticPondProblem(p, treatment, stage, float(coverage), collect(Int, treat_years),
+    return ProbioticPondProblem(
+        p, treatment, stage, float(coverage), collect(Int, treat_years),
         float(maternal), float(adult_seeding), Int(years), Int(spinup), float(Z0), float(A0),
-        float(toad_limit), float(bd_limit), stages, collect(Float64, redose_days))
+        float(toad_limit), float(bd_limit), stages, collect(Float64, redose_days)
+    )
 end
 
-function CommonSolve.solve(prob::ProbioticPondProblem, alg = Tsit5(); abstol = 1e-6,
-        reltol = 1e-8, rng::Union{Nothing,AbstractRNG} = nothing, dt = 1 / 365, kwargs...)
+function CommonSolve.solve(
+        prob::ProbioticPondProblem, alg = Tsit5(); abstol = 1.0e-6,
+        reltol = 1.0e-8, rng::Union{Nothing, AbstractRNG} = nothing, dt = 1 / 365, kwargs...
+    )
     p, tr = prob.p, prob.treatment
     chance = rng !== nothing
     # a share `f` of `n` (deterministic) or a binomial draw; a mean `m` or a Poisson draw
-    share(n, f) = chance ? float(rand(rng, Binomial(round(Int, n), clamp(f, 0.0, 1.0)))) : n * f
-    count_(m) = chance ? float(rand(rng, Poisson(m))) : m
+    share(n, f) = rng === nothing ? n * f :
+        float(rand(rng, Binomial(round(Int, n), clamp(f, 0.0, 1.0))))
+    count_(m) = rng === nothing ? m : float(rand(rng, Poisson(m)))
     0 <= p.t1 < p.t2 < 1 || throw(ArgumentError("need 0 ≤ t1 < t2 < 1 (fractions of a year)"))
     clock = Ref(float(-prob.spinup))
     st = prob.stages
@@ -529,15 +567,18 @@ function CommonSolve.solve(prob::ProbioticPondProblem, alg = Tsit5(); abstol = 1
     u = [0.0, 0.0, 0.0, 0.0, prob.A0, 0.0, 0.0, 0.0, 0.0, 0.0]
     # infected adults that shed keep Bd going over the winter
     carriers() = stay > 0 && st.adult_relative_shedding > 0 && u[10] >= 1
-    cohorts = Tuple{Float64,Float64}[]
-    events = Tuple{Float64,Symbol,Int}[]
+    cohorts = Tuple{Float64, Float64}[]
+    events = Tuple{Float64, Symbol, Int}[]
     for y in -prob.spinup:(prob.years - 1)
         push!(events, (y + p.t1, :birth, y), (y + p.t2, :metamorphosis, y))
         stay > 0 && push!(events, (y + p.t1 + stay, :adults_leave, y))
         if prob.stage === :tadpoles && y in prob.treat_years
             for d in prob.redose_days
-                0 < d / 365 < p.t2 - p.t1 || throw(ArgumentError(
-                    "redose_days must fall inside the tadpole season"))
+                0 < d / 365 < p.t2 - p.t1 || throw(
+                    ArgumentError(
+                        "redose_days must fall inside the tadpole season"
+                    )
+                )
                 push!(events, (y + p.t1 + d / 365, :redose, y))
             end
         end
@@ -545,11 +586,16 @@ function CommonSolve.solve(prob::ProbioticPondProblem, alg = Tsit5(); abstol = 1
     push!(events, (0.0, :introduce, 0), (float(prob.years), :stop, prob.years))
     filter!(e -> e[1] <= prob.years, events)
     sort!(events; by = first)
-    out = (t = Float64[], A = Float64[], A_treated = Float64[], Z = Float64[],
-        tadpoles_treated = Float64[])
-    step!(t, tn) = chance ? tau_leap!(u, probiotic_pond_flows, q, t, tn, dt, rng; continuous = 8) :
-        probiotic_advance!(u, t, tn, probiotic_pond_rhs!, q, alg, nothing, nothing;
-            dt = Float64[], save_everystep = false, abstol, reltol, kwargs...)
+    out = (
+        t = Float64[], A = Float64[], A_treated = Float64[], Z = Float64[],
+        tadpoles_treated = Float64[],
+    )
+    step!(t, tn) = rng === nothing ?
+        probiotic_advance!(
+            u, t, tn, probiotic_pond_rhs!, q, alg, nothing, nothing;
+            dt = Float64[], save_everystep = false, abstol, reltol, kwargs...
+        ) :
+        tau_leap!(u, probiotic_pond_flows, q, t, tn, dt, rng; continuous = 8)
     t = float(-prob.spinup)
     A_disease_free = NaN
     for (te, kind, y) in events
@@ -598,7 +644,7 @@ function CommonSolve.solve(prob::ProbioticPondProblem, alg = Tsit5(); abstol = 1
             sT = sU + g * tr.tolerance * (1 - sU)
             j = exp(-p.μJ * p.ω)                     # survival from metamorphosis to age ω
             survivors = share(u[1], (1 - qU + qU * sU) * j) + share(u[2], (1 - qT + qT * sT) * j) +
-                        share(u[3], sU * j) + share(u[9], sT * j)
+                share(u[3], sU * j) + share(u[9], sT * j)
             push!(cohorts, (te + p.ω, survivors))
             u[1] = u[2] = u[3] = u[9] = 0.0
         elseif kind === :introduce
@@ -615,9 +661,13 @@ function CommonSolve.solve(prob::ProbioticPondProblem, alg = Tsit5(); abstol = 1
     end
     late = findall(>=(prob.years - 10), out.t)
     bd_now = (chance ? u[7] >= 1 || u[3] + u[9] >= 1 : u[7] >= prob.bd_limit) || carriers()
-    return merge(out, (toads_persist = u[5] + u[6] + u[10] > 0, bd_persist = bd_now,
-        A_disease_free = A_disease_free, A_final = u[5] + u[6] + u[10],
-        A_mean = sum(out.A[late]) / length(late)))
+    return merge(
+        out, (
+            toads_persist = u[5] + u[6] + u[10] > 0, bd_persist = bd_now,
+            A_disease_free = A_disease_free, A_final = u[5] + u[6] + u[10],
+            A_mean = sum(out.A[late]) / length(late),
+        )
+    )
 end
 
 # ---------------------------------------------------------------------------------------
@@ -633,8 +683,12 @@ not in the `:runaway` regime of the load tipping model). `NaN` if even full cove
 enough.
 """
 function critical_coverage(p::BriggsParameters; c, c_treated, h, N::Integer, ε = 0.0)
-    safe(k) = pooled_load_equilibria(p; c = vcat(fill(float(c_treated), k),
-        fill(float(c), N - k)), h, ε).regime !== :runaway
+    safe(k) = pooled_load_equilibria(
+        p; c = vcat(
+            fill(float(c_treated), k),
+            fill(float(c), N - k)
+        ), h, ε
+    ).regime !== :runaway
     safe(0) && return 0.0
     safe(N) || return NaN
     lo, hi = 0, N
@@ -658,7 +712,7 @@ frog or a vector with one value per frog, so frogs can differ in their defences.
 `solve(prob; rng)` returns daily `alive`, `treated` and `mean_load`, and `death_day` for each
 frog (`0` for survivors).
 """
-struct ProbioticLoadProblem{P<:BriggsParameters}
+struct ProbioticLoadProblem{P <: BriggsParameters}
     p::P
     treatment::MicrobiomeTreatment
     c::Vector{Float64}
@@ -670,19 +724,25 @@ struct ProbioticLoadProblem{P<:BriggsParameters}
     treat_days::Vector{Int}
     days::Int
 end
-function ProbioticLoadProblem(p::BriggsParameters, treatment::MicrobiomeTreatment; c,
+function ProbioticLoadProblem(
+        p::BriggsParameters, treatment::MicrobiomeTreatment; c,
         c_treated, h, N::Integer, ε = 0.0, coverage = 0.0, treat_days = [0],
-        days::Integer = 365)
+        days::Integer = 365
+    )
     N > 0 || throw(ArgumentError("need N > 0"))
     cs, cts = per_host(c, N, "c"), per_host(c_treated, N, "c_treated")
     (all(>=(0), cs) && all(>=(0), cts) && h > 0 && ε >= 0 && 0 <= coverage <= 1) ||
         throw(ArgumentError("need c, c_treated, ε ≥ 0, h > 0, N > 0, coverage in [0, 1]"))
-    return ProbioticLoadProblem(p, treatment, cs, cts, float(h), Int(N),
-        float(ε), float(coverage), collect(Int, treat_days), Int(days))
+    return ProbioticLoadProblem(
+        p, treatment, cs, cts, float(h), Int(N),
+        float(ε), float(coverage), collect(Int, treat_days), Int(days)
+    )
 end
 
-function CommonSolve.solve(prob::ProbioticLoadProblem, alg = Tsit5();
-        rng::AbstractRNG = Random.default_rng(), abstol = 1e-6, reltol = 1e-6, kwargs...)
+function CommonSolve.solve(
+        prob::ProbioticLoadProblem, alg = Tsit5();
+        rng::AbstractRNG = Random.default_rng(), abstol = 1.0e-6, reltol = 1.0e-6, kwargs...
+    )
     p, tr = prob.p, prob.treatment
     ids = collect(1:prob.N)                     # frogs still alive
     S = zeros(prob.N)
@@ -691,8 +751,10 @@ function CommonSolve.solve(prob::ProbioticLoadProblem, alg = Tsit5();
     E = 0.0
     revert = -expm1(-reversion_rate(tr))        # daily probability of losing the microbiome
     decay = exp(-reservoir_rate(tr))
-    out = (alive = zeros(Int, prob.days), treated = zeros(Int, prob.days),
-        mean_load = fill(NaN, prob.days))
+    out = (
+        alive = zeros(Int, prob.days), treated = zeros(Int, prob.days),
+        mean_load = fill(NaN, prob.days),
+    )
     death_day = zeros(Int, prob.N)
     for day in 1:prob.days
         n = length(ids)
@@ -703,8 +765,12 @@ function CommonSolve.solve(prob::ProbioticLoadProblem, alg = Tsit5();
             end
         end
         c = [treated[i] ? prob.c_treated[ids[i]] : prob.c[ids[i]] for i in 1:n]
-        r = solve(LoadTippingProblem(p; c, h = prob.h, N = n, ε = prob.ε, S0 = S, Z0 = Z,
-            tspan = (0.0, 1.0)), alg; abstol, reltol, save_everystep = false, kwargs...)
+        r = solve(
+            LoadTippingProblem(
+                p; c, h = prob.h, N = n, ε = prob.ε, S0 = S, Z0 = Z,
+                tspan = (0.0, 1.0)
+            ), alg; abstol, reltol, save_everystep = false, kwargs...
+        )
         SciMLBase.successful_retcode(r.sol) || error("treated load model: solver failed on day $day")
         final = r.sol.u[end]
         Z = max(final[end], 0.0)

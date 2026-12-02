@@ -51,7 +51,7 @@ end
 
 StructuredPopulationCore.ContinuousDomain(m::IPMMesh) = m.domain
 
-Base.propertynames(::IPMMesh, private::Bool=false) = (:lower, :upper, :n, :domain)
+Base.propertynames(::IPMMesh, private::Bool = false) = (:lower, :upper, :n, :domain)
 
 function Base.getproperty(m::IPMMesh, s::Symbol)
     d = getfield(m, :domain)
@@ -121,24 +121,30 @@ The within-season adult kernel of Wilber et al. (2017) at `temperature` (°C), t
 forms with survival on the z-scored load, `logit s = b00 + b10 (x − surv_mean)/surv_sd`
 (see [`Wilber2017Parameters`](@ref)).
 """
-struct IPMKernel{S,G,L,G0<:UnivariateDistribution}
+struct IPMKernel{S, G, L, G0 <: UnivariateDistribution}
     survival::S
     growth::G
     loss::L
     initial_load::G0
     uninfected_survival::Float64
-    function IPMKernel(survival::S, growth::G, loss::L, initial_load::G0,
-                       uninfected_survival::Real) where {S,G,L,G0<:UnivariateDistribution}
+    function IPMKernel(
+            survival::S, growth::G, loss::L, initial_load::G0,
+            uninfected_survival::Real
+        ) where {S, G, L, G0 <: UnivariateDistribution}
         0 <= uninfected_survival <= 1 ||
             throw(ArgumentError("uninfected_survival must lie in [0, 1]"))
-        return new{S,G,L,G0}(survival, growth, loss, initial_load,
-                             Float64(uninfected_survival))
+        return new{S, G, L, G0}(
+            survival, growth, loss, initial_load,
+            Float64(uninfected_survival)
+        )
     end
 end
 
-function IPMKernel(; survival, growth, loss=Returns(0.0),
-                   initial_load::UnivariateDistribution,
-                   uninfected_survival::Real=1.0)
+function IPMKernel(;
+        survival, growth, loss = Returns(0.0),
+        initial_load::UnivariateDistribution,
+        uninfected_survival::Real = 1.0
+    )
     return IPMKernel(survival, growth, loss, initial_load, uninfected_survival)
 end
 
@@ -185,8 +191,10 @@ end
 
 # Probability mass of `d` in each bin: the midpoint rule (h × density at the midpoint, as
 # Wilber et al. 2016 and Rees et al. 2014 do) or the exact bin integral from the cdf.
-function _bin_masses!(out, d::UnivariateDistribution, mesh::IPMMesh, ys, edges,
-                      integration::Symbol, eviction::Symbol)
+function _bin_masses!(
+        out, d::UnivariateDistribution, mesh::IPMMesh, ys, edges,
+        integration::Symbol, eviction::Symbol
+    )
     h = meshwidth(mesh)
     if integration === :midpoint
         @inbounds for i in eachindex(ys)
@@ -195,7 +203,7 @@ function _bin_masses!(out, d::UnivariateDistribution, mesh::IPMMesh, ys, edges,
     else
         c = cdf(d, edges[1])
         @inbounds for i in eachindex(ys)
-            c2 = cdf(d, edges[i+1])
+            c2 = cdf(d, edges[i + 1])
             out[i] = c2 - c
             c = c2
         end
@@ -225,8 +233,10 @@ Discretise the kernel on `mesh`.
 
 [`eviction`](@ref) measures how much is lost; [`mesh_convergence`](@ref) checks the mesh size.
 """
-function discretize(k::IPMKernel, mesh::IPMMesh; integration::Symbol=:midpoint,
-                    eviction::Symbol=:none)
+function discretize(
+        k::IPMKernel, mesh::IPMMesh; integration::Symbol = :midpoint,
+        eviction::Symbol = :none
+    )
     integration in IPM_INTEGRATION ||
         throw(ArgumentError("integration must be one of $IPM_INTEGRATION"))
     eviction in IPM_EVICTION ||
@@ -243,11 +253,13 @@ function discretize(k::IPMKernel, mesh::IPMMesh; integration::Symbol=:midpoint,
     end
     P = if integration === :midpoint
         ev = eviction === :boundary ?
-             IntegralProjectionModels.DiscreteExtrema :
-             IntegralProjectionModels.NoCorrection
-        pk = IntegralProjectionModels.PKernel(x -> k.survival(x) * (1 - k.loss(x)),
-                                              _DistGrowth(k.growth), mesh.domain;
-                                              eviction=ev)
+            IntegralProjectionModels.DiscreteExtrema :
+            IntegralProjectionModels.NoCorrection
+        pk = IntegralProjectionModels.PKernel(
+            x -> k.survival(x) * (1 - k.loss(x)),
+            _DistGrowth(k.growth), mesh.domain;
+            eviction = ev
+        )
         Matrix{Float64}(IntegralProjectionModels.materialize(pk))
     else
         M = Matrix{Float64}(undef, n, n)
@@ -260,8 +272,10 @@ function discretize(k::IPMKernel, mesh::IPMMesh; integration::Symbol=:midpoint,
         end
         M
     end
-    rec = _bin_masses!(Vector{Float64}(undef, n), k.initial_load, mesh, ys, edges,
-                       integration, eviction)
+    rec = _bin_masses!(
+        Vector{Float64}(undef, n), k.initial_load, mesh, ys, edges,
+        integration, eviction
+    )
     return DiscretizedIPM(mesh, P, lossv, rec, k.uninfected_survival)
 end
 
@@ -282,23 +296,46 @@ function projection_matrix(d::DiscretizedIPM, φ::Real)
     0 <= φ <= 1 || throw(DomainError(φ, "φ must be a probability"))
     s0 = d.uninfected_survival
     mk = IntegralProjectionModels.MegaKernel(;
-                                             states=(uninfected=DiscreteDomain([:S]),
-                                                     infected=d.mesh.domain),
-                                             uninfected_to_uninfected=IntegralProjectionModels.MatrixKernel(fill(Float64(s0 *
-                                                                                                                         (1 -
-                                                                                                                          φ)),
-                                                                                                                 1,
-                                                                                                                 1)),
-                                             infected_to_uninfected=IntegralProjectionModels.MatrixKernel(reshape(d.loss,
-                                                                                                                  1,
-                                                                                                                  :)),
-                                             uninfected_to_infected=IntegralProjectionModels.MatrixKernel(reshape(Float64(s0 *
-                                                                                                                          φ) .*
-                                                                                                                  d.recruitment,
-                                                                                                                  :,
-                                                                                                                  1)),
-                                             infected_to_infected=IntegralProjectionModels.MatrixKernel(d.P))
-    return IntegralProjectionModels.materialize(mk)
+        states = (
+            uninfected = DiscreteDomain([:S]),
+            infected = d.mesh.domain,
+        ),
+        uninfected_to_uninfected = IntegralProjectionModels.MatrixKernel(
+            fill(
+                Float64(
+                    s0 *
+                        (
+                        1 -
+                            φ
+                    )
+                ),
+                1,
+                1
+            )
+        ),
+        infected_to_uninfected = IntegralProjectionModels.MatrixKernel(
+            reshape(
+                d.loss,
+                1,
+                :
+            )
+        ),
+        uninfected_to_infected = IntegralProjectionModels.MatrixKernel(
+            reshape(
+                Float64(
+                    s0 *
+                        φ
+                ) .*
+                    d.recruitment,
+                :,
+                1
+            )
+        ),
+        infected_to_infected = IntegralProjectionModels.MatrixKernel(d.P)
+    )
+    M = IntegralProjectionModels.materialize(mk)
+    M isa AbstractMatrix || error("expected a 2D projection matrix")
+    return M isa Matrix{Float64} ? M : Matrix{Float64}(M)
 end
 
 # One step of the IPM, u = [S; n], without forming the full matrix.
@@ -355,9 +392,9 @@ the authors' `absorption_times`). Multiply by the time step for a duration.
 """
 function absorption_times(A::AbstractMatrix)
     N = inv(LinearAlgebra.I - A)
-    m = vec(sum(N; dims=1))
-    v = vec(sum(2 .* (N * N) .- N; dims=1)) .- m .^ 2
-    return (mean=m, variance=v)
+    m = vec(sum(N; dims = 1))
+    v = vec(sum(2 .* (N * N) .- N; dims = 1)) .- m .^ 2
+    return (mean = m, variance = v)
 end
 
 """
@@ -371,10 +408,12 @@ probability, for a host at each midpoint, that its next load lies outside `[lowe
 """
 function eviction(k::IPMKernel, mesh::IPMMesh)
     g = _DistGrowth(k.growth)
-    growth = [sum(IntegralProjectionModels.growth_tails(g, x, mesh.domain))
-              for x in meshpoints(mesh)]
+    growth = [
+        sum(IntegralProjectionModels.growth_tails(g, x, mesh.domain))
+            for x in meshpoints(mesh)
+    ]
     init = cdf(k.initial_load, mesh.lower) + ccdf(k.initial_load, mesh.upper)
-    return (growth=growth, initial=init)
+    return (growth = growth, initial = init)
 end
 
 """
@@ -385,13 +424,15 @@ Evaluate a scalar summary `f(n)` of an IPM discretised with `n` bins for each `n
 is true when the last change is below `rtol`. For example
 `mesh_convergence(n -> population_growth_rate(p; temperature = 20, mesh = IPMMesh(-5, 18, n)), [25, 50, 100, 200])`.
 """
-function mesh_convergence(f, sizes; rtol::Real=1e-3)
+function mesh_convergence(f, sizes; rtol::Real = 1.0e-3)
     issorted(sizes) && length(sizes) >= 2 ||
         throw(ArgumentError("need at least two increasing mesh sizes"))
     vals = [float(f(n)) for n in sizes]
-    rel = [abs(vals[i] - vals[i-1]) / max(abs(vals[i]), eps()) for i in 2:length(vals)]
-    return (sizes=collect(sizes), values=vals, relative_change=rel,
-            converged=rel[end] < rtol)
+    rel = [abs(vals[i] - vals[i - 1]) / max(abs(vals[i]), eps()) for i in 2:length(vals)]
+    return (
+        sizes = collect(sizes), values = vals, relative_change = rel,
+        converged = rel[end] < rtol,
+    )
 end
 
 """
@@ -428,9 +469,11 @@ function load_summary(mesh::IPMMesh, u::AbstractVector)
     total = u[1] + Ni
     m = Ni > 0 ? dot(Iv, ys) / Ni : NaN
     v = Ni > 0 ? dot(Iv, ys .^ 2) / Ni - m^2 : NaN
-    return (total=total, uninfected=u[1], infected=Ni,
-            prevalence=total > 0 ? Ni / total : NaN, mean=m, variance=v,
-            vm_ratio=v / m)
+    return (
+        total = total, uninfected = u[1], infected = Ni,
+        prevalence = total > 0 ? Ni / total : NaN, mean = m, variance = v,
+        vm_ratio = v / m,
+    )
 end
 
 # --- Additions for Wilber et al. (2017): environmental reservoir and demographic stochasticity --
@@ -465,9 +508,11 @@ Returns `total` (`R0` with the pool), `host` (`R0` without it, `β = 0`; the met
 [`basic_reproduction_number`](@ref) for a [`DiscretizedIPM`](@ref)) and `environment`
 (`total − host`, the pool's contribution, `β fᵀ(I − P)⁻¹ s0 G0 / (1 − ν)`).
 """
-function reservoir_reproduction_number(d::DiscretizedIPM; host_transmission,
-                                       pool_transmission::Real, shedding,
-                                       pool_survival::Real)
+function reservoir_reproduction_number(
+        d::DiscretizedIPM; host_transmission,
+        pool_transmission::Real, shedding,
+        pool_survival::Real
+    )
     n = d.mesh.n
     0 <= pool_survival < 1 ||
         throw(DomainError(pool_survival, "pool_survival must lie in [0, 1)"))
@@ -475,13 +520,13 @@ function reservoir_reproduction_number(d::DiscretizedIPM; host_transmission,
     f = _per_bin(shedding, n)
     U = zeros(n + 1, n + 1)
     U[1:n, 1:n] .= d.P
-    U[n+1, 1:n] .= f
-    U[n+1, n+1] = pool_survival
+    U[n + 1, 1:n] .= f
+    U[n + 1, n + 1] = pool_survival
     b = vcat(d.uninfected_survival .* d.recruitment, 0.0)
     w = (LinearAlgebra.I - U) \ b
     host = dot(t, @view w[1:n])
-    total = host + pool_transmission * w[n+1]
-    return (total=total, host=host, environment=total - host)
+    total = host + pool_transmission * w[n + 1]
+    return (total = total, host = host, environment = total - host)
 end
 
 """
@@ -501,8 +546,10 @@ integer numbers `n` of individuals in each state:
 `T + F` is the mean projection matrix. [`demographic_projection!`](@ref) writes into an
 existing vector.
 """
-function demographic_projection(rng::AbstractRNG, T::AbstractMatrix, F::AbstractMatrix,
-                                n::AbstractVector)
+function demographic_projection(
+        rng::AbstractRNG, T::AbstractMatrix, F::AbstractMatrix,
+        n::AbstractVector
+    )
     return demographic_projection!(rng, zeros(size(T, 1)), T, F, n)
 end
 
@@ -550,8 +597,10 @@ end
 In-place [`demographic_projection`](@ref), delegating to
 `StructuredPopulationCore.demographic_step!`; `out` is overwritten.
 """
-function demographic_projection!(rng::AbstractRNG, out::AbstractVector, T::AbstractMatrix,
-                                 F::AbstractMatrix, n::AbstractVector)
+function demographic_projection!(
+        rng::AbstractRNG, out::AbstractVector, T::AbstractMatrix,
+        F::AbstractMatrix, n::AbstractVector
+    )
     N = size(T, 1)
     (size(T) == (N, N) && size(F) == (N, N) && length(n) == N && length(out) == N) ||
         throw(DimensionMismatch("T and F must be square and match n and out"))

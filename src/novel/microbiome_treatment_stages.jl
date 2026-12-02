@@ -38,7 +38,7 @@ function probiotic_larval_rhs!(du, u, q, t)
     birthsT = p.b * out / m * (ST + τ * (LT + IT))
     # adults
     du[1] = m * (WSU + (1 - r) * WST) + (1 - c) * m * (WIU + (1 - r) * WIT) - dd * SU -
-            λA * SU + ω * ST - aA * SU
+        λA * SU + ω * ST - aA * SU
     du[2] = r * m * WST + (1 - c) * r * m * WIT - dd * ST - (1 - e) * λA * ST - ω * ST + aA * SU
     du[3] = c * m * (WIU + (1 - r) * WIT) + λA * SU - (dd + p.e) * LU + ω * LT - aA * LU
     du[4] = c * r * m * WIT + (1 - e) * λA * ST - (dd + p.e) * LT - ω * LT + aA * LU
@@ -68,7 +68,7 @@ treated. Bsal (`I0` infectious adults per ha) arrives at `t_intro`. Time in year
 `infectious`, and `min_adults`, `mean_adults`, `final_adults` (fractions of `K`, after
 `t_intro`), `final_treated` (treated fraction of adults) and `final_prevalence`.
 """
-struct ProbioticLarvalProblem{P<:SchmidtParameters}
+struct ProbioticLarvalProblem{P <: SchmidtParameters}
     p::P
     stage::BsalLarvalStage
     treatment::MicrobiomeTreatment
@@ -79,27 +79,33 @@ struct ProbioticLarvalProblem{P<:SchmidtParameters}
     maternal::Float64
     t_intro::Float64
     I0::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function ProbioticLarvalProblem(p::SchmidtParameters, stage::BsalLarvalStage,
+function ProbioticLarvalProblem(
+        p::SchmidtParameters, stage::BsalLarvalStage,
         treatment::MicrobiomeTreatment; treat::Symbol = :adults, coverage = 0.0,
         treat_times = [0.0], retention = 0.0, maternal = 0.0, t_intro = 0.0, I0 = 0.01,
-        tspan = (0.0, 10.0))
+        tspan = (0.0, 10.0)
+    )
     treat in (:adults, :larvae, :both) ||
         throw(ArgumentError("treat must be :adults, :larvae or :both"))
     (0 <= coverage <= 1 && 0 <= retention <= 1 && 0 <= maternal <= 1) ||
         throw(ArgumentError("coverage, retention and maternal must be in [0, 1]"))
-    return ProbioticLarvalProblem(p, stage, treatment, treat, float(coverage),
+    return ProbioticLarvalProblem(
+        p, stage, treatment, treat, float(coverage),
         collect(float.(treat_times)), float(retention), float(maternal), float(t_intro),
-        float(I0), (float(tspan[1]), float(tspan[2])))
+        float(I0), (float(tspan[1]), float(tspan[2]))
+    )
 end
 
-function CommonSolve.solve(prob::ProbioticLarvalProblem, alg = Tsit5(); dt = 0.01,
-        abstol = 1e-10, reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::ProbioticLarvalProblem, alg = Tsit5(); dt = 0.01,
+        abstol = 1.0e-10, reltol = 1.0e-8, kwargs...
+    )
     p, (t0, t1) = prob.p, prob.tspan
     clock = Ref(t0)
     q = (p, prob.stage, prob.treatment, prob.retention, prob.maternal, clock)
-    events = Tuple{Float64,Symbol}[(t, :treat) for t in prob.treat_times if t0 <= t < t1]
+    events = Tuple{Float64, Symbol}[(t, :treat) for t in prob.treat_times if t0 <= t < t1]
     t0 <= prob.t_intro < t1 && push!(events, (prob.t_intro, :introduce))
     push!(events, (t1, :stop))
     sort!(events; by = e -> (e[1], e[2] === :introduce))      # treat before Bsal at a tie
@@ -110,8 +116,10 @@ function CommonSolve.solve(prob::ProbioticLarvalProblem, alg = Tsit5(); dt = 0.0
     ts, us = Float64[], Vector{Float64}[]
     t = t0
     for (te, kind) in events
-        t = probiotic_advance!(u, t, te, probiotic_larval_rhs!, q, alg, ts, us; dt, abstol,
-            reltol, kwargs...)
+        t = probiotic_advance!(
+            u, t, te, probiotic_larval_rhs!, q, alg, ts, us; dt, abstol,
+            reltol, kwargs...
+        )
         if kind === :treat
             clock[] = te
             for i in untreated
@@ -128,9 +136,11 @@ function CommonSolve.solve(prob::ProbioticLarvalProblem, alg = Tsit5(); dt = 0.0
     infectious = [x[5] + x[6] for x in us]
     after = findall(>=(prob.t_intro), ts)
     rel = adults[after] ./ p.K
-    return (t = ts, adults = adults, treated_adults = treated,
+    return (
+        t = ts, adults = adults, treated_adults = treated,
         larvae = [sum(@view x[7:10]) for x in us], treated_larvae = [x[8] + x[10] for x in us],
         infectious = infectious, min_adults = minimum(rel), mean_adults = sum(rel) / length(rel),
         final_adults = rel[end], final_treated = adults[end] > 0 ? treated[end] / adults[end] : 0.0,
-        final_prevalence = adults[end] > 0 ? max(infectious[end], 0.0) / adults[end] : 0.0)
+        final_prevalence = adults[end] > 0 ? max(infectious[end], 0.0) / adults[end] : 0.0,
+    )
 end

@@ -54,7 +54,7 @@ Parameters of the Cascades frog projection of Cook et al. (2022), SI Table S2:
 The keyed constructor reads every value from the compendium (`SU` = 0.12 and `ST` = 0.49, the
 posterior means used in the projection).
 """
-Base.@kwdef struct CookParameters{TU,TT}
+Base.@kwdef struct CookParameters{TU, TT}
     SU::TU
     ST::TT
     adult_survival::Vector{Float64}
@@ -68,9 +68,11 @@ end
 function CookParameters(key::Symbol; paired::Bool = true)
     p = parameter_set(key)
     pool(prefix) = [getproperty(p, Symbol(prefix, lpad(i, 2, '0'))) for i in 1:28]
-    return CookParameters(; SU = p.su_mean, ST = p.st_mean, adult_survival = pool("sa_"),
+    return CookParameters(;
+        SU = p.su_mean, ST = p.st_mean, adult_survival = pool("sa_"),
         fecundity = pool("f_"), yopy_ratio = p.yopy_survival_ratio, growth = p.subadult_growth,
-        female_fraction = p.female_fraction, paired)
+        female_fraction = p.female_fraction, paired
+    )
 end
 
 time_unit(::Type{<:CookParameters}) = :year
@@ -93,19 +95,21 @@ metamorph → YOPY → subadult → adult, with adults producing metamorphs.
 `solve(prob; nsims = 1000, rng)` runs the simulations and returns a
 [`CookProjectionSolution`](@ref).
 """
-struct CookProjectionProblem{P<:CookParameters}
+struct CookProjectionProblem{P <: CookParameters}
     p::P
     treated_fraction::Float64
     treated_years::Float64
     years::Int
-    u0::NTuple{4,Int}
+    u0::NTuple{4, Int}
     breeding::Symbol
     schedule::Symbol
 end
 
-function CookProjectionProblem(p::CookParameters; treated_fraction::Real = 0.0,
+function CookProjectionProblem(
+        p::CookParameters; treated_fraction::Real = 0.0,
         treated_years::Real = 0.0, years::Integer = 10, u0 = nothing,
-        breeding::Symbol = :after_survival, schedule::Symbol = :fixed)
+        breeding::Symbol = :after_survival, schedule::Symbol = :fixed
+    )
     0 <= treated_fraction <= 1 && 0 <= treated_years <= 1 ||
         throw(ArgumentError("treated_fraction and treated_years must lie in [0, 1]"))
     breeding in (:after_survival, :before_survival) ||
@@ -115,8 +119,10 @@ function CookProjectionProblem(p::CookParameters; treated_fraction::Real = 0.0,
         c = parameter_set(:cook2022)
         u0 = (c.initial_metamorphs, c.initial_yopy, c.initial_subadults, c.initial_adults)
     end
-    return CookProjectionProblem(p, float(treated_fraction), float(treated_years), Int(years),
-        Tuple(round.(Int, u0)), breeding, schedule)
+    return CookProjectionProblem(
+        p, float(treated_fraction), float(treated_years), Int(years),
+        Tuple(round.(Int, u0)), breeding, schedule
+    )
 end
 
 """
@@ -134,7 +140,7 @@ Use [`cook_growth_rate`](@ref) for the mean and the proportion of simulations wi
 """
 struct CookProjectionSolution{P}
     problem::P
-    states::Array{Int,3}
+    states::Array{Int, 3}
     λ::Vector{Float64}
 end
 
@@ -167,14 +173,16 @@ function _cook_simulate!(out::AbstractMatrix{Int}, prob::CookProjectionProblem, 
         females = rand(rng, Binomial(breeders, p.female_fraction))
         Mn = rand(rng, Poisson(f * females))
         M, Y, S, A = Mn, Yn, Sn, An
-        out[t+1, :] .= (M, Y, S, A)
+        out[t + 1, :] .= (M, Y, S, A)
     end
     return out
 end
 
 # solve(prob::CookProjectionProblem; nsims = 1000, rng) -> CookProjectionSolution
-function CommonSolve.solve(prob::CookProjectionProblem; nsims::Integer = 1000,
-                           rng::AbstractRNG = Random.default_rng())
+function CommonSolve.solve(
+        prob::CookProjectionProblem; nsims::Integer = 1000,
+        rng::AbstractRNG = Random.default_rng()
+    )
     T = prob.years
     X = zeros(Int, T + 1, 4, nsims)
     for s in 1:nsims
@@ -202,19 +210,29 @@ Mean `λ` and the proportion of simulations with `λ > 1` over a grid of treated
 (rows) and treatment frequencies (columns), as in Cook et al. (2022) Fig. 4b. Other keywords
 are passed to [`CookProjectionProblem`](@ref). Returns `(fractions, frequencies, λ, positive)`.
 """
-function cook_treatment_grid(p::CookParameters; fractions = 0:0.2:1, frequencies = 0:0.2:1,
-                             nsims::Integer = 1000, rng::AbstractRNG = Random.default_rng(),
-                             kwargs...)
+function cook_treatment_grid(
+        p::CookParameters; fractions = 0:0.2:1, frequencies = 0:0.2:1,
+        nsims::Integer = 1000, rng::AbstractRNG = Random.default_rng(),
+        kwargs...
+    )
     L = zeros(length(fractions), length(frequencies))
     P = similar(L)
     for (i, q) in enumerate(fractions), (j, r) in enumerate(frequencies)
-        g = cook_growth_rate(solve(CookProjectionProblem(p; treated_fraction = q,
-                                                         treated_years = r, kwargs...);
-                                   nsims, rng))
+        g = cook_growth_rate(
+            solve(
+                CookProjectionProblem(
+                    p; treated_fraction = q,
+                    treated_years = r, kwargs...
+                );
+                nsims, rng
+            )
+        )
         L[i, j], P[i, j] = g.mean, g.positive
     end
-    return (fractions = collect(fractions), frequencies = collect(frequencies), λ = L,
-            positive = P)
+    return (
+        fractions = collect(fractions), frequencies = collect(frequencies), λ = L,
+        positive = P,
+    )
 end
 
 """
@@ -233,8 +251,10 @@ The paper reports only the stochastic simulation. The matrix ignores environment
 demographic variance, so its dominant eigenvalue is larger than the mean simulated `λ`. It is
 provided for sensitivity analysis and is not a published result.
 """
-function cook_projection_matrix(p::CookParameters; treated::Real = 0.0,
-                                breeding::Symbol = :after_survival)
+function cook_projection_matrix(
+        p::CookParameters; treated::Real = 0.0,
+        breeding::Symbol = :after_survival
+    )
     mean_(x) = x isa Real ? float(x) : Distributions.mean(x)
     sa = sum(p.adult_survival) / length(p.adult_survival)
     f = sum(p.fecundity) / length(p.fecundity)

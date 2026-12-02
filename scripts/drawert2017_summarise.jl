@@ -10,7 +10,7 @@ using TOML
 pts = load_drawert2017()
 byid = Dict(r.id => r for r in pts)
 q = parameter_set(:drawert2017)
-out = Dict{String,Any}()
+out = Dict{String, Any}()
 num(rows, k) = [parse(Float64, r[k]) for r in rows]
 r4(x) = round(x; digits = 4)
 
@@ -35,7 +35,8 @@ if !isempty(det)
         "nearest_neighbour_min" => r4(minimum(num(det, "nn"))),
         "nearest_neighbour_median" => r4(median(num(det, "nn"))),
         "nearest_neighbour_printed_min" => r4(minimum(num(det, "nn_printed"))),
-        "nearest_neighbour_printed_median" => r4(median(num(det, "nn_printed"))))
+        "nearest_neighbour_printed_median" => r4(median(num(det, "nn_printed")))
+    )
 end
 
 # --- Baseline sample vs the authors' runs ------------------------------------------------------
@@ -45,8 +46,14 @@ if !isempty(bs)
     w = num(bs, "weight")
     W = sum(w)
     theirs = [byid[parse(Int, r["id"])] for r in bs]
-    their_class = [string(outcome_class(t.frac_frogs_extinct, t.frac_fungus_extinct,
-                                        t.frac_persistence)) for t in theirs]
+    their_class = [
+        string(
+            outcome_class(
+                t.frac_frogs_extinct, t.frac_fungus_extinct,
+                t.frac_persistence
+            )
+        ) for t in theirs
+    ]
     their_group = [string(survival_group(t.mean_surviving, t.std_surviving)) for t in theirs]
     ours_class = [r["outcome_class"] for r in bs]
     ours_group = [r["group"] for r in bs]
@@ -70,21 +77,27 @@ if !isempty(bs)
         a = round(Int, 30 * parse(Float64, r["frac_frogs_extinct"]))
         c = round(Int, 30 * t.frac_frogs_extinct)
         push!(pf, fisher_p(a, 30 - a, c, 30 - c))
-        push!(pm, welch_p(parse(Float64, r["mean_surviving"]), parse(Float64, r["std_surviving"]),
-                          30, t.mean_surviving, t.std_surviving, 30))
+        push!(
+            pm, welch_p(
+                parse(Float64, r["mean_surviving"]), parse(Float64, r["std_surviving"]),
+                30, t.mean_surviving, t.std_surviving, 30
+            )
+        )
     end
     dm = num(bs, "mean_surviving") .- [t.mean_surviving for t in theirs]
     dfd = num(bs, "mean_days_to_first_death") .- [t.mean_days_to_first_death for t in theirs]
-    groups = Dict{String,Any}()
+    groups = Dict{String, Any}()
     for g in ("A", "B", "C", "D", "E")
         ix = findall(==(g), [r["authors_group"] for r in bs])
         isempty(ix) && continue
-        groups[g] = Dict("n" => length(ix),
+        groups[g] = Dict(
+            "n" => length(ix),
             "same_group" => count(i -> ours_group[i] == g, ix),
             "mean_surviving_ours" => r4(mean(num(bs[ix], "mean_surviving"))),
             "mean_surviving_authors" => r4(mean(theirs[i].mean_surviving for i in ix)),
             "fisher_p_below_0.05" => count(<(0.05), pf[ix]),
-            "welch_p_below_0.05" => count(<(0.05), pm[ix]))
+            "welch_p_below_0.05" => count(<(0.05), pm[ix])
+        )
     end
     out["baseline_sample"] = Dict(
         "n_points" => length(bs), "runs_per_point" => 30, "seed" => SEED,
@@ -99,24 +112,30 @@ if !isempty(bs)
         "welch_mean_surviving_p_below_0.05" => count(<(0.05), pm),
         "mean_surviving_difference_mean" => r4(mean(dm)),
         "mean_surviving_difference_mean_abs" => r4(mean(abs.(dm))),
-        "mean_surviving_correlation" => r4(cor(num(bs, "mean_surviving"),
-                                               [t.mean_surviving for t in theirs])),
+        "mean_surviving_correlation" => r4(
+            cor(
+                num(bs, "mean_surviving"),
+                [t.mean_surviving for t in theirs]
+            )
+        ),
         "days_to_first_death_difference_mean" => r4(mean(dfd)),
         "days_to_first_death_difference_median" => r4(median(dfd)),
         "by_authors_group" => groups,
         "cpu_seconds" => round(sum(num(bs, "seconds")); digits = 1),
-        "authors_cpu_seconds_same_points" => round(sum(t.simulation_time for t in theirs); digits = 1))
+        "authors_cpu_seconds_same_points" => round(sum(t.simulation_time for t in theirs); digits = 1)
+    )
 end
 
 # --- Nu and Sigma models -----------------------------------------------------------------------
 vs = read_rows(joinpath(OUTDIR, "variants_sample.csv"))
 if !isempty(vs)
-    v = Dict{String,Any}()
+    v = Dict{String, Any}()
     for smp in ("random", "groupCD"), var in ("nu", "sigma"), S in ("1.2", "2")
         rows = filter(r -> r["sample"] == smp && r["variant"] == var && r["S_star"] == S, vs)
         isempty(rows) && continue
         ids = [parse(Int, r["id"]) for r in rows]
-        v["$(smp)_$(var)_$(S)"] = Dict("n_points" => length(rows),
+        v["$(smp)_$(var)_$(S)"] = Dict(
+            "n_points" => length(rows),
             "runs_frogs_extinct" => r4(mean(num(rows, "frac_frogs_extinct"))),
             "runs_fungus_extinct" => r4(mean(num(rows, "frac_fungus_extinct"))),
             "runs_persistence" => r4(mean(num(rows, "frac_persistence"))),
@@ -124,7 +143,8 @@ if !isempty(vs)
             "mean_surviving" => r4(mean(num(rows, "mean_surviving"))),
             "baseline_authors_runs_frogs_extinct" => r4(mean(byid[i].frac_frogs_extinct for i in ids)),
             "baseline_authors_runs_persistence" => r4(mean(byid[i].frac_persistence for i in ids)),
-            "baseline_authors_mean_surviving" => r4(mean(byid[i].mean_surviving for i in ids)))
+            "baseline_authors_mean_surviving" => r4(mean(byid[i].mean_surviving for i in ids))
+        )
     end
     v["runs_per_point"] = parse(Int, vs[1]["nruns"])
     out["variants"] = v
@@ -139,35 +159,43 @@ if !isempty(iv)
     end
     Δ(r) = parse(Float64, r["mean_surviving"]) - base[parse(Int, r["id"])]
     filter!(r -> haskey(base, parse(Int, r["id"])), iv)      # skip points still running
-    res = Dict{String,Any}()
+    res = Dict{String, Any}()
     # grid at the representative points
     for id in unique(parse(Int, r["id"]) for r in iv if r["set"] == "grid")
         rows = filter(r -> r["set"] == "grid" && parse(Int, r["id"]) == id && r["strategy"] != "0", iv)
-        g = Dict{String,Any}("baseline_mean_surviving" => r4(base[id]))
+        g = Dict{String, Any}("baseline_mean_surviving" => r4(base[id]))
         for kind in ("clean_frogs", "cull_frogs", "clean_environment"), coded in (false, true)
             rk = filter(r -> r["kind"] == kind && parsebool(r["as_coded"]) == coded, rows)
             isempty(rk) && continue
             key = coded ? kind * "_as_coded" : kind
-            g[key] = Dict("delta" => r4.(Δ.(rk)),
-                          "day" => num(rk, "day"), "fraction" => num(rk, "fraction"),
-                          "positive" => count(r -> Δ(r) >= 0.1 - 1e-12, rk),
-                          "negative" => count(r -> Δ(r) <= -0.1 + 1e-12, rk))
+            g[key] = Dict(
+                "delta" => r4.(Δ.(rk)),
+                "day" => num(rk, "day"), "fraction" => num(rk, "fraction"),
+                "positive" => count(r -> Δ(r) >= 0.1 - 1.0e-12, rk),
+                "negative" => count(r -> Δ(r) <= -0.1 + 1.0e-12, rk)
+            )
         end
         res["grid_$id"] = g
     end
     # random strategies at sampled points, by authors' group
     smp = filter(r -> r["set"] == "sample" && r["strategy"] != "0", iv)
-    for grp in ("A", "B", "C", "D"), kind in ("clean_frogs", "cull_frogs", "clean_environment",
-                                              "clean_environment_as_coded", "placebo")
+    for grp in ("A", "B", "C", "D"), kind in (
+                "clean_frogs", "cull_frogs", "clean_environment",
+                "clean_environment_as_coded", "placebo",
+            )
         coded = endswith(kind, "_as_coded")
         k = coded ? "clean_environment" : kind
-        rk = filter(r -> r["authors_group"] == grp && r["kind"] == k &&
-                         parsebool(r["as_coded"]) == coded, smp)
+        rk = filter(
+            r -> r["authors_group"] == grp && r["kind"] == k &&
+                parsebool(r["as_coded"]) == coded, smp
+        )
         isempty(rk) && continue
         d = Δ.(rk)
-        res["sample_$(grp)_$(kind)"] = Dict("n" => length(rk),
-            "positive" => count(>=(0.1 - 1e-12), d), "negative" => count(<=(-0.1 + 1e-12), d),
-            "mean_delta" => r4(mean(d)))
+        res["sample_$(grp)_$(kind)"] = Dict(
+            "n" => length(rk),
+            "positive" => count(>=(0.1 - 1.0e-12), d), "negative" => count(<=(-0.1 + 1.0e-12), d),
+            "mean_delta" => r4(mean(d))
+        )
     end
     out["interventions"] = res
 end

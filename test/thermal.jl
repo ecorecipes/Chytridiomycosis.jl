@@ -3,28 +3,30 @@
 @testset "Thermal performance curves (Phase 0)" begin
     # Brière from cardinal temperatures: the optimum and peak are where they were put.
     b = Briere(; Tmin = 2.0, Topt = 18.0, Tmax = 27.0, rmax = 1.0)
-    @test thermal_optimum(b) ≈ 18.0 atol = 1e-4
+    @test thermal_optimum(b) ≈ 18.0 atol = 1.0e-4
     @test b(18.0) ≈ 1.0 && b(2.0) == 0 && b(27.0) == 0 && b(30.0) == 0
-    b1 = Briere(; a = 1e-4, Tmin = 2.0, Tmax = 27.0)                     # Brière-1, m = 2
+    b1 = Briere(; a = 1.0e-4, Tmin = 2.0, Tmax = 27.0)                     # Brière-1, m = 2
     @test b1.m == 2
-    @test thermal_optimum(b1) ≈ (4 * 27 + 3 * 2 + sqrt(16 * 27^2 + 9 * 2^2 - 16 * 2 * 27)) / 10 atol = 1e-4
+    @test thermal_optimum(b1) ≈ (4 * 27 + 3 * 2 + sqrt(16 * 27^2 + 9 * 2^2 - 16 * 2 * 27)) / 10 atol = 1.0e-4
     @test_throws ArgumentError Briere(; Tmin = 5.0, Topt = 30.0, Tmax = 25.0, rmax = 1.0)
     @test_throws ArgumentError Briere(; Tmin = 5.0, Tmax = 25.0)
 
     # Cardinal temperature model: exact cardinal values, and Rosso's domain condition.
     ct = CardinalTPC(; Tmin = 4.0, Topt = 21.0, Tmax = 27.0, rmax = 0.5)
     @test ct(21.0) ≈ 0.5 && ct(4.0) == 0 && ct(27.0) == 0
-    @test thermal_optimum(ct) ≈ 21.0 atol = 1e-4
+    @test thermal_optimum(ct) ≈ 21.0 atol = 1.0e-4
     # Bsal's reported optimum (10-15 degC) and growth range (5-22 degC; Martel 2013) fall outside it
     m = parameter_set(:martel2013)
-    @test_throws ArgumentError CardinalTPC(; Tmin = m.T_growth_min_observed,
-        Topt = (m.Topt_lo + m.Topt_hi) / 2, Tmax = m.T_no_growth, rmax = 1.0)
+    @test_throws ArgumentError CardinalTPC(;
+        Tmin = m.T_growth_min_observed,
+        Topt = (m.Topt_lo + m.Topt_hi) / 2, Tmax = m.T_no_growth, rmax = 1.0
+    )
     bsal = Briere(; Tmin = 0.0, Topt = (m.Topt_lo + m.Topt_hi) / 2, Tmax = m.T_no_growth, rmax = 1.0)
     @test bsal(m.T_lethal) == 0 && bsal(m.T_growth_max_observed) > 0
 
     # Gaussian–quadratic: continuous at the optimum, zero from CTmax.
     gq = GaussianQuadratic(; rmax = 2.0, Topt = 20.0, σ = 3.0, CTmax = 26.0)
-    @test gq(20.0) == 2.0 && gq(20.0 + 1e-9) ≈ 2.0 && gq(26.0) == 0 && gq(30.0) == 0
+    @test gq(20.0) == 2.0 && gq(20.0 + 1.0e-9) ≈ 2.0 && gq(26.0) == 0 && gq(30.0) == 0
     @test gq(14.0) ≈ 2 * exp(-1)
 
     # Sharpe–Schoolfield: Arrhenius below the inactivation temperatures.

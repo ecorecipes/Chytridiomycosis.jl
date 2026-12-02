@@ -51,9 +51,11 @@ end
 
 function MitchellParameters(key::Symbol; set::AbstractString = "")
     p = parameter_set(key; set)
-    return MitchellParameters(; t1 = p.t1 / 365, t2 = p.t2 / 365, ω = p.ω / 365, ι = p.ι,
+    return MitchellParameters(;
+        t1 = p.t1 / 365, t2 = p.t2 / 365, ω = p.ω / 365, ι = p.ι,
         ψ = p.ψ, ε = p.ε, μP = p.μP, μJ = p.μJ, μA = p.μA, K = p.K, αP = p.αP, ν = p.ν,
-        ρ = p.ρ, μZ = p.μZ, γ = p.γ, φ = p.φ)
+        ρ = p.ρ, μZ = p.μZ, γ = p.γ, φ = p.φ
+    )
 end
 
 function mitchell_rhs!(du, u, p::MitchellParameters, t)
@@ -87,33 +89,41 @@ struct MitchellPondProblem
     toad_limit::Float64
     bd_limit::Float64
 end
-MitchellPondProblem(p::MitchellParameters; years::Integer = 35, spinup::Integer = 100,
-    Z0 = 1e4, A0 = p.K / 2, toad_limit = 50.0, bd_limit = 100.0) =
+MitchellPondProblem(
+    p::MitchellParameters; years::Integer = 35, spinup::Integer = 100,
+    Z0 = 1.0e4, A0 = p.K / 2, toad_limit = 50.0, bd_limit = 100.0
+) =
     MitchellPondProblem(p, years, spinup, Z0, A0, toad_limit, bd_limit)
 
 function mitchell_advance!(u, t, tnext, p, alg; kwargs...)
     tnext > t || return t
-    sol = solve(ODEProblem(mitchell_rhs!, u, (t, tnext), p), alg; save_everystep = false,
-        kwargs...)
+    sol = solve(
+        ODEProblem(mitchell_rhs!, u, (t, tnext), p), alg; save_everystep = false,
+        kwargs...
+    )
     SciMLBase.successful_retcode(sol) || error("Mitchell model: solver failed after t = $t")
     u .= max.(sol.u[end], 0.0)
     return tnext
 end
 
-function CommonSolve.solve(prob::MitchellPondProblem, alg = Tsit5(); abstol = 1e-6,
-        reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::MitchellPondProblem, alg = Tsit5(); abstol = 1.0e-6,
+        reltol = 1.0e-8, kwargs...
+    )
     p = prob.p
     0 <= p.t1 < p.t2 < 1 || throw(ArgumentError("need 0 ≤ t1 < t2 < 1 (fractions of a year)"))
     u = [0.0, 0.0, 0.0, prob.A0, 0.0]            # PX, PY, M, A, Z
-    cohorts = Tuple{Float64,Float64}[]           # (time the cohort reaches age ω, size then)
-    events = Tuple{Float64,Symbol}[]
+    cohorts = Tuple{Float64, Float64}[]           # (time the cohort reaches age ω, size then)
+    events = Tuple{Float64, Symbol}[]
     for y in -prob.spinup:(prob.years - 1)
         push!(events, (y + p.t1, :birth), (y + p.t2, :metamorphosis))
     end
     push!(events, (0.0, :introduce), (float(prob.years), :stop))
     sort!(events; by = first)
-    out = (t = Float64[], PX = Float64[], PY = Float64[], J = Float64[], A = Float64[],
-        Z = Float64[])
+    out = (
+        t = Float64[], PX = Float64[], PY = Float64[], J = Float64[], A = Float64[],
+        Z = Float64[],
+    )
     t = float(-prob.spinup)
     A_disease_free = NaN
     for (te, kind) in events
@@ -143,6 +153,10 @@ function CommonSolve.solve(prob::MitchellPondProblem, alg = Tsit5(); abstol = 1e
         push!(out.t, te); push!(out.PX, u[1]); push!(out.PY, u[2])
         push!(out.J, u[3] + immature); push!(out.A, u[4]); push!(out.Z, u[5])
     end
-    return merge(out, (toads_persist = u[4] > 0, bd_persist = u[5] >= prob.bd_limit,
-        A_disease_free = A_disease_free))
+    return merge(
+        out, (
+            toads_persist = u[4] > 0, bd_persist = u[5] >= prob.bd_limit,
+            A_disease_free = A_disease_free,
+        )
+    )
 end

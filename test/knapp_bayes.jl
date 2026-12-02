@@ -16,7 +16,7 @@ using Random: Xoshiro
     pr = knapp_prior(m)
     @test keys(pr) == parameter_names(m)
     @test all(d -> d isa LogNormal, values(pr))
-    @test exp(pr.ι.μ) ≈ 1e4 && pr.τ.σ == 1.5
+    @test exp(pr.ι.μ) ≈ 1.0e4 && pr.τ.σ == 1.5
     @test keys(knapp_prior(KnappLoadModel(:applied)))[end] === :K
 
     # posterior = normal prior on the log parameters + log-likelihood
@@ -30,7 +30,7 @@ using Random: Xoshiro
     @test lp ≈ sum(logpdf(d, exp(xi)) + xi for (d, xi) in zip(values(pr), x))
     narrow = merge(pr, (τ = LogNormal(log(300), 0.1),))
     @test LDP.logdensity(KnappPosterior(m; prior = narrow), x) - LDP.logdensity(post, x) ≈
-          logpdf(Normal(log(300), 0.1), x[end]) - logpdf(Normal(pr.τ.μ, pr.τ.σ), x[end])
+        logpdf(Normal(log(300), 0.1), x[end]) - logpdf(Normal(pr.τ.μ, pr.τ.σ), x[end])
     @test_throws ArgumentError KnappPosterior(m; prior = Base.structdiff(pr, NamedTuple{(:τ,)}))
     @test_throws ArgumentError KnappPosterior(m; prior = merge(pr, (τ = Normal(),)))
     @test_throws DimensionMismatch LDP.logdensity(post, x[1:3])
@@ -54,8 +54,8 @@ using Random: Xoshiro
     L = [-(1 + i) * abs(sin(0.37s + i))^(1 + i) - 0.1i for s in 1:S, i in 1:3]
     L[:, 3] .= [-8 * (s / S)^6 for s in 1:S]
     loo = psis_loo(L)
-    @test loo.k ≈ [-1.505769449462016, -1.0702811157670455, 1.3715272111300607] rtol = 1e-8
-    @test loo.pointwise ≈ [-1.3441972020050397, -2.033095918466973, -4.184696388726367] rtol = 1e-8
+    @test loo.k ≈ [-1.505769449462016, -1.0702811157670455, 1.3715272111300607] rtol = 1.0e-8
+    @test loo.pointwise ≈ [-1.3441972020050397, -2.033095918466973, -4.184696388726367] rtol = 1.0e-8
     @test loo.elpd ≈ sum(loo.pointwise)
     lpd = [log(sum(exp.(L[:, i])) / S) for i in 1:3]
     @test loo.p ≈ sum(lpd) - loo.elpd
@@ -63,7 +63,7 @@ using Random: Xoshiro
     # identical draws: leaving one out changes nothing
     flat = repeat([-1.0 -2.0], 50)
     @test psis_loo(flat).pointwise ≈ [-1.0, -2.0]
-    @test psis_loo(flat).p ≈ 0 atol = 1e-12
+    @test psis_loo(flat).p ≈ 0 atol = 1.0e-12
 
     # WAIC: log pointwise predictive density minus the posterior variance
     w = waic(L)
@@ -80,8 +80,10 @@ using Random: Xoshiro
     @test Turing.DynamicPPL.logjoint(tm, (; x = x)) ≈ LDP.logdensity(post, x)
     mn = KnappLoadModel(:none)
     xn = Chytridiomycosis.maximum_likelihood(mn; starts = 1, iters = 1500).x
-    chn = Turing.sample(Xoshiro(1), turing_model(KnappPosterior(mn)), Turing.NUTS(10, 0.8), 10;
-        initial_params = Turing.InitFromParams((; x = xn)), progress = false)
+    chn = Turing.sample(
+        Xoshiro(1), turing_model(KnappPosterior(mn)), Turing.NUTS(10, 0.8), 10;
+        initial_params = Turing.InitFromParams((; x = xn)), progress = false
+    )
     A = Array(chn)
     @test size(A, 1) == 10 && length(A) == 10 * length(xn)
     @test all(isfinite, A)

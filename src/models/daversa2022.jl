@@ -45,8 +45,10 @@ struct DaversaParameters
             throw(ArgumentError("species, β, λ and σ must have the same length"))
         all(>=(0), β) && all(>=(0), λ) && all(>=(0), σ) && γ >= 0 ||
             throw(ArgumentError("rates must be non-negative"))
-        return new(collect(Symbol, species), collect(Float64, β), collect(Float64, λ),
-            collect(Float64, σ), Float64(γ))
+        return new(
+            collect(Symbol, species), collect(Float64, β), collect(Float64, λ),
+            collect(Float64, σ), Float64(γ)
+        )
     end
 end
 DaversaParameters(; species, β, λ, σ, γ) = DaversaParameters(species, β, λ, σ, γ)
@@ -58,8 +60,10 @@ const DAVERSA_CODES = ("S", "T", "F")
 # overrides the base set).
 function _daversa_rate(key::Symbol, set::AbstractString, sym::AbstractString)
     recs = filter(r -> r.symbol === Symbol(sym), parameter_records(key))
-    i = something(findfirst(r -> !isempty(set) && r.set == set, recs),
-        findfirst(r -> r.set == "", recs))
+    i = something(
+        findfirst(r -> !isempty(set) && r.set == set, recs),
+        findfirst(r -> r.set == "", recs)
+    )
     return in_time_unit(recs[i], :day)
 end
 
@@ -67,9 +71,11 @@ function DaversaParameters(key::Symbol; set::AbstractString = "")
     isempty(set) || any(r -> r.set == set, parameter_records(key)) ||
         throw(ArgumentError("$key has no parameter set \"$set\""))
     r(s) = _daversa_rate(key, set, s)
-    return DaversaParameters(; species = collect(DAVERSA_SPECIES),
+    return DaversaParameters(;
+        species = collect(DAVERSA_SPECIES),
         β = [r("β_" * c) for c in DAVERSA_CODES], λ = [r("λ_" * c) for c in DAVERSA_CODES],
-        σ = [r("σ_" * c) for c in DAVERSA_CODES], γ = r("γ"))
+        σ = [r("σ_" * c) for c in DAVERSA_CODES], γ = r("γ")
+    )
 end
 
 nspecies(p::DaversaParameters) = length(p.species)
@@ -116,21 +122,25 @@ struct MultiHostPoolProblem
     I0::Vector{Float64}
     Z0::Float64
     μ::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
-    doses::Vector{Tuple{Float64,Float64}}
+    tspan::Tuple{Float64, Float64}
+    doses::Vector{Tuple{Float64, Float64}}
 end
 
-function MultiHostPoolProblem(p::DaversaParameters, H0::AbstractVector;
+function MultiHostPoolProblem(
+        p::DaversaParameters, H0::AbstractVector;
         I0::AbstractVector = zeros(length(H0)), Z0::Real = 0.0,
         μ::AbstractVector = zeros(length(H0)), tspan = (0.0, 30.0),
-        doses = Tuple{Float64,Float64}[])
+        doses = Tuple{Float64, Float64}[]
+    )
     n = nspecies(p)
     length(H0) == length(I0) == length(μ) == n ||
         throw(ArgumentError("H0, I0 and μ need one entry per species ($n)"))
     all(0 .<= I0 .<= H0) || throw(ArgumentError("need 0 ≤ I0 ≤ H0"))
-    return MultiHostPoolProblem(p, collect(Float64, H0), collect(Float64, I0), Float64(Z0),
+    return MultiHostPoolProblem(
+        p, collect(Float64, H0), collect(Float64, I0), Float64(Z0),
         collect(Float64, μ), (Float64(tspan[1]), Float64(tspan[2])),
-        [(Float64(t), Float64(z)) for (t, z) in doses])
+        [(Float64(t), Float64(z)) for (t, z) in doses]
+    )
 end
 
 function to_ode_problem(prob::MultiHostPoolProblem)
@@ -147,12 +157,16 @@ function to_ode_problem(prob::MultiHostPoolProblem)
         return nothing
     end
     cb = DiscreteCallback((u, t, integ) -> t in times, dose!; save_positions = (true, true))
-    return ODEProblem(daversa_rhs!, u0, prob.tspan, (prob.p, prob.μ); callback = cb,
-        tstops = times)
+    return ODEProblem(
+        daversa_rhs!, u0, prob.tspan, (prob.p, prob.μ); callback = cb,
+        tstops = times
+    )
 end
 
-function CommonSolve.solve(prob::MultiHostPoolProblem, alg = Tsit5(); abstol = 1e-8,
-        reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::MultiHostPoolProblem, alg = Tsit5(); abstol = 1.0e-8,
+        reltol = 1.0e-8, kwargs...
+    )
     return solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)
 end
 
@@ -167,8 +181,12 @@ days 1, 11 and 18, of 18,000 to 24,000 zoospores L⁻¹ in 80 L.
 """
 function daversa_doses(key::Symbol = :daversa2022)
     ps = parameter_set(key)
-    return (; Z0 = ps.Z0, doses = [(ps.dose_t1, ps.dose_n1), (ps.dose_t2, ps.dose_n2),
-        (ps.dose_t3, ps.dose_n3)])
+    return (;
+        Z0 = ps.Z0, doses = [
+            (ps.dose_t1, ps.dose_n1), (ps.dose_t2, ps.dose_n2),
+            (ps.dose_t3, ps.dose_n3),
+        ],
+    )
 end
 
 # --- Reproduction numbers ----------------------------------------------------------------
@@ -193,13 +211,17 @@ where no host of a species was lost.
 
 The total `R0_TOT` is the sum of the contributions ([`basic_reproduction_number`](@ref)).
 """
-function species_reproduction_numbers(p::DaversaParameters, H::AbstractVector;
-        μ::AbstractVector = zeros(length(H)), as_printed::Bool = false)
+function species_reproduction_numbers(
+        p::DaversaParameters, H::AbstractVector;
+        μ::AbstractVector = zeros(length(H)), as_printed::Bool = false
+    )
     n = nspecies(p)
     length(H) == length(μ) == n || throw(ArgumentError("H and μ need one entry per species"))
     pool = p.γ + sum(H[k] * p.β[k] for k in 1:n)
-    return [H[i] == 0 ? 0.0 :
-            p.β[i] * p.λ[i] * H[i] / ((as_printed ? μ[i] : μ[i] + p.σ[i]) * pool) for i in 1:n]
+    return [
+        H[i] == 0 ? 0.0 :
+            p.β[i] * p.λ[i] * H[i] / ((as_printed ? μ[i] : μ[i] + p.σ[i]) * pool) for i in 1:n
+    ]
 end
 
 """
@@ -228,8 +250,10 @@ bilinear. `F` is the Jacobian of the new-infection terms alone, and `V = F − J
 - `spores = :generation`: shedding also counts as a new generation (host → spore → host).
   Then `R0 = ρ(K) = √(Σ_i R0_i)`. Both give the same threshold at 1.
 """
-function next_generation_matrix(p::DaversaParameters, H::AbstractVector;
-        μ::AbstractVector = zeros(length(H)), spores::Symbol = :transition)
+function next_generation_matrix(
+        p::DaversaParameters, H::AbstractVector;
+        μ::AbstractVector = zeros(length(H)), spores::Symbol = :transition
+    )
     spores in (:transition, :generation) ||
         throw(ArgumentError("spores must be :transition or :generation"))
     n = nspecies(p)
@@ -341,8 +365,12 @@ function load_daversa2022(; three_species_only::Bool = false)
             isempty(xs) ? NaN : count(x -> parse(Float64, x[cload]) > 0, xs) / length(xs)
         end
         μ = [H0[i] > 0 ? log(H0[i] / Hf[i]) / day_final : 0.0 for i in 1:3]
-        push!(tanks, MesocosmTank(id, treatment, H0, Hf, day_final,
-            [prev("initial", s) for s in codes], [prev("final", s) for s in codes], μ))
+        push!(
+            tanks, MesocosmTank(
+                id, treatment, H0, Hf, day_final,
+                [prev("initial", s) for s in codes], [prev("final", s) for s in codes], μ
+            )
+        )
     end
     return tanks
 end
@@ -357,11 +385,15 @@ The problem for one experimental tank, set up as in the authors' fit:
 - the run ends on the tank's final sampling day;
 - the inoculations default to [`daversa_doses`](@ref).
 """
-function MultiHostPoolProblem(p::DaversaParameters, tank::MesocosmTank;
-        Z0::Real = daversa_doses().Z0, doses = daversa_doses().doses)
+function MultiHostPoolProblem(
+        p::DaversaParameters, tank::MesocosmTank;
+        Z0::Real = daversa_doses().Z0, doses = daversa_doses().doses
+    )
     I0 = [isnan(q) ? 0.0 : q * h for (q, h) in zip(tank.prev_initial, tank.H0)]
-    return MultiHostPoolProblem(p, tank.H0; I0, Z0, μ = tank.μ,
-        tspan = (0.0, tank.day_final), doses)
+    return MultiHostPoolProblem(
+        p, tank.H0; I0, Z0, μ = tank.μ,
+        tspan = (0.0, tank.day_final), doses
+    )
 end
 
 """
@@ -424,14 +456,20 @@ the tank's initial host numbers. The loss rates are set by `μ`:
   is absent.
 - `μ = :tank`: each species uses its own loss rate in the tank.
 """
-function tank_reproduction_numbers(p::DaversaParameters,
+function tank_reproduction_numbers(
+        p::DaversaParameters,
         tanks::AbstractVector{MesocosmTank} = load_daversa2022(; three_species_only = true);
-        μ::Symbol = :code, as_printed::Bool = false)
+        μ::Symbol = :code, as_printed::Bool = false
+    )
     μ in (:code, :tank) || throw(ArgumentError("μ must be :code or :tank"))
     all36 = μ === :code ? load_daversa2022() : tanks
     meanμ = [sum(t.μ[i] for t in all36) / length(all36) for i in 1:3]
-    return [species_reproduction_numbers(p, t.H0;
-        μ = μ === :code ? [t.μ[1], meanμ[2], meanμ[3]] : t.μ, as_printed) for t in tanks]
+    return [
+        species_reproduction_numbers(
+            p, t.H0;
+            μ = μ === :code ? [t.μ[1], meanμ[2], meanμ[3]] : t.μ, as_printed
+        ) for t in tanks
+    ]
 end
 
 # Per-tank posterior medians of R0_TOT digitised from Fig. 4d (data/daversa2022/README.md)
@@ -440,8 +478,10 @@ function _daversa_fig4_medians()
     return Dict(String(r[1]) => parse(Float64, r[2]) for r in rows)
 end
 
-_median(x) = (s = sort(collect(x)); n = length(s);
-    isodd(n) ? s[(n + 1) ÷ 2] : (s[n ÷ 2] + s[n ÷ 2 + 1]) / 2)
+_median(x) = (
+    s = sort(collect(x)); n = length(s);
+    isodd(n) ? s[(n + 1) ÷ 2] : (s[n ÷ 2] + s[n ÷ 2 + 1]) / 2
+)
 
 function _pearson(x, y)
     mx, my = sum(x) / length(x), sum(y) / length(y)

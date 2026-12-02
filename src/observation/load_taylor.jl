@@ -32,8 +32,10 @@ struct TaylorPowerLawProblem
     means::Vector{Float64}
     variances::Vector{Float64}
     base::Float64
-    function TaylorPowerLawProblem(means::AbstractVector{<:Real}, variances::AbstractVector{<:Real};
-            base::Real = 10)
+    function TaylorPowerLawProblem(
+            means::AbstractVector{<:Real}, variances::AbstractVector{<:Real};
+            base::Real = 10
+        )
         length(means) == length(variances) || throw(DimensionMismatch("means and variances differ in length"))
         length(means) >= 3 || throw(ArgumentError("need at least three groups"))
         all(>(0), means) && all(>(0), variances) ||
@@ -43,8 +45,10 @@ struct TaylorPowerLawProblem
     end
 end
 
-function TaylorPowerLawProblem(groups::AbstractVector{<:AbstractVector{<:Real}};
-        min_swabs::Integer = 10, min_infected::Integer = 3, base::Real = 10)
+function TaylorPowerLawProblem(
+        groups::AbstractVector{<:AbstractVector{<:Real}};
+        min_swabs::Integer = 10, min_infected::Integer = 3, base::Real = 10
+    )
     ms, vs = Float64[], Float64[]
     for g in groups
         (length(g) >= min_swabs && count(>(0), g) >= min_infected) || continue
@@ -71,9 +75,11 @@ function CommonSolve.solve(prob::TaylorPowerLawProblem; level::Real = 0.95)
     se_b = sqrt(s2 / sxx)
     se_c = sqrt(s2 * (1 / n + mx^2 / sxx))
     t = quantile(TDist(n - 2), (1 + level) / 2)
-    return (; slope = b, intercept = c, a = prob.base^c, se_slope = se_b, se_intercept = se_c,
+    return (;
+        slope = b, intercept = c, a = prob.base^c, se_slope = se_b, se_intercept = se_c,
         ci_slope = (b - t * se_b, b + t * se_b), n, r2 = 1 - rss / sum(abs2, y .- my),
-        sigma = sqrt(s2), level)
+        sigma = sqrt(s2), level,
+    )
 end
 
 """
@@ -122,7 +128,7 @@ Where [`load_schrock2024`](@ref) looks for the group summary file of Schrock et 
 `data/schrock2024/analysis_aggregation_dataset.csv`, bundled unmodified from Dryad
 (doi:10.5061/dryad.mgqnk998g, version 2025-01-09, CC0); see `data/schrock2024/README.md`.
 """
-schrock2024_path() = joinpath(pkgdir(@__MODULE__), "data", "schrock2024", "analysis_aggregation_dataset.csv")
+schrock2024_path() = joinpath(_pkgdir(), "data", "schrock2024", "analysis_aggregation_dataset.csv")
 
 # Split CSV text into rows of fields, honouring double quotes. A quoted field may contain
 # commas and line breaks (the Dryad file has 647 rows whose quoted fields contain newlines),
@@ -170,8 +176,12 @@ Dryad doi:10.5061/dryad.mgqnk998g). Throws an `ArgumentError` saying where to ge
 it is missing.
 """
 function load_schrock2024(path::AbstractString = schrock2024_path())
-    isfile(path) || throw(ArgumentError("no file at $path: download analysis_aggregation_dataset.csv " *
-        "from Dryad (doi:10.5061/dryad.mgqnk998g, CC0); see data/schrock2024/README.md"))
+    isfile(path) || throw(
+        ArgumentError(
+            "no file at $path: download analysis_aggregation_dataset.csv " *
+                "from Dryad (doi:10.5061/dryad.mgqnk998g, CC0); see data/schrock2024/README.md"
+        )
+    )
     rows = _schrock_csv_rows(read(path, String))
     header = rows[1]
     function col(name)
@@ -184,12 +194,19 @@ function load_schrock2024(path::AbstractString = schrock2024_path())
         col("mean_natural_with_zeros"), col("var_natural_with_zeros"), col("phase")
     groups = SchrockGroup[]
     for r in rows[2:end]
-        length(r) == length(header) || throw(ArgumentError(
-            "row with $(length(r)) fields, header has $(length(header)), in $path"))
+        length(r) == length(header) || throw(
+            ArgumentError(
+                "row with $(length(r)) fields, header has $(length(header)), in $path"
+            )
+        )
         ph = r[iph] in ("NA", "Not Available", "Not Applicable") ? "" : r[iph]
-        push!(groups, SchrockGroup(Symbol(r[ids]), r[isp], r[ils], r[isi],
-            round(Int, _schrock_num(r[iN])), round(Int, _schrock_num(r[ii])),
-            _schrock_num(r[im]), _schrock_num(r[iv]), ph))
+        push!(
+            groups, SchrockGroup(
+                Symbol(r[ids]), r[isp], r[ils], r[isi],
+                round(Int, _schrock_num(r[iN])), round(Int, _schrock_num(r[ii])),
+                _schrock_num(r[im]), _schrock_num(r[iv]), ph
+            )
+        )
     end
     return groups
 end
@@ -206,14 +223,16 @@ with at least `min_infected` positive swabs, OLS of log10 variance on log10 mean
 included). Each value is the `solve` result of a [`TaylorPowerLawProblem`](@ref). Groups with
 a missing or zero mean or variance are dropped.
 """
-function schrock_taylor_slopes(groups::AbstractVector{SchrockGroup}; by::Symbol = :dataset,
-        min_infected::Integer = 3, level::Real = 0.95)
+function schrock_taylor_slopes(
+        groups::AbstractVector{SchrockGroup}; by::Symbol = :dataset,
+        min_infected::Integer = 3, level::Real = 0.95
+    )
     by in (:dataset, :life_stage, :phase) || throw(ArgumentError("by must be :dataset, :life_stage or :phase"))
     keep = filter(g -> g.num_infected >= min_infected && g.mean > 0 && g.variance > 0, groups)
     by === :phase && filter!(g -> !isempty(g.phase), keep)
     by === :life_stage && filter!(g -> !(g.life_stage in ("", "unknown")), keep)
     keyof(g) = by === :dataset ? g.dataset : Symbol(getfield(g, by))
-    out = Dict{Symbol,Any}()
+    out = Dict{Symbol, Any}()
     for k in unique(keyof.(keep))
         gs = filter(g -> keyof(g) === k, keep)
         length(gs) >= 3 || continue
@@ -251,7 +270,7 @@ function schrock_family_fractions(path::AbstractString = schrock2024_path(); min
     ii = col("num_infected")
     fams = (:gamma, :lognormal, :weibull, :exponential)
     ia = col.(("gamma_aic", "lnorm_aic", "weibull_aic", "exp_aic"))
-    A = Vector{NTuple{4,Float64}}()
+    A = Vector{NTuple{4, Float64}}()
     for r in rows[2:end]
         _schrock_num(r[ii]) >= min_infected || continue
         a = ntuple(j -> _schrock_num(r[ia[j]]), 4)
@@ -261,8 +280,10 @@ function schrock_family_fractions(path::AbstractString = schrock2024_path(); min
     Δ = [a .- minimum(a) for a in A]
     as_good = Dict(f => count(d -> d[j] <= 2, Δ) / n for (j, f) in enumerate(fams))
     several = count(d -> count(<=(2), d) > 1, Δ) / n
-    clearly_best = Dict(f => count(d -> d[j] == 0 && all(d[k] > 2 for k in 1:4 if k != j), Δ) / n
-                        for (j, f) in enumerate(fams))
+    clearly_best = Dict(
+        f => count(d -> d[j] == 0 && all(d[k] > 2 for k in 1:4 if k != j), Δ) / n
+            for (j, f) in enumerate(fams)
+    )
     return (; n, as_good, several, clearly_best)
 end
 

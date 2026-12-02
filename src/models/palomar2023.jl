@@ -38,10 +38,14 @@ Table 1 ("S: state + time, ψ: state * time, p: time, δ: state"); the other row
 table are [`palomar2023_models`](@ref). `state_assignment = :constant` makes δ the same in
 both states, as random subsampling of captures for swabbing implies.
 """
-palomar2023_structure(; survival::Symbol = :state_plus_time, transition::Symbol = :state_time,
-                      detection::Symbol = :time, state_assignment::Symbol = :state) =
-    MultiEventStructure(; nstates = 2, assignment = Bool[1 0 1; 0 1 1], baseline = [3, 3],
-                        survival, transition, detection, state_assignment)
+palomar2023_structure(;
+    survival::Symbol = :state_plus_time, transition::Symbol = :state_time,
+    detection::Symbol = :time, state_assignment::Symbol = :state
+) =
+    MultiEventStructure(;
+    nstates = 2, assignment = Bool[1 0 1; 0 1 1], baseline = [3, 3],
+    survival, transition, detection, state_assignment
+)
 
 """
     palomar2023_models() -> Vector{NamedTuple}
@@ -52,22 +56,30 @@ and the published `qaic`. Fit each to the capture histories with
 [`palomar2023_model_selection`](@ref).
 """
 function palomar2023_models()
-    rows = [(1, :state_plus_time, :state_time, :time, 4293.7),
-            (2, :time, :state_time, :time, 4297.0),
-            (3, :state_time, :state_time, :time, 4300.2),
-            (4, :state_time, :state_time, :state_time, 4305.9),
-            (5, :state_time, :state_time, :state_plus_time, 4311.2),
-            (6, :state, :state_time, :time, 4325.5),
-            (7, :state_time, :state_time, :state, 4331.7),
-            (8, :constant, :state_time, :time, 4335.5),
-            (9, :state_time, :state_plus_time, :time, 4341.1),
-            (10, :state_time, :state_time, :constant, 4344.8),
-            (11, :state_time, :time, :time, 4381.0),
-            (12, :state_time, :state, :time, 4418.8),
-            (13, :state_time, :constant, :time, 4430.2)]
-    return [(model = r[1], structure = palomar2023_structure(; survival = r[2], transition = r[3],
-                                                              detection = r[4]),
-             qaic = r[5]) for r in rows]
+    rows = [
+        (1, :state_plus_time, :state_time, :time, 4293.7),
+        (2, :time, :state_time, :time, 4297.0),
+        (3, :state_time, :state_time, :time, 4300.2),
+        (4, :state_time, :state_time, :state_time, 4305.9),
+        (5, :state_time, :state_time, :state_plus_time, 4311.2),
+        (6, :state, :state_time, :time, 4325.5),
+        (7, :state_time, :state_time, :state, 4331.7),
+        (8, :constant, :state_time, :time, 4335.5),
+        (9, :state_time, :state_plus_time, :time, 4341.1),
+        (10, :state_time, :state_time, :constant, 4344.8),
+        (11, :state_time, :time, :time, 4381.0),
+        (12, :state_time, :state, :time, 4418.8),
+        (13, :state_time, :constant, :time, 4430.2),
+    ]
+    return [
+        (
+            model = r[1], structure = palomar2023_structure(;
+                survival = r[2], transition = r[3],
+                detection = r[4]
+            ),
+            qaic = r[5],
+        ) for r in rows
+    ]
 end
 
 """
@@ -85,14 +97,18 @@ function palomar2023_parameters(; occasions::Integer = 13, initial_infected::Rea
     T = occasions
     S = repeat([v.survival_infected, v.survival_uninfected], 1, T - 1)
     Ψ = zeros(2, 2, T - 1)
-    for t in 1:T-1
-        Ψ[:, :, t] = [1-v.clearance v.clearance; v.infection 1-v.infection]
+    for t in 1:(T - 1)
+        Ψ[:, :, t] = [1 - v.clearance v.clearance; v.infection 1 - v.infection]
     end
     p = fill(v.recapture_mean, 2, T - 1)
-    δ = [v.assignment_infected 0 1-v.assignment_infected
-         0 v.assignment_uninfected 1-v.assignment_uninfected]
-    return (initial = [initial_infected, 1 - initial_infected], survival = S, transition = Ψ,
-            detection = p, assignment = δ)
+    δ = [
+        v.assignment_infected 0 1 - v.assignment_infected
+        0 v.assignment_uninfected 1 - v.assignment_uninfected
+    ]
+    return (
+        initial = [initial_infected, 1 - initial_infected], survival = S, transition = Ψ,
+        detection = p, assignment = δ,
+    )
 end
 
 """

@@ -16,28 +16,32 @@ using Distributions: Chisq, ccdf
         ZL, ZD = pool_state(pool, 100.0, 0.7)
         # closed form against the ODE of the pool
         f(u, _, t) = collect(pool_derivatives(pool, u[1], u[2]))
-        sol = solve(C.ODEProblem(f, [100.0, 0.0], (0.0, 0.7)), C.Tsit5(); reltol = 1e-12,
-            abstol = 1e-12)
-        @test sol.u[end] ≈ [ZL, ZD] rtol = 1e-8
+        sol = solve(
+            C.ODEProblem(f, [100.0, 0.0], (0.0, 0.7)), C.Tsit5(); reltol = 1.0e-12,
+            abstol = 1.0e-12
+        )
+        @test sol.u[end] ≈ [ZL, ZD] rtol = 1.0e-8
         # with initial dead zoospores, and in the limit d = m
-        sol2 = solve(C.ODEProblem(f, [100.0, 30.0], (0.0, 0.7)), C.Tsit5(); reltol = 1e-12,
-            abstol = 1e-12)
-        @test sol2.u[end] ≈ collect(pool_state(pool, 100.0, 0.7; ZD0 = 30.0)) rtol = 1e-8
+        sol2 = solve(
+            C.ODEProblem(f, [100.0, 30.0], (0.0, 0.7)), C.Tsit5(); reltol = 1.0e-12,
+            abstol = 1.0e-12
+        )
+        @test sol2.u[end] ≈ collect(pool_state(pool, 100.0, 0.7; ZD0 = 30.0)) rtol = 1.0e-8
         eq = ZoosporePool(1.3, 1.3)
         @test pool_state(eq, 10.0, 2.0)[2] ≈ 10 * 1.3 * 2.0 * exp(-2.6)
-        @test pool_state(ZoosporePool(1.3, 1.3 + 1e-12), 10.0, 2.0)[2] ≈
-              pool_state(eq, 10.0, 2.0)[2] rtol = 1e-9
+        @test pool_state(ZoosporePool(1.3, 1.3 + 1.0e-12), 10.0, 2.0)[2] ≈
+            pool_state(eq, 10.0, 2.0)[2] rtol = 1.0e-9
         # shedding and uptake
         @test pool_derivatives(pool, 2.0, 3.0; shedding = 5.0, uptake = 1.0) ==
-              (5.0 - 1.6 * 2.0 - 1.0, 1.6 * 2.0 - 1.1 * 3.0)
+            (5.0 - 1.6 * 2.0 - 1.0, 1.6 * 2.0 - 1.1 * 3.0)
         # what qPCR sees versus what infects
         @test qpcr_zoospores(ZL, ZD) == ZL + ZD
         @test infectious_zoospores(ZL, ZD) == ZL
         @test qpcr_zoospores(pool, 100.0, 0.7) ≈ ZL + ZD
         @test infectious_zoospores(pool, 100.0, 0.7) ≈ ZL
         @test viable_fraction(pool, 0.0) == 1
-        @test viable_fraction(ZoosporePool(1.0, 3.0), 50.0) ≈ 1 - 1 / 3 rtol = 1e-6  # d > m: 1 − m/d
-        @test viable_fraction(ZoosporePool(3.0, 1.0), 50.0) < 1e-6              # d < m: → 0
+        @test viable_fraction(ZoosporePool(1.0, 3.0), 50.0) ≈ 1 - 1 / 3 rtol = 1.0e-6  # d > m: 1 − m/d
+        @test viable_fraction(ZoosporePool(3.0, 1.0), 50.0) < 1.0e-6              # d < m: → 0
         @test_throws ArgumentError ZoosporePool(-1.0, 1.0)
         # Eq. 6 as printed, ZL0 m/(d − m)(e^{−dt} − e^{−mt}), is negative for every t > 0 (in
         # both the preprint and the published version): its bracket is reversed.
@@ -67,19 +71,23 @@ using Distributions: Chisq, ccdf
 
     @testset "ODE (eqs 1-4) against the closed forms (eqs 5, 6, 8, 10)" begin
         p = RumschlagParameters(:rumschlag2022; water = :Flatwoods)
-        sol = solve(ZoosporePersistenceProblem(p; ZL0 = 1e5, tspan = (0.0, 2.0));
-            reltol = 1e-10, abstol = 1e-10)
+        sol = solve(
+            ZoosporePersistenceProblem(p; ZL0 = 1.0e5, tspan = (0.0, 2.0));
+            reltol = 1.0e-10, abstol = 1.0e-10
+        )
         for t in (0.25, 1.0, 2.0)
             u = sol(t)
-            @test [u[1], u[2]] ≈ collect(pool_state(ZoosporePool(p), 1e5, t)) rtol = 1e-6
-            @test u[3] ≈ exp(p.β * 1e5 / p.m * (exp(-p.m * t) - 1)) rtol = 1e-6   # eq. 8
+            @test [u[1], u[2]] ≈ collect(pool_state(ZoosporePool(p), 1.0e5, t)) rtol = 1.0e-6
+            @test u[3] ≈ exp(p.β * 1.0e5 / p.m * (exp(-p.m * t) - 1)) rtol = 1.0e-6   # eq. 8
             @test u[3] + u[4] ≈ 1
         end
         # the infection assay: host added at lag t1, removed a day later (eq. 10)
         t1 = 0.5
-        s = solve(ZoosporePersistenceProblem(p; ZL0 = 1e5 * exp(-p.m * t1), tspan = (0.0, 1.0));
-            reltol = 1e-10, abstol = 1e-12)
-        @test s.u[end][4] ≈ infection_probability(p, 1e5, t1) rtol = 1e-6
+        s = solve(
+            ZoosporePersistenceProblem(p; ZL0 = 1.0e5 * exp(-p.m * t1), tspan = (0.0, 1.0));
+            reltol = 1.0e-10, abstol = 1.0e-12
+        )
+        @test s.u[end][4] ≈ infection_probability(p, 1.0e5, t1) rtol = 1.0e-6
         @test C.to_ode_problem(ZoosporePersistenceProblem(p; ZL0 = 1.0)) isa C.ODEProblem
         @test_throws ArgumentError ZoosporePersistenceProblem(p; ZL0 = -1.0)
     end
@@ -89,14 +97,14 @@ using Distributions: Chisq, ccdf
         # ASW ≈ 0.065 and Green Swamp ≈ 0.02. The printed β gives these only with ZL0 = 1e5.
         pA = RumschlagParameters(:rumschlag2022; water = :ASW)
         pG = RumschlagParameters(:rumschlag2022; water = :GreenSwamp)
-        @test isapprox(infection_probability(pA, 1e5, 0.0), 0.29; atol = 0.01)
-        @test isapprox(infection_probability(pG, 1e5, 0.0), 0.225; atol = 0.01)
-        @test isapprox(infection_probability(pA, 1e5, 1.0), 0.065; atol = 0.01)
-        @test isapprox(infection_probability(pG, 1e5, 1.0), 0.02; atol = 0.01)
+        @test isapprox(infection_probability(pA, 1.0e5, 0.0), 0.29; atol = 0.01)
+        @test isapprox(infection_probability(pG, 1.0e5, 0.0), 0.225; atol = 0.01)
+        @test isapprox(infection_probability(pA, 1.0e5, 1.0), 0.065; atol = 0.01)
+        @test isapprox(infection_probability(pG, 1.0e5, 1.0), 0.02; atol = 0.01)
         # With the fitted initial concentration (≈ 143 zoospores µl⁻¹, Fig. 3a) the printed β
         # gives essentially no infection. The paper does not say what scale its β is on.
         @test_broken isapprox(infection_probability(pA, 143.0, 0.0), 0.29; atol = 0.01)
-        @test infection_probability(pA, 143.0, 0.0) < 1e-3
+        @test infection_probability(pA, 143.0, 0.0) < 1.0e-3
     end
 
     @testset "ratio to Mitchell et al. 2008" begin
@@ -127,12 +135,14 @@ using Distributions: Chisq, ccdf
 
     @testset "refit of the selected model (Results, p. 176)" begin
         model = RumschlagModel()                     # m by water, one d, one β
-        @test C.parameter_names(model) == (:m_ASW, :m_TroutCreek, :m_Flatwoods,
-            :m_GreenSwamp, :d, :β, :ZL0, :SD_L, :SD_D)
+        @test C.parameter_names(model) == (
+            :m_ASW, :m_TroutCreek, :m_Flatwoods,
+            :m_GreenSwamp, :d, :β, :ZL0, :SD_L, :SD_D,
+        )
         @test C.nobs(model) == 2 * 199 + 197
         fit = maximum_likelihood(model; starts = 2)
         @test fit.df == 9
-        @test maximum(fit.logliks) - minimum(fit.logliks) < 1e-3
+        @test maximum(fit.logliks) - minimum(fit.logliks) < 1.0e-3
         s = rumschlag_summary(fit)
         for w in waters
             @test round(s.lifespan[w][1], digits = 1) == published_lifespan[w]
@@ -160,14 +170,16 @@ using Distributions: Chisq, ccdf
         # LRT against the AICc-best model (m and d by water): χ² = 7.581, df = 3, p = 0.056
         full_d = maximum_likelihood(RumschlagModel(; d = 4); starts = 2)
         χ2 = 2 * (full_d.loglik - fit.loglik)
-        @test isapprox(χ2, 7.581; atol = 1e-3)                  # ours 7.5815
+        @test isapprox(χ2, 7.581; atol = 1.0e-3)                  # ours 7.5815
         @test round(ccdf(Chisq(3), χ2), digits = 3) == 0.056
         # Figure 4a with the refit, which needs no scale convention for β
         pA = rumschlag_parameters(model, fit.x, :ASW)
         @test isapprox(infection_probability(pA, fit.estimates.ZL0, 0.0), 0.29; atol = 0.01)
         # with the nominal sampling times the published lifespans are not reproduced
-        nom = maximum_likelihood(RumschlagModel(; data = load_rumschlag2022(; time = :nominal));
-            starts = 1)
+        nom = maximum_likelihood(
+            RumschlagModel(; data = load_rumschlag2022(; time = :nominal));
+            starts = 1
+        )
         @test round(24 / nom.estimates.m_ASW, digits = 1) != 14.4
     end
 
@@ -177,14 +189,16 @@ using Distributions: Chisq, ccdf
         @test length(unique(f.k for f in sel)) == 15
         key(m, d, β) = (m = m, d = d, β = β)
         # Table 1 (published): (estimates of m, d, β) => (df, AICc)
-        table1 = Dict(key(4, 4, 1) => (12, 1377.9), key(4, 4, 4) => (15, 1379.0),
+        table1 = Dict(
+            key(4, 4, 1) => (12, 1377.9), key(4, 4, 4) => (15, 1379.0),
             key(4, 1, 1) => (9, 1379.2), key(4, 1, 4) => (12, 1380.2),
             key(2, 2, 1) => (8, 1385.0), key(2, 1, 1) => (7, 1389.1),
             key(2, 2, 2) => (9, 1389.7), key(1, 2, 1) => (7, 1391.8),
             key(1, 2, 2) => (8, 1392.0), key(2, 1, 2) => (8, 1393.9),
             key(1, 4, 1) => (9, 1395.0), key(1, 1, 1) => (6, 1396.5),
             key(1, 1, 2) => (7, 1396.7), key(1, 4, 4) => (12, 1397.2),
-            key(1, 1, 4) => (9, 1398.7))
+            key(1, 1, 4) => (9, 1398.7)
+        )
         @test Set(keys(table1)) == Set(f.k for f in sel)
         for f in sel
             df, aicc = table1[f.k]
@@ -208,15 +222,15 @@ using Distributions: Chisq, ccdf
         ll_ours = Dict(f.k => f.loglik for f in sel)
         nested(a, b) = a != b && all(getfield(a, s) <= getfield(b, s) for s in (:m, :d, :β))
         pairs = [(a, b) for a in keys(table1) for b in keys(table1) if nested(a, b)]
-        @test all(((a, b),) -> ll_ours[b] >= ll_ours[a] - 1e-3, pairs)
+        @test all(((a, b),) -> ll_ours[b] >= ll_ours[a] - 1.0e-3, pairs)
         violations = [(a, b) for (a, b) in pairs if ll_pub(a) > ll_pub(b) + 0.05]
         @test Set(violations) == Set([(key(2, 2, 1), key(2, 2, 2)), (key(2, 1, 1), key(2, 1, 2))])
         @test ll_pub(key(2, 2, 1)) - ll_pub(key(2, 2, 2)) ≈ 1.32 atol = 0.01
         @test ll_pub(key(2, 1, 1)) - ll_pub(key(2, 1, 2)) ≈ 1.37 atol = 0.01
         # ranking and weights of the top four (Table 1: 0.40, 0.24, 0.22, 0.13)
         @test [f.k for f in sel[1:4]] ==
-              [key(4, 4, 1), key(4, 4, 4), key(4, 1, 1), key(4, 1, 4)]
-        @test [f.weight for f in sel[1:4]] ≈ [0.40, 0.24, 0.22, 0.13] atol = 0.025
+            [key(4, 4, 1), key(4, 4, 4), key(4, 1, 1), key(4, 1, 4)]
+        @test [f.weight for f in sel[1:4]] ≈ [0.4, 0.24, 0.22, 0.13] atol = 0.025
         @test all(f -> f.Δaicc > 2, sel[5:end])
         # the selected model is the simplest within 2 AICc of the best
         within = filter(f -> f.Δaicc < 2, sel)

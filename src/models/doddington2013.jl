@@ -51,8 +51,10 @@
 # printed), the fungal-load individual-based model (Fig. B3; no code), and the state-space
 # trend model of Appendix A (statistical; counts not deposited).
 
-const DODDINGTON_STATES = (:A, :LX, :OX, :JX, :JMX, :OJX, :OJMX, :LY, :OY, :JY, :JMY, :OJY,
-    :OJMY, :Z)
+const DODDINGTON_STATES = (
+    :A, :LX, :OX, :JX, :JMX, :OJX, :OJMX, :LY, :OY, :JY, :JMY, :OJY,
+    :OJMY, :Z,
+)
 
 """
     DoddingtonParameters(; tB1, tB2, tM1, tM2, tOM, tAge, ψ, εL, εO, εJ, μL, μO, μJ, μA, K,
@@ -100,7 +102,8 @@ Base.@kwdef struct DoddingtonParameters
 end
 
 with(p::DoddingtonParameters; kw...) = DoddingtonParameters(;
-    (f => Float64(get(kw, f, getfield(p, f))) for f in fieldnames(DoddingtonParameters))...)
+    (f => Float64(get(kw, f, getfield(p, f))) for f in fieldnames(DoddingtonParameters))...
+)
 
 time_unit(::Type{<:DoddingtonParameters}) = :year
 
@@ -113,8 +116,10 @@ function _doddington_record(key::Symbol, sym::Symbol, set::AbstractString)
     return recs[i]
 end
 
-function DoddingtonParameters(key::Symbol; set::AbstractString = "", timing::Symbol = :code,
-        kw...)
+function DoddingtonParameters(
+        key::Symbol; set::AbstractString = "", timing::Symbol = :code,
+        kw...
+    )
     timing in (:code, :table) || throw(ArgumentError("timing must be :code or :table"))
     isempty(set) || any(r -> r.set == set, parameter_records(key)) ||
         throw(ArgumentError("$key has no parameter set \"$set\""))
@@ -122,21 +127,25 @@ function DoddingtonParameters(key::Symbol; set::AbstractString = "", timing::Sym
     tset = timing === :code ? "code" : ""
     tim(s) = in_time_unit(_doddington_record(key, s, tset), :year)
     rate(s) = in_time_unit(rec(s), :year)
-    p = DoddingtonParameters(; tB1 = tim(:tB1), tB2 = tim(:tB2), tM1 = tim(:tM1),
+    p = DoddingtonParameters(;
+        tB1 = tim(:tB1), tB2 = tim(:tB2), tM1 = tim(:tM1),
         tM2 = tim(:tM2), tOM = tim(:tOM),
         tAge = in_time_unit(_doddington_record(key, :tAge, "code"), :year),
         ψ = rate(:ψ), εL = rate(:εL), εO = rate(:εO), εJ = rate(:εJ), μL = rate(:μL),
         μO = rate(:μO), μJ = rate(:μJ), μA = rate(:μA), K = rec(:K).value,
-        ρ = rate(:ρ), ν = rate(:ν), μZ = rate(:μZ), α = rate(:α))
+        ρ = rate(:ρ), ν = rate(:ν), μZ = rate(:μZ), α = rate(:α)
+    )
     return isempty(kw) ? p : with(p; kw...)
 end
 
 # Run settings of the authors' code (Supplement 1), read from the compendium.
 function _doddington_settings(key::Symbol = :doddington2013)
     r(s) = _doddington_record(key, s, "")
-    return (; A0 = r(:A0).value, Z_intro = r(:Z_intro).value,
+    return (;
+        A0 = r(:A0).value, Z_intro = r(:Z_intro).value,
         t_intro = in_time_unit(r(:t_intro), :year), t_end = in_time_unit(r(:t_end), :year),
-        dt = in_time_unit(r(:dt), :year), runs = Int(r(:n_runs).value))
+        dt = in_time_unit(r(:dt), :year), runs = Int(r(:n_runs).value),
+    )
 end
 
 # Seasonal rates at time t: (ψ, εL, εO, maturation of JM, maturation of OJM).
@@ -212,25 +221,29 @@ struct DoddingtonODEProblem
     u0::Vector{Float64}
     Z_intro::Float64
     t_intro::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     maturation::Symbol
 end
-function DoddingtonODEProblem(p::DoddingtonParameters; A0 = nothing, Z_intro = nothing,
-        t_intro = nothing, tspan = nothing, maturation::Symbol = :as_coded, u0 = nothing)
+function DoddingtonODEProblem(
+        p::DoddingtonParameters; A0 = nothing, Z_intro = nothing,
+        t_intro = nothing, tspan = nothing, maturation::Symbol = :as_coded, u0 = nothing
+    )
     s = _doddington_settings()
     A0 = something(A0, s.A0)
     x0 = u0 === nothing ? vcat(Float64(A0), zeros(13)) : collect(Float64, u0)
     length(x0) == 14 && all(>=(0), x0) ||
         throw(ArgumentError("u0 must have 14 non-negative entries"))
     tsp = something(tspan, (0.0, s.t_end))
-    return DoddingtonODEProblem(p, x0, Float64(something(Z_intro, s.Z_intro)),
+    return DoddingtonODEProblem(
+        p, x0, Float64(something(Z_intro, s.Z_intro)),
         Float64(something(t_intro, s.t_intro)), (Float64(tsp[1]), Float64(tsp[2])),
-        _check_maturation(maturation))
+        _check_maturation(maturation)
+    )
 end
 
 # Event times in (t0, t1]: (time, kind) with kind :overwinter, :age or :intro.
 function _doddington_events(p::DoddingtonParameters, t0, t1, t_intro)
-    ev = Tuple{Float64,Symbol}[]
+    ev = Tuple{Float64, Symbol}[]
     for k in floor(Int, t0):ceil(Int, t1)
         for (f, kind) in ((p.tM2, :overwinter), (p.tAge, :age))
             t = k + f
@@ -261,12 +274,16 @@ function to_ode_problem(prob::DoddingtonODEProblem)
     for k in floor(Int, t0):ceil(Int, t1), f in (p.tB1, p.tB2, p.tM1, p.tOM)
         t0 < k + f < t1 && push!(edges, k + f)
     end
-    return ODEProblem(doddington_rhs!, copy(prob.u0), prob.tspan, (p, prob.maturation);
-        callback = cb, tstops = sort!(vcat(times, edges)))
+    return ODEProblem(
+        doddington_rhs!, copy(prob.u0), prob.tspan, (p, prob.maturation);
+        callback = cb, tstops = sort!(vcat(times, edges))
+    )
 end
 
-CommonSolve.solve(prob::DoddingtonODEProblem, alg = Tsit5(); abstol = 1e-8, reltol = 1e-8,
-    kwargs...) = solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)
+CommonSolve.solve(
+    prob::DoddingtonODEProblem, alg = Tsit5(); abstol = 1.0e-8, reltol = 1.0e-8,
+    kwargs...
+) = solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)
 
 """
     DoddingtonStochasticProblem(p::DoddingtonParameters; A0, Z_intro, t_intro, tspan, dt,
@@ -288,25 +305,29 @@ struct DoddingtonStochasticProblem
     u0::Vector{Int}
     Z_intro::Int
     t_intro::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     dt::Float64
     maturation::Symbol
     saveat::Float64
 end
-function DoddingtonStochasticProblem(p::DoddingtonParameters; A0 = nothing, Z_intro = nothing,
+function DoddingtonStochasticProblem(
+        p::DoddingtonParameters; A0 = nothing, Z_intro = nothing,
         t_intro = nothing, tspan = nothing, dt = nothing, maturation::Symbol = :as_coded,
-        saveat::Real = 0.01, u0 = nothing)
+        saveat::Real = 0.01, u0 = nothing
+    )
     s = _doddington_settings()
     x0 = u0 === nothing ? vcat(round(Int, something(A0, s.A0)), zeros(Int, 13)) :
-         collect(Int, u0)
+        collect(Int, u0)
     length(x0) == 14 && all(>=(0), x0) ||
         throw(ArgumentError("u0 must have 14 non-negative entries"))
     tsp = something(tspan, (0.0, s.t_end))
     h = Float64(something(dt, s.dt))
     h > 0 || throw(ArgumentError("dt must be positive"))
-    return DoddingtonStochasticProblem(p, x0, round(Int, something(Z_intro, s.Z_intro)),
+    return DoddingtonStochasticProblem(
+        p, x0, round(Int, something(Z_intro, s.Z_intro)),
         Float64(something(t_intro, s.t_intro)), (Float64(tsp[1]), Float64(tsp[2])), h,
-        _check_maturation(maturation), Float64(saveat))
+        _check_maturation(maturation), Float64(saveat)
+    )
 end
 
 @inline _bin(rng, n::Integer, q::Real) =
@@ -314,11 +335,13 @@ end
 @inline _pois(rng, m::Real) = m <= 0 ? 0 : rand(rng, Poisson(m))
 
 # The first step index i (time t0 + i dt) at or after time τ, with a small tolerance.
-_first_step(t0, dt, τ) = max(0, ceil(Int, (τ - t0) / dt - 1e-9))
+_first_step(t0, dt, τ) = max(0, ceil(Int, (τ - t0) / dt - 1.0e-9))
 
 # One step of the code. `ow`, `ag` and `intro` say whether the switches fire on this step.
-function _doddington_step!(u, p::DoddingtonParameters, t, dt, rng, maturation, ow, ag,
-        intro, Z_intro)
+function _doddington_step!(
+        u, p::DoddingtonParameters, t, dt, rng, maturation, ow, ag,
+        intro, Z_intro
+    )
     A, LX, OX, JX, JMX, OJX, OJMX, LY, OY, JY, JMY, OJY, OJMY, Z = u
     ψt, TMR, OWTMR, JMR, OWJMR = _doddington_rates(p, t, maturation)
     λ = Z * p.ν
@@ -357,7 +380,7 @@ function _doddington_step!(u, p::DoddingtonParameters, t, dt, rng, maturation, o
     dA = _bin(rng, A, dt * p.μA)
     # zoospores
     Znew = intro ? Z_intro :
-           Z + _pois(rng, dt * LY * p.ρ) + _pois(rng, dt * OY * p.ρ) - _bin(rng, Z, dt * p.μZ)
+        Z + _pois(rng, dt * LY * p.ρ) + _pois(rng, dt * OY * p.ρ) - _bin(rng, Z, dt * p.μZ)
     # updates (all from the old state, as Berkeley Madonna's `next` does)
     u[1] = A + recruits - dA
     u[2] = ow ? 0 : LX + nhatch - nLleave
@@ -392,8 +415,10 @@ function doddington_outcome(u::AbstractVector)
     return :coexistence
 end
 
-function CommonSolve.solve(prob::DoddingtonStochasticProblem;
-        rng::AbstractRNG = Random.default_rng())
+function CommonSolve.solve(
+        prob::DoddingtonStochasticProblem;
+        rng::AbstractRNG = Random.default_rng()
+    )
     p, dt = prob.p, prob.dt
     t0, t1 = prob.tspan
     nsteps = round(Int, (t1 - t0) / dt)
@@ -413,8 +438,10 @@ function CommonSolve.solve(prob::DoddingtonStochasticProblem;
         ag = i == next_ag
         ow && (k_ow += 1; next_ow = _first_step(t0, dt, k_ow + p.tM2))
         ag && (k_ag += 1; next_ag = _first_step(t0, dt, k_ag + p.tAge))
-        _doddington_step!(u, p, t, dt, rng, prob.maturation, ow, ag, i == iintro,
-            prob.Z_intro)
+        _doddington_step!(
+            u, p, t, dt, rng, prob.maturation, ow, ag, i == iintro,
+            prob.Z_intro
+        )
         if (i + 1) % every == 0 || i == nsteps - 1
             push!(ts, t0 + (i + 1) * dt)
             push!(us, copy(u))
@@ -431,16 +458,20 @@ count the outcomes: `(; host_extinction, Bd_extinction, coexistence, runs, host_
 where `host_survival` is the fraction of runs with toads left at the end (the quantity
 mapped in Fig. 3). Other keywords go to the problem constructor.
 """
-function doddington_outcomes(p::DoddingtonParameters; runs::Union{Nothing,Integer} = nothing,
-        rng::AbstractRNG = Random.default_rng(), kwargs...)
+function doddington_outcomes(
+        p::DoddingtonParameters; runs::Union{Nothing, Integer} = nothing,
+        rng::AbstractRNG = Random.default_rng(), kwargs...
+    )
     n = something(runs, _doddington_settings().runs)
     prob = DoddingtonStochasticProblem(p; saveat = Inf, kwargs...)
     c = Dict(:host_extinction => 0, :Bd_extinction => 0, :coexistence => 0)
     for _ in 1:n
         c[solve(prob; rng).outcome] += 1
     end
-    return (; host_extinction = c[:host_extinction], Bd_extinction = c[:Bd_extinction],
-        coexistence = c[:coexistence], runs = n, host_survival = 1 - c[:host_extinction] / n)
+    return (;
+        host_extinction = c[:host_extinction], Bd_extinction = c[:Bd_extinction],
+        coexistence = c[:coexistence], runs = n, host_survival = 1 - c[:host_extinction] / n,
+    )
 end
 
 """
@@ -475,8 +506,10 @@ The isolate-specific death rate of Doddington et al. (2013), Table 1: the death 
 `deaths/time` of an exposed group minus that of the control group, with a confidence interval
 from the standard error of a difference in rates, `sqrt(deaths/time² + deaths0/time0²)`.
 """
-function excess_death_rate(deaths::Real, time::Real, deaths0::Real, time0::Real;
-        z::Real = 1.96)
+function excess_death_rate(
+        deaths::Real, time::Real, deaths0::Real, time0::Real;
+        z::Real = 1.96
+    )
     r = deaths / time - deaths0 / time0
     se = sqrt(deaths / time^2 + deaths0 / time0^2)
     return (; rate = r, lo = r - z * se, hi = r + z * se)
@@ -492,15 +525,19 @@ with 95% intervals (`CAPE_excess`, `GPL_excess`, from [`excess_death_rate`](@ref
 function doddington_exposure_trial(key::Symbol = :doddington2013)
     v(s) = _doddington_record(key, s, "").value
     d0, t0 = v(:deaths_control), v(:time_control)
-    return (; control = d0 / t0, CAPE = v(:deaths_CAPE) / v(:time_CAPE),
+    return (;
+        control = d0 / t0, CAPE = v(:deaths_CAPE) / v(:time_CAPE),
         GPL = v(:deaths_GPL) / v(:time_GPL),
         CAPE_excess = excess_death_rate(v(:deaths_CAPE), v(:time_CAPE), d0, t0),
-        GPL_excess = excess_death_rate(v(:deaths_GPL), v(:time_GPL), d0, t0))
+        GPL_excess = excess_death_rate(v(:deaths_GPL), v(:time_GPL), d0, t0),
+    )
 end
 
 # The most frequent outcome (as a String) of `runs` stochastic runs, for the validation targets.
-function _doddington_mode(p::DoddingtonParameters; runs::Integer = 100, seed::Integer = 1,
-        kwargs...)
+function _doddington_mode(
+        p::DoddingtonParameters; runs::Integer = 100, seed::Integer = 1,
+        kwargs...
+    )
     o = doddington_outcomes(p; runs, rng = Random.Xoshiro(seed), kwargs...)
     return String(argmax(s -> getfield(o, s), (:host_extinction, :Bd_extinction, :coexistence)))
 end

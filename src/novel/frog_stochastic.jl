@@ -36,7 +36,7 @@ for life.
 `solve(prob; rng)` returns daily `t`, `alive` and `mean_load` (over live frogs), and
 `death_day` for each frog (`0` for survivors).
 """
-struct StochasticFrogProblem{P<:BriggsParameters}
+struct StochasticFrogProblem{P <: BriggsParameters}
     p::P
     treatment::MicrobiomeTreatment
     c::Vector{Float64}
@@ -49,15 +49,19 @@ struct StochasticFrogProblem{P<:BriggsParameters}
     days::Int
     dt::Float64
 end
-function StochasticFrogProblem(p::BriggsParameters, treatment::MicrobiomeTreatment = MicrobiomeTreatment();
+function StochasticFrogProblem(
+        p::BriggsParameters, treatment::MicrobiomeTreatment = MicrobiomeTreatment();
         c, c_treated = nothing, h, N::Integer, ε = 0.0, coverage = 0.0, dose_days = [0],
-        days::Integer = 365, dt = 0.05)
+        days::Integer = 365, dt = 0.05
+    )
     cs = per_host(c, N, "c")
     ct = c_treated === nothing ? copy(cs) : per_host(c_treated, N, "c_treated")
     (all(>=(0), cs) && all(>=(0), ct) && h > 0 && ε >= 0 && 0 <= coverage <= 1 && N > 0 && dt > 0) ||
         throw(ArgumentError("need c, c_treated, ε ≥ 0, h, dt > 0, N > 0, coverage in [0, 1]"))
-    return StochasticFrogProblem(p, treatment, cs, ct, float(h), Int(N), float(ε),
-        float(coverage), collect(Float64, dose_days), Int(days), float(dt))
+    return StochasticFrogProblem(
+        p, treatment, cs, ct, float(h), Int(N), float(ε),
+        float(coverage), collect(Float64, dose_days), Int(days), float(dt)
+    )
 end
 
 function CommonSolve.solve(prob::StochasticFrogProblem; rng::AbstractRNG = Random.default_rng())

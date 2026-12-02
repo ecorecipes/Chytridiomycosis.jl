@@ -53,8 +53,10 @@ struct LoadHurdleModel
     scale::Symbol
 end
 
-function LoadHurdleModel(loads::AbstractVector{<:Real}; family::Symbol = :lognormal,
-        lod::Real = 0.0, scale::Symbol = family === :negbinomial ? :count : :continuous)
+function LoadHurdleModel(
+        loads::AbstractVector{<:Real}; family::Symbol = :lognormal,
+        lod::Real = 0.0, scale::Symbol = family === :negbinomial ? :count : :continuous
+    )
     family in HURDLE_FAMILIES || throw(ArgumentError("family must be one of $HURDLE_FAMILIES"))
     scale in (:continuous, :count) || throw(ArgumentError("scale must be :continuous or :count"))
     family === :negbinomial && scale !== :count &&
@@ -65,8 +67,10 @@ function LoadHurdleModel(loads::AbstractVector{<:Real}; family::Symbol = :lognor
     return LoadHurdleModel(Float64.(loads), family, Float64(lod), scale)
 end
 
-function LoadHurdleModel(loads::AbstractVector{L}; lod::Union{Real,L} = 0.0,
-        kwargs...) where {L<:PathogenLoad}
+function LoadHurdleModel(
+        loads::AbstractVector{L}; lod::Union{Real, L} = 0.0,
+        kwargs...
+    ) where {L <: PathogenLoad}
     l = lod isa PathogenLoad ? load_value(lod) : lod
     return LoadHurdleModel(load_value.(loads); lod = l, kwargs...)
 end
@@ -158,18 +162,18 @@ end
 # Moment-based start: π from the detected fraction, the family from the detected loads.
 function _hurdle_start(m::LoadHurdleModel)
     det = m.scale === :count ? filter(y -> ceil(y) >= max(ceil(m.lod), 1.0), m.y) :
-          filter(y -> y > 0 && y >= m.lod, m.y)
+        filter(y -> y > 0 && y >= m.lod, m.y)
     p = clamp(length(det) / length(m.y), 0.05, 0.95)
     isempty(det) && return [log(p / (1 - p)), 0.0, 0.0]
     ly = log.(det)
     μl = sum(ly) / length(ly)
     sl = length(ly) > 1 ? sqrt(max(sum(abs2, ly .- μl) / (length(ly) - 1), 0.01)) : 1.0
     mn = sum(det) / length(det)
-    v = length(det) > 1 ? max(sum(abs2, det .- mn) / (length(det) - 1), 1e-8) : mn^2
+    v = length(det) > 1 ? max(sum(abs2, det .- mn) / (length(det) - 1), 1.0e-8) : mn^2
     a, b = m.family === :lognormal ? (μl, log(sl)) :
-           m.family === :gamma ? (log(mn), log(clamp(mn^2 / v, 1e-3, 1e3))) :
-           m.family === :weibull ? (μl + 0.5772 * sl * sqrt(6) / π, log(clamp(π / (sl * sqrt(6)), 1e-2, 1e2))) :
-           (log(mn), log(clamp(mn^2 / max(v - mn, 1e-8), 1e-3, 1e3)))
+        m.family === :gamma ? (log(mn), log(clamp(mn^2 / v, 1.0e-3, 1.0e3))) :
+        m.family === :weibull ? (μl + 0.5772 * sl * sqrt(6) / π, log(clamp(π / (sl * sqrt(6)), 1.0e-2, 1.0e2))) :
+        (log(mn), log(clamp(mn^2 / max(v - mn, 1.0e-8), 1.0e-3, 1.0e3)))
     return [log(p / (1 - p)), a, b]
 end
 
@@ -182,8 +186,10 @@ parameters, from a moment-based start and `starts − 1` jittered copies of it. 
 `NamedTuple`: `model`, `x`, `prevalence`, `distribution` (of infected hosts' loads),
 `loglik`, `aic` (3 parameters) and `logliks` (best of each start).
 """
-function maximum_likelihood(m::LoadHurdleModel; starts::Integer = 4, iters::Integer = 2000,
-        spread::Real = 0.5, rng::AbstractRNG = Random.Xoshiro(1))
+function maximum_likelihood(
+        m::LoadHurdleModel; starts::Integer = 4, iters::Integer = 2000,
+        spread::Real = 0.5, rng::AbstractRNG = Random.Xoshiro(1)
+    )
     f(x) = -LogDensityProblems.logdensity(m, x)
     x0 = _hurdle_start(m)
     best, bestf = x0, Inf
@@ -196,8 +202,10 @@ function maximum_likelihood(m::LoadHurdleModel; starts::Integer = 4, iters::Inte
         fx < bestf && ((best, bestf) = (x, fx))
     end
     ld = hurdle_distribution(m, best)
-    return (; model = m, x = best, prevalence = ld.prevalence, distribution = ld.distribution,
-        loglik = -bestf, aic = 6 + 2bestf, logliks)
+    return (;
+        model = m, x = best, prevalence = ld.prevalence, distribution = ld.distribution,
+        loglik = -bestf, aic = 6 + 2bestf, logliks,
+    )
 end
 
 """
@@ -221,12 +229,14 @@ function fit_positive_loads(loads::AbstractVector{<:Real}, family::Symbol)
     elseif family === :exponential
         d = Exponential(sum(y) / n)
     else
-        nll(x) = (dd = _load_dist(family, x[1], x[2]); s = -sum(logpdf(dd, v) for v in y);
-                  isnan(s) ? Inf : s)
+        nll(x) = (
+            dd = _load_dist(family, x[1], x[2]); s = -sum(logpdf(dd, v) for v in y);
+            isnan(s) ? Inf : s
+        )
         μl = sum(ly) / n
         sl = max(sqrt(sum(abs2, ly .- μl) / (n - 1)), 0.05)
-        x0 = family === :gamma ? [log(sum(y) / n), log(clamp(1 / sl^2, 1e-3, 1e3))] :
-             [μl + 0.5772 * sl * sqrt(6) / π, log(π / (sl * sqrt(6)))]
+        x0 = family === :gamma ? [log(sum(y) / n), log(clamp(1 / sl^2, 1.0e-3, 1.0e3))] :
+            [μl + 0.5772 * sl * sqrt(6) / π, log(π / (sl * sqrt(6)))]
         x, _ = nelder_mead(nll, x0; iters = 2000, step = 0.5)
         x, _ = nelder_mead(nll, x; iters = 1000, step = 0.05)
         d = _load_dist(family, x[1], x[2])

@@ -9,11 +9,13 @@ n = 300
 for (k, tad) in ((3, :suffer), (4, :tolerate))
     rng = Xoshiro(SEED + k)
     S = [louca_sample(rng; tadpoles = tad, reservoir = false) for _ in 1:n]
-    res = Dict{Int,Vector{Symbol}}()
+    res = Dict{Int, Vector{Symbol}}()
     for m in (100, 1000)
         t = @elapsed res[m] = [solve(LoucaDOIProblem(C.with(s.p; m); saveat = 3650.0); dt = 0.05).outcome for s in S]
-        println(tad, " m=$m: ext ", count(==(:extinction), res[m]) / n, " clr ", count(==(:clearance), res[m]) / n,
-                " per ", count(==(:persistence), res[m]) / n, "  ($(round(t))s)")
+        println(
+            tad, " m=$m: ext ", count(==(:extinction), res[m]) / n, " clr ", count(==(:clearance), res[m]) / n,
+            " per ", count(==(:persistence), res[m]) / n, "  ($(round(t))s)"
+        )
         flush(stdout)
     end
     println("  agree ", count(res[100] .== res[1000]), "/$n")
@@ -21,8 +23,10 @@ for (k, tad) in ((3, :suffer), (4, :tolerate))
     for m in (100, 1000)
         r = [(u = s.u, Qo = reproduction_quotient(s.p), outcome = o) for (s, o) in zip(S, res[m])]
         re = louca_risk_effects(r)
-        println("  m=$m risk effects: TA=", round(re.TA, digits=2), " KT=", round(re.KT, digits=2), " KA=", round(re.KA, digits=2),
-                " βA=", round(re.βA, digits=2), " μZ=", round(re.μZ, digits=2), " Qo=", round(re.Qo, digits=2))
+        println(
+            "  m=$m risk effects: TA=", round(re.TA, digits = 2), " KT=", round(re.KT, digits = 2), " KA=", round(re.KA, digits = 2),
+            " βA=", round(re.βA, digits = 2), " μZ=", round(re.μZ, digits = 2), " Qo=", round(re.Qo, digits = 2)
+        )
     end
     flush(stdout)
 end

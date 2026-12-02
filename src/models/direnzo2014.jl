@@ -51,10 +51,13 @@ function DiRenzoParameters(key::Symbol)
     recs = parameter_records(key)
     rec(s) = recs[findfirst(r -> r.symbol === s, recs)]
     se(s) = TOML.parsefile(joinpath(COMPENDIUM_DIR, string(key) * ".toml"))["parameter"][
-        findfirst(r -> r.symbol === s, recs)]["uncertainty"]["se"]
-    return DiRenzoParameters(; r_intensity = rec(:r_intensity).value,
+        findfirst(r -> r.symbol === s, recs),
+    ]["uncertainty"]["se"]
+    return DiRenzoParameters(;
+        r_intensity = rec(:r_intensity).value,
         r_output = rec(:r_output).value, se_intensity = se(:r_intensity),
-        se_output = se(:r_output))
+        se_output = se(:r_output)
+    )
 end
 
 time_unit(::Type{DiRenzoParameters}) = :day
@@ -83,8 +86,10 @@ The paper's "daily percent increase". With `as_printed = true` it is `100 r` (35
 13.1%), which is what the paper reports; with `as_printed = false` it is the actual percent
 increase per day, `100(eʳ − 1)` (42.5% and 14.0%).
 """
-function daily_percent_increase(p::DiRenzoParameters; response::Symbol = :intensity,
-        as_printed::Bool = true)
+function daily_percent_increase(
+        p::DiRenzoParameters; response::Symbol = :intensity,
+        as_printed::Bool = true
+    )
     r = first(_direnzo_rate(p, response))
     return as_printed ? 100r : 100expm1(r)
 end
@@ -136,8 +141,10 @@ struct DiRenzoLoadModel
     series::Vector{DiRenzoSeries}
     prior_effect::Bool
     correlation::Symbol
-    function DiRenzoLoadModel(series::AbstractVector{DiRenzoSeries}; prior_effect::Bool = false,
-            correlation::Symbol = :order)
+    function DiRenzoLoadModel(
+            series::AbstractVector{DiRenzoSeries}; prior_effect::Bool = false,
+            correlation::Symbol = :order
+        )
         correlation in (:order, :time) ||
             throw(ArgumentError("correlation must be :order or :time"))
         return new(collect(series), prior_effect, correlation)
@@ -156,8 +163,10 @@ LogDensityProblems.capabilities(::Type{DiRenzoLoadModel}) = LogDensityProblems.L
 Covariance of the ln responses of one frog sampled at times `t`: `σ_id² 11ᵀ + σ² R`, with
 `R_jk = ϕ^|j − k|` (`:order`) or `ϕ^|t_j − t_k|` (`:time`).
 """
-function direnzo_covariance(t::AbstractVector; σ_id::Real, σ::Real, ϕ::Real,
-        correlation::Symbol = :order)
+function direnzo_covariance(
+        t::AbstractVector; σ_id::Real, σ::Real, ϕ::Real,
+        correlation::Symbol = :order
+    )
     n = length(t)
     lag(j, k) = correlation === :order ? abs(j - k) : abs(t[j] - t[k])
     return [σ_id^2 + σ^2 * ϕ^lag(j, k) for j in 1:n, k in 1:n]
@@ -192,13 +201,17 @@ function maximum_likelihood(m::DiRenzoLoadModel; x0 = nothing, iters::Integer = 
         ts = reduce(vcat, (s.t for s in m.series))
         ys = reduce(vcat, (s.y for s in m.series))
         r0 = sum((ts .- mean(ts)) .* (ys .- mean(ys))) / sum(abs2, ts .- mean(ts))
-        x0 = vcat(mean(ys) - r0 * mean(ts), r0, m.prior_effect ? [0.0] : Float64[],
-            log(std(ys) / 2), log(std(ys) / 2), 0.0)
+        x0 = vcat(
+            mean(ys) - r0 * mean(ts), r0, m.prior_effect ? [0.0] : Float64[],
+            log(std(ys) / 2), log(std(ys) / 2), 0.0
+        )
     end
     x, fx = nelder_mead(f, collect(float.(x0)); iters, step = 0.5)
     x, fx = nelder_mead(f, x; iters = iters ÷ 2, step = 0.05)
     nat = vcat(x[1:(end - 3)], exp(x[end - 2]), exp(x[end - 1]), tanh(x[end]))
     names = m.prior_effect ? (:β0, :r, :δ, :σ_id, :σ, :ϕ) : (:β0, :r, :σ_id, :σ, :ϕ)
-    return (model = m, x = x, estimates = NamedTuple{names}(Tuple(nat)), loglik = -fx,
-        aic = 2fx + 2length(x))
+    return (
+        model = m, x = x, estimates = NamedTuple{names}(Tuple(nat)), loglik = -fx,
+        aic = 2fx + 2length(x),
+    )
 end

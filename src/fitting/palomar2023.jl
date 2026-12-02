@@ -14,8 +14,10 @@ QAIC (`deviance/ĉ + 2k`, with `k` the number of identifiable parameters). Retur
 tuple per model, sorted by QAIC: `model`, `fit` (a [`MultiEventFit`](@ref)), `qaic`,
 `delta_qaic` and the published `published_qaic`.
 """
-function palomar2023_model_selection(histories::AbstractMatrix; ĉ::Real = 1.474,
-                                     models = palomar2023_models())
+function palomar2023_model_selection(
+        histories::AbstractMatrix; ĉ::Real = 1.474,
+        models = palomar2023_models()
+    )
     rows = map(models) do m
         fit = solve(MultiEventProblem(histories, m.structure))
         (model = m.model, fit = fit, qaic = qaic(fit, ĉ), published_qaic = m.qaic)
@@ -44,30 +46,40 @@ unswabbed years declared unassessed (`unassessed`). Each fit is summarised by th
 the first `T − 2` intervals (the last is confounded) of `S_I`, `S_U`, `ψ_U→I`, `ψ_I→U`, and
 its `δ_I`, `δ_U`; `truth` holds the simulated values and `histories` the data.
 """
-function palomar2023_swabbing_experiment(; rng::AbstractRNG = Random.Xoshiro(2023),
+function palomar2023_swabbing_experiment(;
+        rng::AbstractRNG = Random.Xoshiro(2023),
         survival::Real = 0.8, infection::Real = 0.2, clearance::Real = 0.6,
         recapture::Real = 0.6, swab_fraction::Real = 0.43,
         unswabbed::AbstractVector{<:Integer} = [1, 2, 12, 13], initial_infected::Real = 0.28,
         releases::AbstractVector{<:Integer} = [100, 80, 70, 60, 55, 50, 45, 40, 35, 30, 25, 22, 20],
-        structure::MultiEventStructure = palomar2023_structure())
+        structure::MultiEventStructure = palomar2023_structure()
+    )
     T = length(releases)
-    Ψ = repeat([1-clearance clearance; infection 1-infection], 1, 1, T - 1)
-    truth = (initial = [initial_infected, 1 - initial_infected],
-             survival = fill(Float64(survival), 2, T - 1), transition = Ψ,
-             detection = fill(Float64(recapture), 2, T - 1),
-             assignment = [swab_fraction 0 1-swab_fraction; 0 swab_fraction 1-swab_fraction])
+    Ψ = repeat([1 - clearance clearance; infection 1 - infection], 1, 1, T - 1)
+    truth = (
+        initial = [initial_infected, 1 - initial_infected],
+        survival = fill(Float64(survival), 2, T - 1), transition = Ψ,
+        detection = fill(Float64(recapture), 2, T - 1),
+        assignment = [swab_fraction 0 1 - swab_fraction; 0 swab_fraction 1 - swab_fraction],
+    )
     δ0 = _ms_unassessed(structure)
     δt = [t in unswabbed ? δ0 : truth.assignment for t in 1:T]
     H = simulate_capture_histories(rng, structure, truth, releases; assignment = δt)
-    summ(fit) = (S_I = mean(fit.parameters.survival[1, 1:T-2]),
-                 S_U = mean(fit.parameters.survival[2, 1:T-2]),
-                 infection = mean(fit.parameters.transition[2, 1, 1:T-2]),
-                 clearance = mean(fit.parameters.transition[1, 2, 1:T-2]),
-                 δ_I = fit.parameters.assignment[1, 1], δ_U = fit.parameters.assignment[2, 2],
-                 loglik = fit.loglik)
+    summ(fit) = (
+        S_I = mean(fit.parameters.survival[1, 1:(T - 2)]),
+        S_U = mean(fit.parameters.survival[2, 1:(T - 2)]),
+        infection = mean(fit.parameters.transition[2, 1, 1:(T - 2)]),
+        clearance = mean(fit.parameters.transition[1, 2, 1:(T - 2)]),
+        δ_I = fit.parameters.assignment[1, 1], δ_U = fit.parameters.assignment[2, 2],
+        loglik = fit.loglik,
+    )
     published = solve(MultiEventProblem(H, structure))
     corrected = solve(MultiEventProblem(H, structure; unassessed = unswabbed))
-    return (truth = (S_I = survival, S_U = survival, infection = infection,
-                     clearance = clearance, δ_I = swab_fraction, δ_U = swab_fraction),
-            published = summ(published), unassessed = summ(corrected), histories = H)
+    return (
+        truth = (
+            S_I = survival, S_U = survival, infection = infection,
+            clearance = clearance, δ_I = swab_fraction, δ_U = swab_fraction,
+        ),
+        published = summ(published), unassessed = summ(corrected), histories = H,
+    )
 end

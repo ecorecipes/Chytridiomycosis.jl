@@ -25,14 +25,18 @@ function read_table(path)
     cells(l) = strip.(split(replace(l, '"' => "", '﻿' => ""), ','))
     h = cells(lines[k])
     rows = [cells(l) for l in lines[(k + 1):end] if !isempty(strip(l))]
-    return Dict(name => [something(tryparse(Float64, r[i]), NaN) for r in rows]
-                for (i, name) in reverse(collect(enumerate(h))))
+    return Dict(
+        name => [something(tryparse(Float64, r[i]), NaN) for r in rows]
+            for (i, name) in reverse(collect(enumerate(h)))
+    )
 end
 
 function ks(x, y)
     sx, sy = sort(x), sort(y)
-    return maximum(abs(searchsortedlast(sx, z) / length(sx) - searchsortedlast(sy, z) / length(sy))
-                   for z in unique([sx; sy]))
+    return maximum(
+        abs(searchsortedlast(sx, z) / length(sx) - searchsortedlast(sy, z) / length(sy))
+            for z in unique([sx; sy])
+    )
 end
 
 const FILES = [
@@ -47,10 +51,11 @@ const FILES = [
     "adverse_infection" => "hypothetical adverse vaccination/increasing_establishment.csv",
     "adverse_transmission" => "hypothetical adverse vaccination/increased_transmission.csv",
     "adverse_growth" => "hypothetical adverse vaccination/decreasing_clearance.csv",
-    "adverse_tolerance" => "hypothetical adverse vaccination/decreasing_tolerance.csv"]
+    "adverse_tolerance" => "hypothetical adverse vaccination/decreasing_tolerance.csv",
+]
 
 p0 = BarnettParameters(:barnett2026)
-result = Dict{String,Any}("reps" => REPS, "commit" => "29f4af6")
+result = Dict{String, Any}("reps" => REPS, "commit" => "29f4af6")
 for (fi, (name, file)) in enumerate(FILES)
     d = read_table(joinpath(barnett2026_path(), "model output files", split(file, '/')...))
     n = length(d["count metamorphs"])
@@ -59,19 +64,23 @@ for (fi, (name, file)) in enumerate(FILES)
     Threads.@threads for q in 1:(n * REPS)
         i, k = (q - 1) % n + 1, (q - 1) ÷ n + 1
         p = C.with(p0; relative_variation = d["relative_variation"][i])
-        v = BarnettVaccine(; coverage = d["v-coverage"][i], c_est = d["c_est"][i],
-            c_shedding = d["c_shedding"][i], c_clear = d["c_clear"][i], c_smax = d["c_smax"][i])
+        v = BarnettVaccine(;
+            coverage = d["v-coverage"][i], c_est = d["c_est"][i],
+            c_shedding = d["c_shedding"][i], c_clear = d["c_clear"][i], c_smax = d["c_smax"][i]
+        )
         runs[i, k] = solve(BarnettABMProblem(p, v); rng = Xoshiro(hash((fi, q))))
     end
-    columns = ["survivors" => "count metamorphs", "bd_death_fraction" => "prop_deaths_due_to_bd",
+    columns = [
+        "survivors" => "count metamorphs", "bd_death_fraction" => "prop_deaths_due_to_bd",
         "median_intensity" => old ? "median_spn_inten_metas" : "median_spn_inten_all_metas",
         "mean_intensity" => old ? "avg_spn_inten_metas" : "avg_spn_inten_all_metas",
         "unvaccinated_median_intensity" => "median_spn_inten_unvax_metas",
         "vaccinated_median_intensity" => "median_spn_inten_vax_metas",
         "prevalence" => old ? "metas_prev" : "all_metas_prev",
         "unvaccinated_fraction" => "prop_surviving_unvax",
-        "zoospore_density" => "total-zsp-density"]
-    res = Dict{String,Any}("author_runs" => n)
+        "zoospore_density" => "total-zsp-density",
+    ]
+    res = Dict{String, Any}("author_runs" => n)
     for (out, colname) in columns
         haskey(d, colname) || continue
         x = [v == -100 ? NaN : v for v in d[colname]]
@@ -89,14 +98,18 @@ for (fi, (name, file)) in enumerate(FILES)
         se > 0 || continue
         D = ks(x, y)
         m = length(x) * length(y) / (length(x) + length(y))
-        res[out] = Dict("author_mean" => mean(x), "package_mean" => mean(y), "se" => se,
+        res[out] = Dict(
+            "author_mean" => mean(x), "package_mean" => mean(y), "se" => se,
             "z" => round((mean(y) - mean(x)) / se; digits = 2), "author_median" => median(x),
             "package_median" => median(y), "ks" => round(D; digits = 4),
-            "ks_p" => round(min(1.0, 2exp(-2 * D^2 * m)); sigdigits = 2))
-        println(rpad(name, 24), rpad(out, 30), " ", round(mean(x); digits = 3), " / ",
-                round(mean(y); digits = 3), "  z ", res[out]["z"], "  medians ",
-                round(median(x); digits = 2), " / ", round(median(y); digits = 2), "  KS ",
-                res[out]["ks"], " p ", res[out]["ks_p"])
+            "ks_p" => round(min(1.0, 2exp(-2 * D^2 * m)); sigdigits = 2)
+        )
+        println(
+            rpad(name, 24), rpad(out, 30), " ", round(mean(x); digits = 3), " / ",
+            round(mean(y); digits = 3), "  z ", res[out]["z"], "  medians ",
+            round(median(x); digits = 2), " / ", round(median(y); digits = 2), "  KS ",
+            res[out]["ks"], " p ", res[out]["ks_p"]
+        )
         flush(stdout)
     end
     result[name] = res

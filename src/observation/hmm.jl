@@ -50,8 +50,10 @@ Returns `loglik`, `filtered` (`T×K`, row `t` is `Pr(X_t | y_1:t)`) and `logc` (
 normalising constant of each step; `sum(logc) == loglik`). A zero-probability sequence gives
 `loglik = -Inf` and `NaN` filtered rows from that step on.
 """
-function hmm_forward(initial::AbstractVector, transitions, L::AbstractMatrix;
-                     emit_first::Bool = true)
+function hmm_forward(
+        initial::AbstractVector, transitions, L::AbstractMatrix;
+        emit_first::Bool = true
+    )
     T, K = _hmm_check(initial, transitions, L)
     R = promote_type(eltype(initial), eltype(L), _hmm_eltype(transitions))
     α = Matrix{R}(undef, T, K)
@@ -62,7 +64,7 @@ function hmm_forward(initial::AbstractVector, transitions, L::AbstractMatrix;
         c = sum(a)
         if !(c > 0)                       # zero-probability sequence: stop here
             logc[t] = -Inf
-            logc[t+1:T] .= 0
+            logc[(t + 1):T] .= 0
             α[t:T, :] .= NaN
             return (loglik = convert(R, -Inf), filtered = α, logc = logc)
         end
@@ -97,7 +99,7 @@ function hmm_backward(transitions, L::AbstractMatrix, logc::AbstractVector)
     β = ones(R, T, K)
     for t in (T - 1):-1:1
         β[t, :] .= (_hmm_P(transitions, t) * (view(β, t + 1, :) .* view(L, t + 1, :))) ./
-                   exp(logc[t + 1])
+            exp(logc[t + 1])
     end
     return β
 end
@@ -173,7 +175,8 @@ function _hmm_draw(rng, p)
         c += pk
         u <= c && return k
     end
-    return findlast(>(0), p)
+    last_pos = findlast(>(0), p)
+    return last_pos === nothing ? length(p) : last_pos
 end
 
 """
@@ -183,7 +186,7 @@ Emission with a finite observation alphabet: `B[k, o] = Pr(Y = o | X = k)`. Use
 [`emission_likelihoods`](@ref) to turn a sequence of observation codes (`missing` for no
 observation) into the `T×K` likelihood matrix the HMM functions take.
 """
-struct CategoricalEmission{M<:AbstractMatrix}
+struct CategoricalEmission{M <: AbstractMatrix}
     B::M
 end
 
@@ -211,7 +214,7 @@ for parameters `θ` and one covariate row `x`, and `covariates` holds one row pe
 (`T − 1` rows; row `t` drives the step from `t` to `t + 1`). Call it as `ct(θ)` to get the
 vector of matrices for [`hmm_forward`](@ref).
 """
-struct CovariateTransitions{F,X<:AbstractMatrix}
+struct CovariateTransitions{F, X <: AbstractMatrix}
     f::F
     covariates::X
 end
@@ -228,7 +231,7 @@ same (unconstrained) parameter vector. `logdensity` is the prior plus the sum of
 [`hmm_loglikelihood`](@ref)s; [`pointwise_loglikelihood`](@ref) returns one value per
 sequence.
 """
-struct HMMLogDensity{F,G}
+struct HMMLogDensity{F, G}
     sequences::F
     logprior::G
     dimension::Int
@@ -245,8 +248,10 @@ _hmm_triple(s::Tuple) = s
 _hmm_triple(s::NamedTuple) = (s.initial, s.transitions, s.likelihoods)
 
 function pointwise_loglikelihood(m::HMMLogDensity, θ::AbstractVector)
-    return [hmm_loglikelihood(_hmm_triple(s)...; emit_first = m.emit_first)
-            for s in m.sequences(θ)]
+    return [
+        hmm_loglikelihood(_hmm_triple(s)...; emit_first = m.emit_first)
+            for s in m.sequences(θ)
+    ]
 end
 
 function LogDensityProblems.logdensity(m::HMMLogDensity, θ::AbstractVector)

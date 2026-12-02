@@ -16,7 +16,7 @@
 Birth–death–immigration process for the sporangial load on one host: immigration `ι`
 (sporangia day⁻¹), per-sporangium self-reinfection `λ` and loss `σ` (day⁻¹).
 """
-struct LoadBDI{T<:Real}
+struct LoadBDI{T <: Real}
     ι::T
     λ::T
     σ::T

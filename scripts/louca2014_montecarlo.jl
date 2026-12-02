@@ -24,14 +24,18 @@ n_check = min(200, n)          # runs re-solved with dt = 0.01 to check the step
 # year, §2b) or from t = 0 (`start`). The paper does not say.
 onset = length(ARGS) >= 3 ? Symbol(ARGS[3]) : :exposure
 
-scenarios = [("suffer_reservoir", :suffer, true), ("tolerate_reservoir", :tolerate, true),
-             ("suffer_noreservoir", :suffer, false), ("tolerate_noreservoir", :tolerate, false)]
+scenarios = [
+    ("suffer_reservoir", :suffer, true), ("tolerate_reservoir", :tolerate, true),
+    ("suffer_noreservoir", :suffer, false), ("tolerate_noreservoir", :tolerate, false),
+]
 
 outdir = joinpath(dirname(louca2014_path()))
 mkpath(outdir)
-summary = Dict{String,Any}("seed" => SEED, "n_per_scenario" => n, "dt" => dt,
+summary = Dict{String, Any}(
+    "seed" => SEED, "n_per_scenario" => n, "dt" => dt,
     "method" => "semi_implicit", "years" => 10, "threads" => Threads.nthreads(),
-    "reservoir_onset" => string(onset))
+    "reservoir_onset" => string(onset)
+)
 rows = String[]
 qedges = collect(-8.0:1.0:6.0)                       # log10 Q_o bins (Fig. 5 spans 1e-6–1e4)
 βedges = collect(-10.0:1.0:-3.0)                     # log10 β_A bins (Fig. 4)
@@ -46,21 +50,25 @@ for (k, (name, tad, res)) in enumerate(scenarios)
     Threads.@threads for i in 1:n
         s = samples[i]
         sol = solve(LoucaDOIProblem(s.p; saveat = 3650.0, reservoir_onset = onset); dt)
-        out[i] = (; p = s.p, u = s.u, Qo = reproduction_quotient(s.p), outcome = sol.outcome,
-                  t_end = sol.t_end)
+        out[i] = (;
+            p = s.p, u = s.u, Qo = reproduction_quotient(s.p), outcome = sol.outcome,
+            t_end = sol.t_end,
+        )
     end
     secs = time() - t0
     chk = Vector{Symbol}(undef, n_check)
     Threads.@threads for i in 1:n_check
-        chk[i] = solve(LoucaDOIProblem(samples[i].p; saveat = 3650.0, reservoir_onset = onset);
-                       dt = 0.01).outcome
+        chk[i] = solve(
+            LoucaDOIProblem(samples[i].p; saveat = 3650.0, reservoir_onset = onset);
+            dt = 0.01
+        ).outcome
     end
     agree = count(i -> chk[i] === out[i].outcome, 1:n_check)
     frac(o) = count(r -> r.outcome === o, out) / n
     re = louca_risk_effects(out)
     pq = louca_outcome_probabilities(out; edges = qedges)
     # Fig. 4: outcome fractions on a (log10 β_A, log10 μ_Z) grid
-    grid = Dict{String,Any}()
+    grid = Dict{String, Any}()
     for o in (:extinction, :clearance, :persistence)
         M = fill(NaN, length(βedges) - 1, length(μedges) - 1)
         C = zeros(Int, size(M))
@@ -72,26 +80,38 @@ for (k, (name, tad, res)) in enumerate(scenarios)
             C[i, j] += 1
             A[i, j] += r.outcome === o
         end
-        grid[string(o)] = [[C[i, j] > 0 ? round(A[i, j] / C[i, j]; digits = 4) : -1.0
-                            for j in axes(M, 2)] for i in axes(M, 1)]
+        grid[string(o)] = [
+            [
+                C[i, j] > 0 ? round(A[i, j] / C[i, j]; digits = 4) : -1.0
+                    for j in axes(M, 2)
+            ] for i in axes(M, 1)
+        ]
         grid["n"] = [[C[i, j] for j in axes(M, 2)] for i in axes(M, 1)]
     end
     fin = count(r -> isfinite(r.Qo), out)
     nanfix(v) = [isnan(x) ? -1.0 : round(x; digits = 4) for x in v]
-    summary[name] = Dict{String,Any}(
+    summary[name] = Dict{String, Any}(
         "tadpoles" => string(tad), "reservoir" => res, "n" => n, "cpu_seconds" => round(secs; digits = 1),
         "extinction" => frac(:extinction), "clearance" => frac(:clearance),
         "persistence" => frac(:persistence), "Qo_finite" => fin,
         "dt_check_runs" => n_check, "dt_check_agree" => agree,
         "risk_effects" => Dict(string(s) => round(getfield(re, s); digits = 4) for s in keys(re)),
-        "Qo_bins" => Dict("log10_edges" => qedges, "extinction" => nanfix(pq.extinction),
-                          "clearance" => nanfix(pq.clearance),
-                          "persistence" => nanfix(pq.persistence), "n" => pq.n),
-        "fig4_grid" => merge(grid, Dict("log10_βA_edges" => βedges, "log10_μZ_edges" => μedges)))
+        "Qo_bins" => Dict(
+            "log10_edges" => qedges, "extinction" => nanfix(pq.extinction),
+            "clearance" => nanfix(pq.clearance),
+            "persistence" => nanfix(pq.persistence), "n" => pq.n
+        ),
+        "fig4_grid" => merge(grid, Dict("log10_βA_edges" => βedges, "log10_μZ_edges" => μedges))
+    )
     for r in out
-        push!(rows, join(vcat([name], [@sprintf("%.5f", x) for x in values(r.u)],
-                              [@sprintf("%.6g", r.Qo), string(r.outcome), @sprintf("%.2f", r.t_end)],
-                              ), ","))
+        push!(
+            rows, join(
+                vcat(
+                    [name], [@sprintf("%.5f", x) for x in values(r.u)],
+                    [@sprintf("%.6g", r.Qo), string(r.outcome), @sprintf("%.2f", r.t_end)],
+                ), ","
+            )
+        )
     end
     @info "scenario done" name secs extinction = frac(:extinction) agree
 end
@@ -104,8 +124,10 @@ open(joinpath(outdir, "reproduction.toml"), "w") do io
     TOML.print(io, summary; sorted = true)
 end
 # CSV: the columns of u differ between scenarios (Zo, TT may be absent), so write all names.
-allnames = (:Zo, :μZ, :μSA, :μST, :λA, :λT, :βA, :βT, :φ, :b, :ηA, :ηT, :TA, :TT, :Tm, :Tbr, :r,
-            :τm, :τbr, :σA, :σT, :KA, :KT)
+allnames = (
+    :Zo, :μZ, :μSA, :μST, :λA, :λT, :βA, :βT, :φ, :b, :ηA, :ηT, :TA, :TT, :Tm, :Tbr, :r,
+    :τm, :τbr, :σA, :σT, :KA, :KT,
+)
 open(joinpath(outdir, "montecarlo.csv"), "w") do io
     # rows hold only the sampled u of their scenario; rewrite them against allnames
     println(io, join(vcat(["scenario"], ["u_" * string(s) for s in allnames], ["Qo", "outcome", "t_end"]), ","))

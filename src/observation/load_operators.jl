@@ -40,9 +40,11 @@ struct SwabLoadDistribution
     weights::Vector{Float64}
     σ::Float64
     lod::Float64
-    function SwabLoadDistribution(prevalence::Real, lower::AbstractVector{<:Real},
+    function SwabLoadDistribution(
+            prevalence::Real, lower::AbstractVector{<:Real},
             upper::AbstractVector{<:Real}, weights::AbstractVector{<:Real}; σ::Real = 0.0,
-            lod::Real = 0.0)
+            lod::Real = 0.0
+        )
         0 <= prevalence <= 1 || throw(ArgumentError("prevalence must lie in [0, 1]"))
         length(lower) == length(upper) == length(weights) ||
             throw(DimensionMismatch("lower, upper and weights differ in length"))
@@ -77,8 +79,12 @@ end
 # Density of z (log10 load) for one component.
 function _component_density(lo, hi, σ, z)
     if σ == 0
-        lo == hi && throw(ArgumentError("a point component has no density without noise: " *
-                                        "give σ > 0"))
+        lo == hi && throw(
+            ArgumentError(
+                "a point component has no density without noise: " *
+                    "give σ > 0"
+            )
+        )
         return lo <= z <= hi ? 1 / (hi - lo) : 0.0
     end
     lo == hi && return pdf(Normal(lo, σ), z)
@@ -208,18 +214,26 @@ function swab_distribution(loads::AbstractVector{ZEPerSwab}; σ::Real = 0.0, lod
     return SwabLoadDistribution(prev, inf, inf, ones(length(inf)); σ, lod)
 end
 
-function swab_distribution(loads::AbstractVector{SporangiaPerHost};
-        ze_per_sporangium::Union{Nothing,Real} = nothing, σ::Real = 0.0, lod::Real = 0.0)
-    ze_per_sporangium === nothing && throw(ArgumentError("sporangia per host have no published " *
-        "conversion to ZE per swab; pass ze_per_sporangium explicitly to state the assumption"))
+function swab_distribution(
+        loads::AbstractVector{SporangiaPerHost};
+        ze_per_sporangium::Union{Nothing, Real} = nothing, σ::Real = 0.0, lod::Real = 0.0
+    )
+    ze_per_sporangium === nothing && throw(
+        ArgumentError(
+            "sporangia per host have no published " *
+                "conversion to ZE per swab; pass ze_per_sporangium explicitly to state the assumption"
+        )
+    )
     ze_per_sporangium > 0 || throw(ArgumentError("ze_per_sporangium must be positive"))
     @warn _SPORANGIA_WARNING ze_per_sporangium
     ze = [ZEPerSwab(; log10 = log10(x) + log10(ze_per_sporangium)) for x in loads]
     return swab_distribution(ze; σ, lod)
 end
 
-function swab_distribution(mean_load::ZEPerSwab; sdlog10::Real, prevalence::Real = 1.0,
-        lod::Real = 0.0)
+function swab_distribution(
+        mean_load::ZEPerSwab; sdlog10::Real, prevalence::Real = 1.0,
+        lod::Real = 0.0
+    )
     sdlog10 > 0 || throw(ArgumentError("sdlog10 must be positive"))
     load_value(mean_load) > 0 || throw(ArgumentError("the mean load must be positive"))
     # arithmetic mean of a lognormal: 10^(μ10 + sdlog10² ln10 / 2)
@@ -232,24 +246,30 @@ function _ipm_swabs(S::Real, n::AbstractVector{<:Real}, mesh::IPMMesh, σ, lod)
     I = sum(n)
     tot = S + I
     tot > 0 || throw(ArgumentError("no hosts in the state"))
-    return SwabLoadDistribution(I / tot, e[1:end-1], e[2:end], max.(n, 0.0); σ, lod)
+    return SwabLoadDistribution(I / tot, e[1:(end - 1)], e[2:end], max.(n, 0.0); σ, lod)
 end
 
-function swab_distribution(sol::BdIPMSolution; step::Integer = length(sol.t), σ::Real = 0.0,
-        lod::Real = 0.0)
+function swab_distribution(
+        sol::BdIPMSolution; step::Integer = length(sol.t), σ::Real = 0.0,
+        lod::Real = 0.0
+    )
     1 <= step <= length(sol.t) || throw(BoundsError(sol.t, step))
     return _ipm_swabs(sol.S[step], view(sol.I, :, step), sol.mesh, σ, lod)
 end
 
-function swab_distribution(sol::HybridIPMSolution; step::Integer = length(sol.t),
-        σ::Real = 0.0, lod::Real = 0.0)
+function swab_distribution(
+        sol::HybridIPMSolution; step::Integer = length(sol.t),
+        σ::Real = 0.0, lod::Real = 0.0
+    )
     1 <= step <= length(sol.t) || throw(BoundsError(sol.t, step))
     n = sol.mesh.n
-    return _ipm_swabs(sol.u[4, step], view(sol.u, 5:4+n, step), sol.mesh, σ, lod)
+    return _ipm_swabs(sol.u[4, step], view(sol.u, 5:(4 + n), step), sol.mesh, σ, lod)
 end
 
-function swab_distribution(p::LoucaParameters, out::NamedTuple; stage::Symbol = :adult,
-        step::Union{Nothing,Integer} = nothing, σ::Real = 0.0, lod::Real = 0.0)
+function swab_distribution(
+        p::LoucaParameters, out::NamedTuple; stage::Symbol = :adult,
+        step::Union{Nothing, Integer} = nothing, σ::Real = 0.0, lod::Real = 0.0
+    )
     stage in (:adult, :tadpole) || throw(ArgumentError("stage must be :adult or :tadpole"))
     doi = stage === :adult ? out.doi.adult : out.doi.tadpole
     P = if step === nothing

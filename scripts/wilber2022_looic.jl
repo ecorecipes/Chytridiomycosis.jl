@@ -20,9 +20,9 @@ const MODELS = (:full, :log_tadpole, :linear_temp, :quadratic_temp)
 const CUTOFFS = (0.25, 0.3333, 0.5)
 const SEEDS = 1:4
 
-results = Dict{String,Any}()
+results = Dict{String, Any}()
 for model in MODELS
-    tab = Dict{String,Any}()
+    tab = Dict{String, Any}()
     for ρ in CUTOFFS
         prob = OutbreakHMMProblem(; cutoff = ρ, model)
         vals, ks = Float64[], Float64[]
@@ -35,8 +35,10 @@ for model in MODELS
         m = sum(vals) / length(vals)                     # of the rounded values
         s = sqrt(sum(abs2, vals .- m) / (length(vals) - 1))
         tab["rho" * Chytridiomycosis._w22_rho_label(ρ)] =
-            Dict("cutoff" => ρ, "seeds" => collect(SEEDS), "looic" => vals,
-                 "max_pareto_k" => ks, "mean" => round(m; digits = 2), "sd" => round(s; digits = 2))
+            Dict(
+            "cutoff" => ρ, "seeds" => collect(SEEDS), "looic" => vals,
+            "max_pareto_k" => ks, "mean" => round(m; digits = 2), "sd" => round(s; digits = 2)
+        )
         println("$model ρ=$ρ ", vals, " mean ", round(m; digits = 2), " sd ", round(s; digits = 2))
         flush(stdout)
     end

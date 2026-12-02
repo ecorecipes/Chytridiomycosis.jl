@@ -18,7 +18,7 @@ struct ParameterRecord
     units::String
     provenance::String
     role::String
-    system::Dict{String,Any}
+    system::Dict{String, Any}
     location::String
     verified::Bool
     notes::String
@@ -47,10 +47,14 @@ function parameter_records(key::Symbol)
         prov = r["provenance"]
         prov in PROVENANCE_CODES ||
             throw(ArgumentError("$key.$(r["symbol"]): provenance $prov not in $PROVENANCE_CODES"))
-        push!(recs, ParameterRecord(key, Symbol(r["symbol"]), r["quantity"], Float64(r["value"]),
-            r["units"], prov, get(r, "role", ""), get(r, "system", Dict{String,Any}()),
-            get(r, "location", ""), get(r, "verified", false), get(r, "notes", ""),
-            get(r, "set", "")))
+        push!(
+            recs, ParameterRecord(
+                key, Symbol(r["symbol"]), r["quantity"], Float64(r["value"]),
+                r["units"], prov, get(r, "role", ""), get(r, "system", Dict{String, Any}()),
+                get(r, "location", ""), get(r, "verified", false), get(r, "notes", ""),
+                get(r, "set", "")
+            )
+        )
     end
     length(unique((r.set, r.symbol) for r in recs)) == length(recs) ||
         throw(ArgumentError("$key: duplicate symbols within a parameter set"))
@@ -63,17 +67,23 @@ function _param_verification(r::ParameterRecord)
 end
 
 function ResilienceCore.derivation_events(r::ParameterRecord)
-    witness = Dict{Symbol,Any}(:provenance => r.provenance, :value => r.value,
-                               :units => r.units, :location => r.location,
-                               :verified => r.verified, :set => r.set)
+    witness = Dict{Symbol, Any}(
+        :provenance => r.provenance, :value => r.value,
+        :units => r.units, :location => r.location,
+        :verified => r.verified, :set => r.set
+    )
     note = isempty(r.notes) ? "$(r.quantity) [$(r.provenance); $(r.location)]" :
-           "$(r.quantity) [$(r.provenance); $(r.location)]: $(r.notes)"
-    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:parameterize,
-                                                                         r.symbol;
-                                                                         inputs = [r.key],
-                                                                         witness = witness,
-                                                                         verification = _param_verification(r),
-                                                                         note = note)]
+        "$(r.quantity) [$(r.provenance); $(r.location)]: $(r.notes)"
+    return ResilienceCore.DerivationEvent[
+        ResilienceCore.DerivationEvent(
+            :parameterize,
+            r.symbol;
+            inputs = [r.key],
+            witness = witness,
+            verification = _param_verification(r),
+            note = note
+        ),
+    ]
 end
 
 function ResilienceCore.derivation_events(recs::AbstractVector{ParameterRecord})
@@ -84,10 +94,12 @@ function ResilienceCore.derivation_events(recs::AbstractVector{ParameterRecord})
     return evs
 end
 
-function ResilienceCore.derivation_ledger(recs::AbstractVector{ParameterRecord};
-                                          model_name::Symbol = isempty(recs) ? :compendium : first(recs).key)
-    codes = Dict{String,Int}(c => count(r -> r.provenance == c, recs) for c in PROVENANCE_CODES)
-    meta = Dict{Symbol,Any}(:nrecords => length(recs), :provenance_counts => codes)
+function ResilienceCore.derivation_ledger(
+        recs::AbstractVector{ParameterRecord};
+        model_name::Symbol = isempty(recs) ? :compendium : first(recs).key
+    )
+    codes = Dict{String, Int}(c => count(r -> r.provenance == c, recs) for c in PROVENANCE_CODES)
+    meta = Dict{Symbol, Any}(:nrecords => length(recs), :provenance_counts => codes)
     return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(recs), meta)
 end
 
@@ -103,7 +115,7 @@ function parameter_set(key::Symbol; set::AbstractString = "")
     recs = parameter_records(key)
     isempty(set) || any(r -> r.set == set, recs) ||
         throw(ArgumentError("$key has no parameter set \"$set\""))
-    vals = Dict{Symbol,Float64}()
+    vals = Dict{Symbol, Float64}()
     order = Symbol[]
     for pass in ("", set), r in recs
         r.set == pass || continue

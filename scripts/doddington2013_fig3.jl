@@ -33,7 +33,11 @@ for set in ("fig3a", "fig3b")
     println(set, ": most frequent outcome (h host extinction, b Bd extinction, c coexistence)")
     for j in 10:-1:1
         @printf("%10.2e  ", g.ρ[j])
-        println(join((W[j, i] === :host_extinction ? "h" : W[j, i] === :Bd_extinction ? "b" : "c")
-                     for i in 1:10))
+        println(
+            join(
+                (W[j, i] === :host_extinction ? "h" : W[j, i] === :Bd_extinction ? "b" : "c")
+                    for i in 1:10
+            )
+        )
     end
 end

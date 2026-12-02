@@ -9,13 +9,15 @@ const OUT = joinpath(ROOT, "docs", "src", "tutorials")
 const CHECK = "--check" in ARGS
 
 function vignette_dirs()
-    sort(filter(readdir(VIG)) do d
-             return occursin(r"^\d+_", d) && isfile(joinpath(VIG, d, d * ".md"))
-         end)
+    return sort(
+        filter(readdir(VIG)) do d
+            return occursin(r"^\d+_", d) && isfile(joinpath(VIG, d, d * ".md"))
+        end
+    )
 end
 
 function files_under(dir)
-    out = Dict{String,Vector{UInt8}}()
+    out = Dict{String, Vector{UInt8}}()
     isdir(dir) || return out
     for (root, _, files) in walkdir(dir), f in files
         p = joinpath(root, f)
@@ -45,10 +47,12 @@ backticks. Inline code spans are left alone, and the inline rule follows Pandoc'
 just inside the dollars, and no digit right after the closing one.
 """
 function documenter_math(text::AbstractString)
-    s = replace(text,
-                r"^\$\$(.+?)\$\$[ \t]*$"ms =>
-                    m -> "```math\n" * strip(match(r"^\$\$(.+?)\$\$"s, m).captures[1]) *
-                         "\n```")
+    s = replace(
+        text,
+        r"^\$\$(.+?)\$\$[ \t]*$"ms =>
+            m -> "```math\n" * strip(match(r"^\$\$(.+?)\$\$"s, m).captures[1]) *
+            "\n```"
+    )
     code_or_math = r"(`+).+?\1|(?<![\\$])\$[^\s$](?:[^$\n]*?[^\s$\\])?\$(?![$\d])"
     return replace(s, code_or_math => m -> startswith(m, "`") ? m : "``" * m[2:(end - 1)] * "``")
 end
@@ -70,15 +74,17 @@ function documenter_html(text::AbstractString)
     function flush_prose()
         s = documenter_math(String(take!(prose)))
         s = replace(s, r"<span[^>]*>(.*?)</span>"s => s"\1")
-        s = replace(s,
-                    r"^[ \t]*(?:<div\b[^>]*>|</div>)[ \t]*$"m =>
-                        tag -> "```@raw html\n" *
-                               strip(tag) *
-                               "\n```")
+        s = replace(
+            s,
+            r"^[ \t]*(?:<div\b[^>]*>|</div>)[ \t]*$"m =>
+                tag -> "```@raw html\n" *
+                strip(tag) *
+                "\n```"
+        )
         return print(out, s)
     end
     fence = ""
-    for line in eachline(IOBuffer(text); keep=true)
+    for line in eachline(IOBuffer(text); keep = true)
         m = match(r"^[ \t]*(`{3,}|~{3,})", line)
         if isempty(fence)
             if m === nothing
@@ -91,8 +97,8 @@ function documenter_html(text::AbstractString)
         else
             print(out, line)
             if m !== nothing && strip(line) == m.captures[1] &&
-               first(m.captures[1]) == first(fence) &&
-               length(m.captures[1]) >= length(fence)
+                    first(m.captures[1]) == first(fence) &&
+                    length(m.captures[1]) >= length(fence)
                 fence = ""
             end
         end
@@ -120,7 +126,7 @@ for d in vignette_dirs()
     else
         mkpath(OUT)
         write(md_dst, tutorial_markdown(read(md_src, String)))
-        rm(fig_dst; recursive=true, force=true)
+        rm(fig_dst; recursive = true, force = true)
         isdir(fig_src) && cp(fig_src, fig_dst)
     end
 end
@@ -132,7 +138,7 @@ if isdir(OUT)
         if CHECK
             push!(stale, "orphan: " * f)
         else
-            rm(joinpath(OUT, f); recursive=true, force=true)
+            rm(joinpath(OUT, f); recursive = true, force = true)
         end
     end
 end

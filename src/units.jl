@@ -24,7 +24,7 @@ spanning many orders of magnitude keep their precision.
 abstract type PathogenLoad end
 
 _log10load(x::Real) = x >= 0 ? log10(float(x)) :
-                      throw(DomainError(x, "a pathogen load cannot be negative"))
+    throw(DomainError(x, "a pathogen load cannot be negative"))
 
 """
     ZEPerSwab(value)
@@ -93,17 +93,21 @@ Base.log10(x::PathogenLoad) = x.log10value
 
 Base.show(io::IO, x::PathogenLoad) = print(io, nameof(typeof(x)), "(", load_value(x), ")")
 
-_incomparable(a, b) = throw(ArgumentError("cannot compare a $(nameof(typeof(a))) with a " *
-    "$(nameof(typeof(b))): convert one with convert_load, stating the assumptions"))
+_incomparable(a, b) = throw(
+    ArgumentError(
+        "cannot compare a $(nameof(typeof(a))) with a " *
+            "$(nameof(typeof(b))): convert one with convert_load, stating the assumptions"
+    )
+)
 
-Base.isless(a::L, b::L) where {L<:PathogenLoad} = isless(a.log10value, b.log10value)
-Base.:(==)(a::L, b::L) where {L<:PathogenLoad} = a.log10value == b.log10value
-Base.isapprox(a::L, b::L; kw...) where {L<:PathogenLoad} =
+Base.isless(a::L, b::L) where {L <: PathogenLoad} = isless(a.log10value, b.log10value)
+Base.:(==)(a::L, b::L) where {L <: PathogenLoad} = a.log10value == b.log10value
+Base.isapprox(a::L, b::L; kw...) where {L <: PathogenLoad} =
     isapprox(load_value(a), load_value(b); kw...)
 Base.isless(a::PathogenLoad, b::PathogenLoad) = _incomparable(a, b)
 Base.:(==)(a::PathogenLoad, b::PathogenLoad) = _incomparable(a, b)
 Base.isapprox(a::PathogenLoad, b::PathogenLoad; kw...) = _incomparable(a, b)
-Base.hash(x::L, h::UInt) where {L<:PathogenLoad} = hash(x.log10value, hash(L, h))
+Base.hash(x::L, h::UInt) where {L <: PathogenLoad} = hash(x.log10value, hash(L, h))
 
 """
     convert_load(x::PathogenLoad, ::Type{<:PathogenLoad}; assumptions...)
@@ -129,22 +133,34 @@ other.
 Converting to the same type returns `x`. Other pairs throw an `ArgumentError`; go through
 `ZEPerSwab` in two explicit steps.
 """
-convert_load(x::L, ::Type{L}) where {L<:PathogenLoad} = x
-convert_load(x::PathogenLoad, ::Type{L}; kw...) where {L<:PathogenLoad} =
-    throw(ArgumentError("no direct conversion from $(nameof(typeof(x))) to $(nameof(L)); " *
-        "convert through ZEPerSwab in two explicit steps"))
+convert_load(x::L, ::Type{L}) where {L <: PathogenLoad} = x
+convert_load(x::PathogenLoad, ::Type{L}; kw...) where {L <: PathogenLoad} =
+    throw(
+    ArgumentError(
+        "no direct conversion from $(nameof(typeof(x))) to $(nameof(L)); " *
+            "convert through ZEPerSwab in two explicit steps"
+    )
+)
 
 _positive(name, v) = v > 0 ? log10(float(v)) :
-                     throw(ArgumentError("$name must be positive, got $v"))
+    throw(ArgumentError("$name must be positive, got $v"))
 
-convert_load(x::ITS1CopiesPerSwab, ::Type{ZEPerSwab}; copies_per_zoospore::Real,
-             extraction_factor::Real = 1) =
-    ZEPerSwab(; log10 = x.log10value - _positive("copies_per_zoospore", copies_per_zoospore) +
-        _positive("extraction_factor", extraction_factor))
-convert_load(x::ZEPerSwab, ::Type{ITS1CopiesPerSwab}; copies_per_zoospore::Real,
-             extraction_factor::Real = 1) =
-    ITS1CopiesPerSwab(; log10 = x.log10value + _positive("copies_per_zoospore", copies_per_zoospore) -
-        _positive("extraction_factor", extraction_factor))
+convert_load(
+    x::ITS1CopiesPerSwab, ::Type{ZEPerSwab}; copies_per_zoospore::Real,
+    extraction_factor::Real = 1
+) =
+    ZEPerSwab(;
+    log10 = x.log10value - _positive("copies_per_zoospore", copies_per_zoospore) +
+        _positive("extraction_factor", extraction_factor)
+)
+convert_load(
+    x::ZEPerSwab, ::Type{ITS1CopiesPerSwab}; copies_per_zoospore::Real,
+    extraction_factor::Real = 1
+) =
+    ITS1CopiesPerSwab(;
+    log10 = x.log10value + _positive("copies_per_zoospore", copies_per_zoospore) -
+        _positive("extraction_factor", extraction_factor)
+)
 
 function _fraction(v)
     0 < v <= 1 || throw(ArgumentError("swab_fraction must be in (0, 1], got $v"))
@@ -167,8 +183,10 @@ function convert_load(x::SporangiaPerHost, ::Type{ZEPerSwab}; ze_per_sporangium:
 end
 
 # Units strings in the compendium that name a load basis (whitespace-normalised).
-const LOAD_UNITS = Dict("ZE swab^-1" => ZEPerSwab, "ITS1 copies swab^-1" => ITS1CopiesPerSwab,
-    "zoospores" => Zoospores, "sporangia host^-1" => SporangiaPerHost)
+const LOAD_UNITS = Dict(
+    "ZE swab^-1" => ZEPerSwab, "ITS1 copies swab^-1" => ITS1CopiesPerSwab,
+    "zoospores" => Zoospores, "sporangia host^-1" => SporangiaPerHost
+)
 
 """
     parameter_load(key::Symbol, symbol::Symbol; set = "") -> PathogenLoad
@@ -195,9 +213,11 @@ end
 # ---------------------------------------------------------------------------------------
 # Time units
 
-const TIME_UNIT_NAMES = Dict("h" => :hour, "hr" => :hour, "hour" => :hour, "hours" => :hour,
+const TIME_UNIT_NAMES = Dict(
+    "h" => :hour, "hr" => :hour, "hour" => :hour, "hours" => :hour,
     "d" => :day, "day" => :day, "days" => :day, "wk" => :week, "week" => :week,
-    "weeks" => :week, "yr" => :year, "year" => :year, "years" => :year)
+    "weeks" => :week, "yr" => :year, "year" => :year, "years" => :year
+)
 
 function _days(u::Symbol, days_per_year::Real)
     u === :hour && return 1 / 24
@@ -220,7 +240,7 @@ example, Schmidt et al. (2017) use 52 weeks (364 days): their `e = 364 yr⁻¹` 
 convert_rate(52.0, :year => :day; days_per_year = 364)   # 1/7 per day
 ```
 """
-convert_rate(r, units::Pair{Symbol,Symbol}; days_per_year::Real = 365) =
+convert_rate(r, units::Pair{Symbol, Symbol}; days_per_year::Real = 365) =
     r * _days(units.second, days_per_year) / _days(units.first, days_per_year)
 
 # The time unit in a compendium units string and its exponent, or nothing.
@@ -229,11 +249,13 @@ function _time_part(units::AbstractString)
     for tok in split(units)
         m = match(r"^([A-Za-z]+)(?:\^(-?\d+))?$", tok)
         m === nothing && continue
-        haskey(TIME_UNIT_NAMES, m.captures[1]) || continue
+        c1 = m.captures[1]
+        c1 === nothing && continue
+        haskey(TIME_UNIT_NAMES, c1) || continue
         found === nothing ||
             throw(ArgumentError("units \"$units\" contain more than one time unit"))
-        found = (TIME_UNIT_NAMES[m.captures[1]],
-                 m.captures[2] === nothing ? 1 : parse(Int, m.captures[2]))
+        c2 = m.captures[2]
+        found = (TIME_UNIT_NAMES[c1], c2 === nothing ? 1 : parse(Int, c2))
     end
     return found
 end

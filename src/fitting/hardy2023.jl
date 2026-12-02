@@ -44,8 +44,10 @@
 #   - Site names follow Table 1, matched to the files by elevation (2755, 2951, 3238, 3183,
 #     3366 m) and Bd arrival year (2015, 2015, 2016, 2014, 2014).
 
-const HARDY2023_SITES = ("Delilah Pond", "Collegiate Camp", "Denny Creek", "South Cottonwood",
-                         "Morgan's Gulch")
+const HARDY2023_SITES = (
+    "Delilah Pond", "Collegiate Camp", "Denny Creek", "South Cottonwood",
+    "Morgan's Gulch",
+)
 const HARDY2023_YEARS = 1998:2020
 
 """
@@ -58,8 +60,10 @@ covariates (`:env`) of site `1…5`.
 function hardy2023_path(site::Integer, kind::Symbol = :cmr)
     1 <= site <= 5 || throw(ArgumentError("site must be 1…5"))
     kind in (:cmr, :env) || throw(ArgumentError("kind must be :cmr or :env"))
-    return joinpath(pkgdir(@__MODULE__), "data", "hardy2023",
-                    "Site_$(site)_" * uppercase(string(kind)) * ".csv")
+    return joinpath(
+        _pkgdir(), "data", "hardy2023",
+        "Site_$(site)_" * uppercase(string(kind)) * ".csv"
+    )
 end
 
 """
@@ -83,7 +87,7 @@ struct Hardy2023Site
     elevation::Float64
     bd_year::Int
     pit::Vector{String}
-    histories::Matrix{Union{Missing,Int}}
+    histories::Matrix{Union{Missing, Int}}
     primary::Vector{Int}
     env::NamedTuple
 end
@@ -118,24 +122,29 @@ function load_hardy2023()
     J = 3 * length(HARDY2023_YEARS)
     for s in 1:5
         lines = filter(!isempty, strip.(readlines(hardy2023_path(s, :cmr))))
-        H = Matrix{Union{Missing,Int}}(undef, length(lines) - 1, J)
+        H = Matrix{Union{Missing, Int}}(undef, length(lines) - 1, J)
         pit = String[]
         for (r, l) in enumerate(lines[2:end])
             fld = split(l, ',')
             for j in 1:J
-                H[r, j] = fld[j+1] == "." ? missing : parse(Int, fld[j+1])
+                H[r, j] = fld[j + 1] == "." ? missing : parse(Int, fld[j + 1])
             end
             m = match(r"/\*\s*(\S+)\s*\*/\s*([01.]+)", fld[end])
             m === nothing && throw(ArgumentError("no MARK history in row $r of site $s"))
-            mark = m.captures[2]
+            pit_id = something(m.captures[1])
+            mark = something(m.captures[2])
             all(j -> (mark[j] == '.' ? missing : mark[j] - '0') === H[r, j], 1:J) ||
                 throw(ArgumentError("CSV columns and MARK history differ in row $r of site $s"))
-            push!(pit, m.captures[1])
+            push!(pit, pit_id)
         end
         env, elev = _hardy2023_env(s)
-        bd_year = env.year[findfirst(==(1), env.bd)]
-        push!(sites, Hardy2023Site(s, HARDY2023_SITES[s], elev, bd_year, pit, H,
-                                   repeat(1:length(HARDY2023_YEARS); inner = 3), env))
+        bd_year = env.year[something(findfirst(==(1), env.bd))]
+        push!(
+            sites, Hardy2023Site(
+                s, HARDY2023_SITES[s], elev, bd_year, pit, H,
+                repeat(1:length(HARDY2023_YEARS); inner = 3), env
+            )
+        )
     end
     return sites
 end
@@ -148,36 +157,44 @@ as in Hardy et al. (2023) Table 1: `name`, `elevation`, `bd_year`, `before`, `af
 `toads` (individuals).
 """
 function hardy2023_captures(data::AbstractVector{Hardy2023Site} = load_hardy2023())
-    map(data) do s
+    return map(data) do s
         yr = HARDY2023_YEARS[s.primary]
-        c(pred) = sum(coalesce(s.histories[i, j], 0) for i in axes(s.histories, 1)
-                      for j in axes(s.histories, 2) if pred(yr[j]))
-        (name = s.name, elevation = s.elevation, bd_year = s.bd_year,
-         before = c(<(s.bd_year)), after = c(>=(s.bd_year)), toads = size(s.histories, 1))
+        c(pred) = sum(
+            coalesce(s.histories[i, j], 0) for i in axes(s.histories, 1)
+                for j in axes(s.histories, 2) if pred(yr[j])
+        )
+        (
+            name = s.name, elevation = s.elevation, bd_year = s.bd_year,
+            before = c(<(s.bd_year)), after = c(>=(s.bd_year)), toads = size(s.histories, 1),
+        )
     end
 end
 
 const HARDY2023_P = (:constant, :site, :t_bd, :s_bd, :s_bd_t_bd)
 const HARDY2023_PHI = (:constant, :elev, :bd, :t_bd, :elev_t_bd, :elev_bd, :elev_x_bd)
-const HARDY2023_F = (HARDY2023_PHI..., :drought, :winstart, :drought_bd, :drought_x_bd,
-                     :winstart_bd, :winstart_x_bd, :drought_elev, :winstart_elev)
+const HARDY2023_F = (
+    HARDY2023_PHI..., :drought, :winstart, :drought_bd, :drought_x_bd,
+    :winstart_bd, :winstart_x_bd, :drought_elev, :winstart_elev,
+)
 
 # Linear-predictor design for φ or f over the intervals of every site: returns per-site
 # matrices and the column names.
 function _hardy2023_interval_design(data, s::Symbol, par::Symbol, bd_interval::Symbol)
     T = length(HARDY2023_YEARS)
-    starts = HARDY2023_YEARS[1:T-1]
+    starts = HARDY2023_YEARS[1:(T - 1)]
     isbd(site, y) = (bd_interval === :start ? y : y + 1) >= site.bd_year
     # year levels of t^Bd: pre-Bd intervals of any site
     levels = sort(unique(y for site in data for y in starts if !isbd(site, y)))
     E(site) = site.elevation / 100
     # climate covariates are centred and scaled over all sites and years (an affine change
     # that leaves the likelihood unchanged but helps the optimiser)
-    cscale = Dict(map((:drought, :winter_start)) do w
-        v = Float64[x for site in data for x in skipmissing(getproperty(site.env, w))]
-        m = sum(v) / length(v)
-        w => (m, sqrt(sum(abs2, v .- m) / (length(v) - 1)))
-    end)
+    cscale = Dict(
+        map((:drought, :winter_start)) do w
+            v = Float64[x for site in data for x in skipmissing(getproperty(site.env, w))]
+            m = sum(v) / length(v)
+            w => (m, sqrt(sum(abs2, v .- m) / (length(v) - 1)))
+        end
+    )
     function clim(site, y, which)
         k = findfirst(==(y - 2), site.env.year)
         v = which === :drought ? site.env.drought[k] : site.env.winter_start[k]
@@ -192,19 +209,25 @@ function _hardy2023_interval_design(data, s::Symbol, par::Symbol, bd_interval::S
     elseif s === :bd
         [("int", (site, y) -> 1.0), ("bd", (site, y) -> float(isbd(site, y)))]
     elseif s === :elev_bd
-        [("int", (site, y) -> 1.0), ("elev", (site, y) -> E(site)),
-         ("bd", (site, y) -> float(isbd(site, y)))]
+        [
+            ("int", (site, y) -> 1.0), ("elev", (site, y) -> E(site)),
+            ("bd", (site, y) -> float(isbd(site, y))),
+        ]
     elseif s === :elev_x_bd
-        [("int", (site, y) -> 1.0), ("elev", (site, y) -> E(site)),
-         ("bd", (site, y) -> float(isbd(site, y))),
-         ("elev_bd", (site, y) -> E(site) * isbd(site, y))]
+        [
+            ("int", (site, y) -> 1.0), ("elev", (site, y) -> E(site)),
+            ("bd", (site, y) -> float(isbd(site, y))),
+            ("elev_bd", (site, y) -> E(site) * isbd(site, y)),
+        ]
     elseif s in (:t_bd, :elev_t_bd)
         c = Any[(string(l), (site, y) -> float(!isbd(site, y) && y == l)) for l in levels]
         s === :elev_t_bd && push!(c, ("elev", (site, y) -> isbd(site, y) ? 0.0 : E(site)))
         push!(c, ("post_bd", (site, y) -> float(isbd(site, y))))
         c
-    elseif s in (:drought, :winstart, :drought_bd, :drought_x_bd, :winstart_bd,
-                 :winstart_x_bd, :drought_elev, :winstart_elev)
+    elseif s in (
+            :drought, :winstart, :drought_bd, :drought_x_bd, :winstart_bd,
+            :winstart_x_bd, :drought_elev, :winstart_elev,
+        )
         par === :f || throw(ArgumentError("climate structures apply to f only"))
         w = startswith(string(s), "drought") ? :drought : :winter_start
         c = Any[("int", (site, y) -> 1.0), (string(w), (site, y) -> clim(site, y, w))]
@@ -230,27 +253,49 @@ function _hardy2023_p_design(data, s::Symbol)
     cols = if s === :constant
         [("int", (site, k, y) -> 1.0)]
     elseif s === :site
-        [(replace(d.name, r"[^A-Za-z]" => ""), (site, k, y) -> float(site.site == d.site))
-         for d in data]
+        [
+            (replace(d.name, r"[^A-Za-z]" => ""), (site, k, y) -> float(site.site == d.site))
+                for d in data
+        ]
     elseif s === :t_bd
-        levels = sort(unique(yr(site)[j] for site in data for j in eachindex(site.primary)
-                             if pre(site, yr(site)[j])))
-        [[(string(l), (site, k, y) -> float(pre(site, y) && y == l)) for l in levels];
-         ("post_bd", (site, k, y) -> float(!pre(site, y)))]
+        levels = sort(
+            unique(
+                yr(site)[j] for site in data for j in eachindex(site.primary)
+                    if pre(site, yr(site)[j])
+            )
+        )
+        [
+            [(string(l), (site, k, y) -> float(pre(site, y) && y == l)) for l in levels];
+            ("post_bd", (site, k, y) -> float(!pre(site, y)))
+        ]
     elseif s === :s_bd
-        [[(replace(d.name, r"[^A-Za-z]" => ""), (site, k, y) -> float(pre(site, y) && site.site == d.site))
-          for d in data]; ("post_bd", (site, k, y) -> float(!pre(site, y)))]
+        [
+            [
+                (replace(d.name, r"[^A-Za-z]" => ""), (site, k, y) -> float(pre(site, y) && site.site == d.site))
+                    for d in data
+            ]; ("post_bd", (site, k, y) -> float(!pre(site, y)))
+        ]
     elseif s === :s_bd_t_bd
         cells = [(d.site, y) for d in data for y in sort(unique(yr(d)[sampled(d)])) if pre(d, y)]
-        [[(string(replace(data[findfirst(x -> x.site == c[1], data)].name, r"[^A-Za-z]" => ""),
-                  "_", c[2]),
-           (site, k, y) -> float(pre(site, y) && site.site == c[1] && y == c[2])) for c in cells];
-         ("post_bd", (site, k, y) -> float(!pre(site, y)))]
+        [
+            [
+                (
+                    string(
+                        replace(data[findfirst(x -> x.site == c[1], data)].name, r"[^A-Za-z]" => ""),
+                        "_", c[2]
+                    ),
+                    (site, k, y) -> float(pre(site, y) && site.site == c[1] && y == c[2]),
+                ) for c in cells
+            ];
+            ("post_bd", (site, k, y) -> float(!pre(site, y)))
+        ]
     else
         throw(ArgumentError("unknown structure :$s for p"))
     end
-    X = [[fn(site, k, yr(site)[k]) for k in eachindex(site.primary), (_, fn) in cols]
-         for site in data]
+    X = [
+        [fn(site, k, yr(site)[k]) for k in eachindex(site.primary), (_, fn) in cols]
+            for site in data
+    ]
     return X, [Symbol("p_", nm) for (nm, _) in cols]
 end
 
@@ -274,10 +319,12 @@ Structures (Appendices S1.3–S1.5):
 `bd_interval` sets which year's Bd status an interval `t → t + 1` takes (`:start`, year `t`, the
 default, or `:end`). Coefficient names are in `prob.names`.
 """
-function hardy2023_problem(; φ::Symbol = :elev_t_bd, f::Symbol = :elev_t_bd,
-                           p::Symbol = :s_bd_t_bd,
-                           data::AbstractVector{Hardy2023Site} = load_hardy2023(),
-                           bd_interval::Symbol = :start)
+function hardy2023_problem(;
+        φ::Symbol = :elev_t_bd, f::Symbol = :elev_t_bd,
+        p::Symbol = :s_bd_t_bd,
+        data::AbstractVector{Hardy2023Site} = load_hardy2023(),
+        bd_interval::Symbol = :start
+    )
     φ in HARDY2023_PHI || throw(ArgumentError("φ structure must be one of $HARDY2023_PHI"))
     f in HARDY2023_F || throw(ArgumentError("f structure must be one of $HARDY2023_F"))
     p in HARDY2023_P || throw(ArgumentError("p structure must be one of $HARDY2023_P"))
@@ -306,18 +353,20 @@ Fit one focal model set of Hardy et al. (2023) and rank it by AICc: `parameter` 
 others constant. Entries (sorted by AICc) have `structure`, `deviance` (−2 log L), `k`,
 `aicc`, `Δaicc` and `weight`.
 """
-function hardy2023_model_set(parameter::Symbol;
-                             data::AbstractVector{Hardy2023Site} = load_hardy2023())
+function hardy2023_model_set(
+        parameter::Symbol;
+        data::AbstractVector{Hardy2023Site} = load_hardy2023()
+    )
     structs = parameter === :p ? HARDY2023_P : parameter === :φ ? HARDY2023_PHI :
-              parameter === :f ? HARDY2023_F :
-              throw(ArgumentError("parameter must be :p, :φ or :f"))
+        parameter === :f ? HARDY2023_F :
+        throw(ArgumentError("parameter must be :p, :φ or :f"))
     fits = map(structs) do s
         kw = (φ = :constant, f = :constant, p = :constant)
         kw = merge(kw, NamedTuple{(parameter,)}((s,)))
         r = solve(hardy2023_problem(; kw..., data); vcov = false)
         (structure = s, deviance = r.deviance, k = r.k, aicc = r.aicc)
     end
-    sort!(collect(fits); by = x -> x.aicc) |> v -> begin
+    return sort!(collect(fits); by = x -> x.aicc) |> v -> begin
         a0 = first(v).aicc
         w = [exp(-(x.aicc - a0) / 2) for x in v]
         w ./= sum(w)
@@ -364,25 +413,33 @@ function hardy2023_summary(fit::PradelFit; data::AbstractVector{Hardy2023Site} =
     ci = λp.value .* exp.((-1.96, 1.96) .* (λp.se / λp.value))
     λpre = NamedTuple[]
     for (g, s) in enumerate(data)
-        sampled = [any(j -> s.primary[j] == t && !ismissing(s.histories[1, j]),
-                       eachindex(s.primary)) for t in eachindex(yrs)]
-        for t in 1:length(yrs)-1
-            (yrs[t+1] < s.bd_year && sampled[t] && sampled[t+1]) || continue
+        sampled = [
+            any(
+                j -> s.primary[j] == t && !ismissing(s.histories[1, j]),
+                eachindex(s.primary)
+            ) for t in eachindex(yrs)
+        ]
+        for t in 1:(length(yrs) - 1)
+            (yrs[t + 1] < s.bd_year && sampled[t] && sampled[t + 1]) || continue
             r = pradel_se(fit, θ -> pradel_derived(prob, θ, g).λ[t])
             push!(λpre, (site = s.name, year = yrs[t], value = r.value, se = r.se))
         end
     end
     vals = [x.value for x in λpre]
     lo, hi = λpre[argmin(vals)], λpre[argmax(vals)]
-    ps = [fit.groups[g].p[j] for g in eachindex(data) for j in eachindex(data[g].primary)
-          if prob.groups[g].sampled[j]]
-    return (φ_post = φp, f_post = fp, λ_post = merge(λp, (ci = ci,)), λ_pre = λpre,
-            λ_pre_range = (lo, hi),
-            N = [(site = s.name, year = yrs, N = fit.groups[g].N) for (g, s) in enumerate(data)],
-            p_range = extrema(ps))
+    ps = [
+        fit.groups[g].p[j] for g in eachindex(data) for j in eachindex(data[g].primary)
+            if prob.groups[g].sampled[j]
+    ]
+    return (
+        φ_post = φp, f_post = fp, λ_post = merge(λp, (ci = ci,)), λ_pre = λpre,
+        λ_pre_range = (lo, hi),
+        N = [(site = s.name, year = yrs, N = fit.groups[g].N) for (g, s) in enumerate(data)],
+        p_range = extrema(ps),
+    )
 end
 
 # One fit per structure per session, for the validation registry
-const _HARDY2023_REFERENCE = Dict{Any,PradelFit}()
+const _HARDY2023_REFERENCE = Dict{Any, PradelFit}()
 _hardy2023_reference_fit(; φ = :elev_t_bd, f = :elev_t_bd, p = :s_bd_t_bd) =
     get!(() -> hardy2023_fit(; φ, f, p), _HARDY2023_REFERENCE, (φ, f, p))

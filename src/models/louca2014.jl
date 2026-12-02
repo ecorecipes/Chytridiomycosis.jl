@@ -109,7 +109,7 @@ const _LOUCA_FIELDS = fieldnames(LoucaParameters)
 
 function LoucaParameters(key::Symbol; set::AbstractString = "", kwargs...)
     q = parameter_set(key; set)
-    vals = Dict{Symbol,Any}()
+    vals = Dict{Symbol, Any}()
     for f in _LOUCA_FIELDS
         haskey(q, f) && (vals[f] = f === :m ? round(Int, q[f]) : q[f])
     end
@@ -157,10 +157,14 @@ end
 
 # Per-stage view of the parameters.
 function _louca_stage(p::LoucaParameters, s::Symbol)
-    s === :adult && return (; μS = p.μSA, λ = p.λA, β = p.βA, η = p.ηA, F = p.FA, T = p.TA,
-                            Smax = p.FA, σ = p.σA, K = p.KA, f = p.fA)
-    s === :tadpole && return (; μS = p.μST, λ = p.λT, β = p.βT, η = p.ηT, F = p.FT, T = p.TT,
-                              Smax = p.STmax, σ = p.σT, K = p.KT, f = p.fT)
+    s === :adult && return (;
+        μS = p.μSA, λ = p.λA, β = p.βA, η = p.ηA, F = p.FA, T = p.TA,
+        Smax = p.FA, σ = p.σA, K = p.KA, f = p.fA,
+    )
+    s === :tadpole && return (;
+        μS = p.μST, λ = p.λT, β = p.βT, η = p.ηT, F = p.FT, T = p.TT,
+        Smax = p.STmax, σ = p.σT, K = p.KT, f = p.fT,
+    )
     throw(ArgumentError("stage must be :adult or :tadpole"))
 end
 
@@ -339,8 +343,10 @@ function reproduction_quotient(; μZ::Real, η, β, N, R, λ)
 end
 function reproduction_quotient(p::LoucaParameters)
     R = louca_turnover(p)
-    return reproduction_quotient(; μZ = p.μZ, η = (p.ηA, p.ηT), β = (p.βA, p.βT),
-                                 N = (p.KA, p.KT), R = (R.RA, R.RT), λ = (p.λA, p.λT))
+    return reproduction_quotient(;
+        μZ = p.μZ, η = (p.ηA, p.ηT), β = (p.βA, p.βT),
+        N = (p.KA, p.KT), R = (R.RA, R.RT), λ = (p.λA, p.λT)
+    )
 end
 
 """
@@ -360,9 +366,11 @@ with `N̄_s ≈ K_s` and `R̄_s` from [`louca_turnover`](@ref). Its spectral bou
 """
 function louca_jacobian(p::LoucaParameters)
     R = louca_turnover(p)
-    return [p.λA-R.RA 0.0 p.βA
-            0.0 p.λT-R.RT p.βT
-            p.ηA*p.KA p.ηT*p.KT -p.μZ]
+    return [
+        p.λA - R.RA 0.0 p.βA
+        0.0 p.λT - R.RT p.βT
+        p.ηA * p.KA p.ηT * p.KT -p.μZ
+    ]
 end
 
 """
@@ -451,7 +459,7 @@ function _louca_bins(p::LoucaParameters, s::Symbol)
     down = last.(rates) ./ w
     g = [louca_disease_mortality(p, s, x) for x in n]
     rec = s === :adult ? [louca_fecundity_factor(p, x) for x in n] :
-          [louca_metamorphosis_success(p, x) for x in n]
+        [louca_metamorphosis_success(p, x) for x in n]
     capped = s === :tadpole && tadpoles_tolerate(p)
     capped && (up[end] = 0.0)
     return _LoucaBins(w, n, up, down, g, rec, capped)
@@ -473,10 +481,12 @@ end
 
 function _louca_cache(p::LoucaParameters; stochastic::Bool = false, t_reservoir::Real = -Inf)
     c = louca_competition(p)
-    return _LoucaCache(p, _louca_bins(p, :adult), _louca_bins(p, :tadpole),
+    return _LoucaCache(
+        p, _louca_bins(p, :adult), _louca_bins(p, :tadpole),
         louca_breeding_shape(p), louca_base_mortality(p, :adult),
         louca_base_mortality(p, :tadpole), c.cA, c.cT, !stochastic, Ref(:persistence),
-        Float64(t_reservoir))
+        Float64(t_reservoir)
+    )
 end
 
 # u = [P_A (m); P_T (m); Z]
@@ -489,8 +499,8 @@ end
         upk = (k == m && B.capped) ? 0.0 : ι + B.up[k]
         out = upk + B.down[k] + loss + B.g[k]
         v = -out * P[k]
-        k > 1 && (v += (ι + B.up[k-1]) * P[k-1])
-        k < m && (v += B.down[k+1] * P[k+1])
+        k > 1 && (v += (ι + B.up[k - 1]) * P[k - 1])
+        k < m && (v += B.down[k + 1] * P[k + 1])
         du[k] = v
     end
     @inbounds du[1] += rec_in
@@ -558,7 +568,7 @@ draws Poisson disturbance times in advance. Both return a named tuple:
 """
 struct LoucaDOIProblem
     p::LoucaParameters
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
     exposure_time::Float64
     exposure_doi::Float64
     stochastic::Bool
@@ -574,18 +584,22 @@ const _LOUCA_DESIGN = Ref{Any}(nothing)
 function _louca_design()
     if _LOUCA_DESIGN[] === nothing
         q = parameter_set(:louca2014)
-        _LOUCA_DESIGN[] = (; Y = q.Y, years = q.years, exposure_time = q.exposure_time,
+        _LOUCA_DESIGN[] = (;
+            Y = q.Y, years = q.years, exposure_time = q.exposure_time,
             exposure_doi = q.exposure_doi, extinction = q.extinction_threshold,
-            clearance = q.clearance_threshold, n_samples = round(Int, q.n_samples))
+            clearance = q.clearance_threshold, n_samples = round(Int, q.n_samples),
+        )
     end
     return _LOUCA_DESIGN[]::NamedTuple
 end
 
-function LoucaDOIProblem(p::LoucaParameters; years::Real = _louca_design().years,
+function LoucaDOIProblem(
+        p::LoucaParameters; years::Real = _louca_design().years,
         exposure_time::Real = _louca_design().exposure_time * p.Y,
         exposure_doi::Real = _louca_design().exposure_doi, stochastic::Bool = false,
         saveat::Real = 1.0, save_distributions::Bool = false, u0 = nothing,
-        reservoir_onset::Symbol = :exposure)
+        reservoir_onset::Symbol = :exposure
+    )
     _check(p)
     reservoir_onset in (:exposure, :start) ||
         throw(ArgumentError("reservoir_onset must be :exposure or :start"))
@@ -598,16 +612,18 @@ function LoucaDOIProblem(p::LoucaParameters; years::Real = _louca_design().years
     if u0 === nothing
         u = zeros(2m + 1)
         u[1] = p.KA
-        u[m+1] = p.KT
+        u[m + 1] = p.KT
         u[end] = reservoir_onset === :start ? p.Zo : 0.0
     else
         length(u0) == 2m + 1 || throw(ArgumentError("u0 must have length 2m + 1"))
         u = Float64.(collect(u0))
     end
     d = _louca_design()
-    return LoucaDOIProblem(p, (0.0, years * p.Y), Float64(exposure_time),
+    return LoucaDOIProblem(
+        p, (0.0, years * p.Y), Float64(exposure_time),
         Float64(exposure_doi), stochastic, Float64(saveat), save_distributions,
-        d.extinction, d.clearance, u, reservoir_onset)
+        d.extinction, d.clearance, u, reservoir_onset
+    )
 end
 
 _louca_t_reservoir(prob::LoucaDOIProblem) =
@@ -661,7 +677,7 @@ function to_ode_problem(prob::LoucaDOIProblem; rng::AbstractRNG = Random.default
     texp = prob.exposure_time
     status = c.status
     # disturbance times, by stage
-    events = Tuple{Float64,Symbol}[]
+    events = Tuple{Float64, Symbol}[]
     if prob.stochastic
         for s in LOUCA_STAGES
             rate = louca_base_mortality(p, s) / _louca_stage(p, s).f
@@ -676,18 +692,24 @@ function to_ode_problem(prob::LoucaDOIProblem; rng::AbstractRNG = Random.default
     end
     next = Ref(1)
     tstops = sort!(vcat([texp], first.(events)))
-    cb_exp = DiscreteCallback((u, t, i) -> t == texp, i -> (i.u[kexp] += 1; nothing);
-        save_positions = (false, false))
-    cb_dist = DiscreteCallback((u, t, i) -> next[] <= length(events) && t == events[next[]][1],
+    cb_exp = DiscreteCallback(
+        (u, t, i) -> t == texp, i -> (i.u[kexp] += 1; nothing);
+        save_positions = (false, false)
+    )
+    cb_dist = DiscreteCallback(
+        (u, t, i) -> next[] <= length(events) && t == events[next[]][1],
         function (i)
             while next[] <= length(events) && events[next[]][1] == i.t
                 _louca_disturb!(i.u, events[next[]][2], p, rng)
                 next[] += 1
             end
             return nothing
-        end; save_positions = (false, false))
-    cb_end = DiscreteCallback((u, t, i) -> (status[] = _louca_status(u, c, prob, t)) !== :persistence,
-        i -> SciMLBase.terminate!(i); save_positions = (false, true))
+        end; save_positions = (false, false)
+    )
+    cb_end = DiscreteCallback(
+        (u, t, i) -> (status[] = _louca_status(u, c, prob, t)) !== :persistence,
+        i -> SciMLBase.terminate!(i); save_positions = (false, true)
+    )
     cbs = SciMLBase.CallbackSet(cb_exp, cb_dist, cb_end)
     return ODEProblem(_louca_rhs!, copy(prob.u0), prob.tspan, c; callback = cbs, tstops)
 end
@@ -706,15 +728,21 @@ end
 function _louca_output(prob, c, ts, us, outcome, t_end)
     m = prob.p.m
     s = [_louca_summary(c, u) for u in us]
-    out = (; outcome, t_end, t = ts, NA = getindex.(s, 1), NT = getindex.(s, 2),
-           SA = getindex.(s, 3), ST = getindex.(s, 4), prevalence_A = getindex.(s, 5),
-           prevalence_T = getindex.(s, 6), Z = getindex.(s, 7),
-           doi = (; adult = copy(c.A.n), tadpole = copy(c.T.n)),
-           PA = isempty(us) ? Float64[] : us[end][1:m],
-           PT = isempty(us) ? Float64[] : us[end][(m+1):(2m)])
+    out = (;
+        outcome, t_end, t = ts, NA = getindex.(s, 1), NT = getindex.(s, 2),
+        SA = getindex.(s, 3), ST = getindex.(s, 4), prevalence_A = getindex.(s, 5),
+        prevalence_T = getindex.(s, 6), Z = getindex.(s, 7),
+        doi = (; adult = copy(c.A.n), tadpole = copy(c.T.n)),
+        PA = isempty(us) ? Float64[] : us[end][1:m],
+        PT = isempty(us) ? Float64[] : us[end][(m + 1):(2m)],
+    )
     if prob.save_distributions
-        out = merge(out, (; PA_t = reduce(hcat, [u[1:m] for u in us]),
-                          PT_t = reduce(hcat, [u[(m+1):(2m)] for u in us])))
+        out = merge(
+            out, (;
+                PA_t = reduce(hcat, [u[1:m] for u in us]),
+                PT_t = reduce(hcat, [u[(m + 1):(2m)] for u in us]),
+            )
+        )
     end
     return out
 end
@@ -733,15 +761,15 @@ end
         P[1] = P[1] / bk
         for k in 2:m
             upk = (k == m && B.capped) ? 0.0 : ι + B.up[k]
-            ak = -dt * (ι + B.up[k-1])
+            ak = -dt * (ι + B.up[k - 1])
             bk = 1 + dt * (upk + B.down[k] + loss + B.g[k])
-            ck = k < m ? -dt * B.down[k+1] : 0.0
-            den = bk - ak * cp[k-1]
+            ck = k < m ? -dt * B.down[k + 1] : 0.0
+            den = bk - ak * cp[k - 1]
             cp[k] = ck / den
-            P[k] = (P[k] - ak * P[k-1]) / den
+            P[k] = (P[k] - ak * P[k - 1]) / den
         end
-        for k in (m-1):-1:1
-            P[k] -= cp[k] * P[k+1]
+        for k in (m - 1):-1:1
+            P[k] -= cp[k] * P[k + 1]
         end
         for k in 1:m
             P[k] = max(P[k], 0.0)
@@ -771,7 +799,7 @@ function _louca_semi_implicit(prob::LoucaDOIProblem, dt::Real, rng::AbstractRNG)
     t = t0
     eμ = exp(-p.μZ * dt)
     for i in 1:nsteps
-        if !exposed && t >= prob.exposure_time - 1e-9
+        if !exposed && t >= prob.exposure_time - 1.0e-9
             u[kexp] += 1
             exposed = true
         end
@@ -787,7 +815,7 @@ function _louca_semi_implicit(prob::LoucaDOIProblem, dt::Real, rng::AbstractRNG)
         _louca_implicit_stage!(PA, c.A, ιA, lossA, recA, dt, cp)
         _louca_implicit_stage!(PT, c.T, ιT, lossT, recT, dt, cp)
         shed = p.ηA * sum(c.A.n[k] * PA[k] for k in 1:m) +
-               p.ηT * sum(c.T.n[k] * PT[k] for k in 1:m)
+            p.ηT * sum(c.T.n[k] * PT[k] for k in 1:m)
         Zo = t >= c.t_reservoir ? p.Zo : 0.0
         u[iz] = Zo + (Z - Zo) * eμ + shed * (1 - eμ) / p.μZ
         if prob.stochastic
@@ -795,7 +823,7 @@ function _louca_semi_implicit(prob::LoucaDOIProblem, dt::Real, rng::AbstractRNG)
             rand(rng) < dt * ratesT && _louca_disturb!(u, :tadpole, p, rng)
         end
         t = t0 + i * dt
-        if t >= nextsave - 1e-9
+        if t >= nextsave - 1.0e-9
             push!(ts, t)
             push!(us, copy(u))
             nextsave += prob.saveat
@@ -809,9 +837,11 @@ function _louca_semi_implicit(prob::LoucaDOIProblem, dt::Real, rng::AbstractRNG)
     return _louca_output(prob, c, ts, us, outcome, t)
 end
 
-function CommonSolve.solve(prob::LoucaDOIProblem; method::Symbol = :semi_implicit,
+function CommonSolve.solve(
+        prob::LoucaDOIProblem; method::Symbol = :semi_implicit,
         dt::Real = 0.05, rng::AbstractRNG = Random.default_rng(), alg = Tsit5(),
-        reltol = 1e-6, abstol = 1e-6, kwargs...)
+        reltol = 1.0e-6, abstol = 1.0e-6, kwargs...
+    )
     method === :semi_implicit && return _louca_semi_implicit(prob, dt, rng)
     method === :ode || throw(ArgumentError("method must be :semi_implicit or :ode"))
     ode = to_ode_problem(prob; rng)
@@ -833,8 +863,10 @@ louca_outcome(sol::NamedTuple) = sol.outcome
 # Monte Carlo assessment of extinction risk (§2b, §3c; ESM §5.2)
 
 # Sampled parameters, with their scale; ranges from the compendium.
-const _LOUCA_SAMPLED = (:Zo, :μZ, :μSA, :μST, :λA, :λT, :βA, :βT, :φ, :b, :ηA, :ηT, :TA, :TT,
-    :Tm, :Tbr, :r, :τm, :τbr, :σA, :σT, :KA, :KT)
+const _LOUCA_SAMPLED = (
+    :Zo, :μZ, :μSA, :μST, :λA, :λT, :βA, :βT, :φ, :b, :ηA, :ηT, :TA, :TT,
+    :Tm, :Tbr, :r, :τm, :τbr, :σA, :σT, :KA, :KT,
+)
 const _LOUCA_LOG = (:Zo, :μZ, :μSA, :μST, :βA, :βT, :TA, :TT, :Tm, :Tbr, :r, :KA, :KT)
 
 """
@@ -848,12 +880,14 @@ tadpoles) are omitted. `log = true` marks log-uniform sampling, for the paramete
 `log_params`. ESM §5.2 lists `r, Z_o, μ_Z, μ_S,A, μ_S,T, K_A, K_T, β_A, β_T, T_A, T_T, T_m, r`;
 the second `r` is read as `T_br` (the default).
 """
-function louca_ranges(; tadpoles::Symbol = :suffer, reservoir::Bool = false,
-        log_params = _LOUCA_LOG)
+function louca_ranges(;
+        tadpoles::Symbol = :suffer, reservoir::Bool = false,
+        log_params = _LOUCA_LOG
+    )
     tadpoles in (:suffer, :tolerate) || throw(ArgumentError("tadpoles must be :suffer or :tolerate"))
     q = parameter_set(:louca2014)
     Y = q.Y
-    rg = Dict{Symbol,Tuple{Float64,Float64}}(
+    rg = Dict{Symbol, Tuple{Float64, Float64}}(
         :Zo => (q.Zo_min, q.Zo_max), :μZ => (q.μZ_min, q.μZ_max),
         :μSA => (q.μS_min, q.μS_max), :μST => (q.μS_min, q.μS_max),
         :λA => (q.λ_min, q.λ_max), :λT => (q.λ_min, q.λ_max),
@@ -864,11 +898,18 @@ function louca_ranges(; tadpoles::Symbol = :suffer, reservoir::Bool = false,
         :Tm => (q.T_min, q.Tmbr_max), :Tbr => (q.T_min, q.Tmbr_max),
         :r => (q.r_min, q.r_max), :τm => (q.τm_min, q.τm_max * Y),
         :τbr => (q.τbr_min, q.τbr_max * Y), :σA => (q.σA_min, q.σA_max),
-        :σT => (q.σT_min, q.σT_max), :KA => (q.K_min, q.K_max), :KT => (q.K_min, q.K_max))
-    keep = filter(s -> (reservoir || s !== :Zo) && (tadpoles === :suffer || s !== :TT),
-                  collect(_LOUCA_SAMPLED))
-    return NamedTuple{Tuple(keep)}(Tuple((lo = rg[s][1], hi = rg[s][2], log = s in log_params)
-                                         for s in keep))
+        :σT => (q.σT_min, q.σT_max), :KA => (q.K_min, q.K_max), :KT => (q.K_min, q.K_max)
+    )
+    keep = filter(
+        s -> (reservoir || s !== :Zo) && (tadpoles === :suffer || s !== :TT),
+        collect(_LOUCA_SAMPLED)
+    )
+    return NamedTuple{Tuple(keep)}(
+        Tuple(
+            (lo = rg[s][1], hi = rg[s][2], log = s in log_params)
+                for s in keep
+        )
+    )
 end
 
 """
@@ -882,8 +923,10 @@ come from the compendium. Tolerant tadpoles get `TT = FT` and `STmax = FT − 1`
 ones `STmax = FT`. Returns the parameters `p` and the scaled draws `u` (each in [0, 1], on
 the sampling scale).
 """
-function louca_sample(rng::AbstractRNG; tadpoles::Symbol = :suffer, reservoir::Bool = false,
-        maxtries::Integer = 10_000, log_params = _LOUCA_LOG)
+function louca_sample(
+        rng::AbstractRNG; tadpoles::Symbol = :suffer, reservoir::Bool = false,
+        maxtries::Integer = 10_000, log_params = _LOUCA_LOG
+    )
     rg = louca_ranges(; tadpoles, reservoir, log_params)
     q = parameter_set(:louca2014)
     for _ in 1:maxtries
@@ -893,11 +936,13 @@ function louca_sample(rng::AbstractRNG; tadpoles::Symbol = :suffer, reservoir::B
         end
         TT = tadpoles === :tolerate ? q.FT : v.TT
         STmax = tadpoles === :tolerate ? q.FT - 1 : q.FT
-        p = LoucaParameters(; Y = q.Y, Zo = reservoir ? v.Zo : 0.0, μZ = v.μZ, μSA = v.μSA,
+        p = LoucaParameters(;
+            Y = q.Y, Zo = reservoir ? v.Zo : 0.0, μZ = v.μZ, μSA = v.μSA,
             μST = v.μST, λA = v.λA, λT = v.λT, βA = v.βA, βT = v.βT, φ = v.φ, b = v.b,
             ηA = v.ηA, ηT = v.ηT, FA = q.FA, FT = q.FT, TA = v.TA, TT, STmax, Tm = v.Tm,
             Tbr = v.Tbr, r = v.r, τm = v.τm, τbr = v.τbr, σA = v.σA, σT = v.σT, KA = v.KA,
-            KT = v.KT, fA = q.fA, fT = q.fT, m = round(Int, q.m))
+            KT = v.KT, fA = q.fA, fT = q.fT, m = round(Int, q.m)
+        )
         c = louca_competition(p)
         (c.cA > 0 && c.cT > 0) && return (; p, u)
     end
@@ -914,15 +959,23 @@ runs the [`LoucaDOIProblem`](@ref) (semi-implicit, step `dt`) for up to `years` 
 element holds `p`, the scaled draws `u`, `Qo` ([`reproduction_quotient`](@ref)), `outcome`
 and `t_end`. The paper used `n = 10⁴` per scenario.
 """
-function louca_monte_carlo(n::Integer; tadpoles::Symbol = :suffer, reservoir::Bool = false,
+function louca_monte_carlo(
+        n::Integer; tadpoles::Symbol = :suffer, reservoir::Bool = false,
         rng::AbstractRNG = Random.default_rng(), stochastic::Bool = false, dt::Real = 0.05,
-        years::Real = _louca_design().years, reservoir_onset::Symbol = :exposure)
+        years::Real = _louca_design().years, reservoir_onset::Symbol = :exposure
+    )
     return map(1:n) do _
         s = louca_sample(rng; tadpoles, reservoir)
-        sol = solve(LoucaDOIProblem(s.p; years, stochastic, saveat = years * s.p.Y,
-                                    reservoir_onset); dt, rng)
-        (; p = s.p, u = s.u, Qo = reproduction_quotient(s.p), outcome = sol.outcome,
-         t_end = sol.t_end)
+        sol = solve(
+            LoucaDOIProblem(
+                s.p; years, stochastic, saveat = years * s.p.Y,
+                reservoir_onset
+            ); dt, rng
+        )
+        (;
+            p = s.p, u = s.u, Qo = reproduction_quotient(s.p), outcome = sol.outcome,
+            t_end = sol.t_end,
+        )
     end
 end
 
@@ -942,8 +995,10 @@ fields `u` (named tuple of scaled draws), `Qo` and `outcome`.
 function louca_risk_effects(results; outcome::Symbol = :extinction)
     isempty(results) && throw(ArgumentError("no results"))
     y = [r.outcome === outcome ? 1.0 : 0.0 for r in results]
-    slope(x, y) = (xm = sum(x) / length(x); ym = sum(y) / length(y);
-                   sum((x .- xm) .* (y .- ym)) / sum((x .- xm) .^ 2))
+    slope(x, y) = (
+        xm = sum(x) / length(x); ym = sum(y) / length(y);
+        sum((x .- xm) .* (y .- ym)) / sum((x .- xm) .^ 2)
+    )
     names = keys(first(results).u)
     eff = map(names) do s
         x = [Float64(getfield(r.u, s)) for r in results]
@@ -978,9 +1033,11 @@ function louca_outcome_probabilities(results; edges, variable::Symbol = :Qo)
         acc[o][j] += 1
     end
     frac(o) = [cnt[j] > 0 ? acc[o][j] / cnt[j] : NaN for j in 1:nb]
-    centers = [(edges[j] + edges[j+1]) / 2 for j in 1:nb]
-    return (; centers, extinction = frac(:extinction), clearance = frac(:clearance),
-            persistence = frac(:persistence), n = cnt)
+    centers = [(edges[j] + edges[j + 1]) / 2 for j in 1:nb]
+    return (;
+        centers, extinction = frac(:extinction), clearance = frac(:clearance),
+        persistence = frac(:persistence), n = cnt,
+    )
 end
 
 # --------------------------------------------------------------------------------------------
@@ -993,7 +1050,7 @@ Path of the stored output of our Monte Carlo reproduction of Louca et al. (2014)
 (`data/louca2014/reproduction.toml`, written by `scripts/louca2014_montecarlo.jl`). These are
 our simulations, not published data; see `data/louca2014/README.md`.
 """
-louca2014_path() = joinpath(pkgdir(@__MODULE__), "data", "louca2014", "reproduction.toml")
+louca2014_path() = joinpath(_pkgdir(), "data", "louca2014", "reproduction.toml")
 
 """
     load_louca2014() -> Dict

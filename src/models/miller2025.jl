@@ -30,8 +30,10 @@
 const REFUGIA_STATES = (:S_U, :I_U1, :I_U2, :I_U3, :S_V, :I_V1, :I_V2, :I_V3)
 const REFUGIA_ENVIRONMENTS = (:shaded, :unshaded)
 # (from, to) state indices of the 16 transitions; to = 0 means the frog is lost.
-const REFUGIA_TRANSITIONS = ((1, 2), (1, 0), (2, 3), (2, 0), (3, 4), (3, 0), (4, 5), (4, 0),
-                             (5, 6), (5, 0), (6, 7), (6, 0), (7, 8), (7, 0), (8, 5), (8, 0))
+const REFUGIA_TRANSITIONS = (
+    (1, 2), (1, 0), (2, 3), (2, 0), (3, 4), (3, 0), (4, 5), (4, 0),
+    (5, 6), (5, 0), (6, 7), (6, 0), (7, 8), (7, 0), (8, 5), (8, 0),
+)
 
 """
     RefugiaParameters(; β_sh, β_un, α, ω, μ, γ1, γ2, m)
@@ -59,13 +61,15 @@ Base.@kwdef struct RefugiaParameters
     μ::Float64
     γ1::Float64
     γ2::Float64
-    m::NTuple{6,Float64}
+    m::NTuple{6, Float64}
 end
 
 function RefugiaParameters(key::Symbol; set::AbstractString = "", kwargs...)
     q = parameter_set(key; set)
-    base = (; β_sh = q.β_sh, β_un = q.β_un, α = q.α, ω = q.ω, μ = q.μ, γ1 = q.γ1, γ2 = q.γ2,
-            m = (q.m_U1, q.m_U2, q.m_U3, q.m_V1, q.m_V2, q.m_V3))
+    base = (;
+        β_sh = q.β_sh, β_un = q.β_un, α = q.α, ω = q.ω, μ = q.μ, γ1 = q.γ1, γ2 = q.γ2,
+        m = (q.m_U1, q.m_U2, q.m_U3, q.m_V1, q.m_V2, q.m_V3),
+    )
     return RefugiaParameters(; merge(base, values(kwargs))...)
 end
 
@@ -91,8 +95,10 @@ S_V, I_V1, I_V2, I_V3`: `(5, 5, 0, 0, 5, 5, 0, 0)`, read from the compendium.
 function refugia_initial_state(key::Symbol = :miller2025)
     key === :miller2025 && return _miller_design().u0
     q = parameter_set(key)
-    return (round(Int, q.S_U0), round(Int, q.I_U1_0), 0, 0, round(Int, q.S_V0),
-            round(Int, q.I_V1_0), 0, 0)
+    return (
+        round(Int, q.S_U0), round(Int, q.I_U1_0), 0, 0, round(Int, q.S_V0),
+        round(Int, q.I_V1_0), 0, 0,
+    )
 end
 
 # The design constants (initial state, T_f, survey weeks), read once from the compendium and
@@ -101,11 +107,13 @@ const _MILLER_DESIGN = Ref{Any}(nothing)
 function _miller_design()
     if _MILLER_DESIGN[] === nothing
         q = parameter_set(:miller2025)
-        u0 = (round(Int, q.S_U0), round(Int, q.I_U1_0), 0, 0, round(Int, q.S_V0),
-              round(Int, q.I_V1_0), 0, 0)
+        u0 = (
+            round(Int, q.S_U0), round(Int, q.I_U1_0), 0, 0, round(Int, q.S_V0),
+            round(Int, q.I_V1_0), 0, 0,
+        )
         _MILLER_DESIGN[] = (; u0, T_f = q.T_f, weeks = load_miller2025(:exp).weeks)
     end
-    return _MILLER_DESIGN[]::NamedTuple{(:u0, :T_f, :weeks),Tuple{NTuple{8,Int},Float64,Vector{Float64}}}
+    return _MILLER_DESIGN[]::NamedTuple{(:u0, :T_f, :weeks), Tuple{NTuple{8, Int}, Float64, Vector{Float64}}}
 end
 
 # Force of infection per susceptible frog without the α factor: β F / (N − 1); zero when
@@ -183,14 +191,16 @@ With `trajectory = true` it also returns `jump_times` and `jump_states`, every t
 struct RefugiaCTMCProblem
     p::RefugiaParameters
     environment::Symbol
-    u0::NTuple{8,Int}
-    tspan::Tuple{Float64,Float64}
+    u0::NTuple{8, Int}
+    tspan::Tuple{Float64, Float64}
     saveat::Vector{Float64}
 end
 
-function RefugiaCTMCProblem(p::RefugiaParameters; environment::Symbol = :shaded,
+function RefugiaCTMCProblem(
+        p::RefugiaParameters; environment::Symbol = :shaded,
         u0 = refugia_initial_state(), tspan = (0.0, _miller_design().T_f),
-        saveat = refugia_observation_weeks())
+        saveat = refugia_observation_weeks()
+    )
     transmissibility(p, environment)             # validates the environment
     length(u0) == 8 && all(>=(0), u0) || throw(ArgumentError("u0 must be 8 non-negative counts"))
     ts = sort!(Float64.(collect(saveat)))
@@ -200,9 +210,11 @@ end
 
 # Direct-method SSA writing the state at each `saveat` time into the columns of `out`.
 # `x` (length 8) and `a` (length 16) are work vectors. Returns the number of transitions.
-function _refugia_ssa!(out::AbstractMatrix{Int}, x::Vector{Int}, a::Vector{Float64},
+function _refugia_ssa!(
+        out::AbstractMatrix{Int}, x::Vector{Int}, a::Vector{Float64},
         rng::AbstractRNG, p::RefugiaParameters, β::Float64, u0, tspan, saveat;
-        jumps = nothing)
+        jumps = nothing
+    )
     @inbounds for i in 1:8
         x[i] = u0[i]
     end
@@ -245,15 +257,19 @@ function _refugia_ssa!(out::AbstractMatrix{Int}, x::Vector{Int}, a::Vector{Float
     return nev
 end
 
-function CommonSolve.solve(prob::RefugiaCTMCProblem; rng::AbstractRNG = Random.default_rng(),
-        trajectory::Bool = false)
+function CommonSolve.solve(
+        prob::RefugiaCTMCProblem; rng::AbstractRNG = Random.default_rng(),
+        trajectory::Bool = false
+    )
     out = zeros(Int, 8, length(prob.saveat))
-    jumps = trajectory ? (Float64[], NTuple{8,Int}[]) : nothing
+    jumps = trajectory ? (Float64[], NTuple{8, Int}[]) : nothing
     β = transmissibility(prob.p, prob.environment)
-    nev = _refugia_ssa!(out, zeros(Int, 8), zeros(16), rng, prob.p, β, prob.u0, prob.tspan,
-        prob.saveat; jumps)
+    nev = _refugia_ssa!(
+        out, zeros(Int, 8), zeros(16), rng, prob.p, β, prob.u0, prob.tspan,
+        prob.saveat; jumps
+    )
     res = (; t = copy(prob.saveat), u = out, events = nev)
-    return trajectory ? merge(res, (; jump_times = jumps[1], jump_states = jumps[2])) : res
+    return jumps === nothing ? res : merge(res, (; jump_times = jumps[1], jump_states = jumps[2]))
 end
 
 """
@@ -270,11 +286,13 @@ struct RefugiaODEProblem
     p::RefugiaParameters
     environment::Symbol
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
 
-function RefugiaODEProblem(p::RefugiaParameters; environment::Symbol = :shaded,
-        u0 = refugia_initial_state(), tspan = (0.0, _miller_design().T_f))
+function RefugiaODEProblem(
+        p::RefugiaParameters; environment::Symbol = :shaded,
+        u0 = refugia_initial_state(), tspan = (0.0, _miller_design().T_f)
+    )
     transmissibility(p, environment)
     length(u0) == 8 || throw(ArgumentError("u0 must have 8 entries"))
     return RefugiaODEProblem(p, environment, Float64.(collect(u0)), Float64.(tspan))
@@ -292,8 +310,10 @@ function _refugia_ode!(du, u, prm, t)
 end
 
 to_ode_problem(prob::RefugiaODEProblem) =
-    ODEProblem(_refugia_ode!, copy(prob.u0), prob.tspan,
-               (prob.p, transmissibility(prob.p, prob.environment)))
+    ODEProblem(
+    _refugia_ode!, copy(prob.u0), prob.tspan,
+    (prob.p, transmissibility(prob.p, prob.environment))
+)
 
 CommonSolve.solve(prob::RefugiaODEProblem; kwargs...) =
     solve(to_ode_problem(prob), Tsit5(); kwargs...)
@@ -316,7 +336,7 @@ struct RefugiaMesocosmData
     weeks::Vector{Float64}
     mesocosm::Vector{Int}
     shaded::Vector{Bool}
-    counts::Array{Int,3}
+    counts::Array{Int, 3}
 end
 
 """
@@ -331,7 +351,7 @@ See `data/miller2025/README.md`.
 """
 function miller2025_path(dataset::Symbol = :exp)
     dataset in (:exp, :syn) || throw(ArgumentError("dataset must be :exp or :syn"))
-    return joinpath(pkgdir(@__MODULE__), "data", "miller2025", string(dataset) * "_data.csv")
+    return joinpath(_pkgdir(), "data", "miller2025", string(dataset) * "_data.csv")
 end
 
 """
@@ -344,7 +364,7 @@ mean, sd, minimum and maximum over replicate seeds of the posterior summaries. T
 runs, not published results.
 """
 load_miller2025_abc() =
-    TOML.parsefile(joinpath(pkgdir(@__MODULE__), "data", "miller2025", "abc_reproduction.toml"))
+    TOML.parsefile(joinpath(_pkgdir(), "data", "miller2025", "abc_reproduction.toml"))
 
 const _MILLER_COMPARTMENTS = ("S", "I1", "I2", "I3", "SV", "IV1", "IV2", "IV3")
 
@@ -370,7 +390,7 @@ function load_miller2025(dataset::Symbol = :exp)
     meso = sort!(unique(parse(Int, r[im]) for r in rows))
     weeks = sort!(unique(parse(Float64, r[iw]) for r in rows))
     counts = zeros(Int, 8, length(weeks), length(meso))
-    shaded = Vector{Union{Missing,Bool}}(missing, length(meso))
+    shaded = Vector{Union{Missing, Bool}}(missing, length(meso))
     for r in rows
         s = findfirst(==(r[ic]), _MILLER_COMPARTMENTS)
         s === nothing && throw(ArgumentError("unknown compartment $(r[ic]) in $path"))

@@ -15,7 +15,7 @@ Pool volume `V`; zoospore–frog encounter rate `γ` (volume day⁻¹); establis
 zoospore release per sporangium `η` and sporangium loss `σ` (day⁻¹); lethal load `Smax`
 (sporangia).
 """
-Base.@kwdef struct BriggsParameters{T<:Real}
+Base.@kwdef struct BriggsParameters{T <: Real}
     V::T
     γ::T
     ν::T
@@ -28,8 +28,10 @@ end
 
 function BriggsParameters(key::Symbol)
     p = parameter_set(key)
-    return BriggsParameters(; V = p.V, γ = p.γ, ν = p.ν, f = p.f, μ = p.μ, η = p.η, σ = p.σ,
-        Smax = p.Smax)
+    return BriggsParameters(;
+        V = p.V, γ = p.γ, ν = p.ν, f = p.f, μ = p.μ, η = p.η, σ = p.σ,
+        Smax = p.Smax
+    )
 end
 
 """Successful transmission rate from the pool, `β = νγ`."""
@@ -38,8 +40,10 @@ transmission_rate(p::BriggsParameters) = p.ν * p.γ
 """Jacobian of the linearised (S, Z) system for `N` identical frogs (the symmetric mode)."""
 function briggs_linear_jacobian(p::BriggsParameters, N)
     a = p.η * p.ν * p.f - p.σ
-    return [a                         transmission_rate(p)/p.V
-            p.η*(1-p.f)*N             -p.μ-p.γ*N/p.V]
+    return [
+        a                         transmission_rate(p) / p.V
+        p.η * (1 - p.f) * N             -p.μ - p.γ * N / p.V
+    ]
 end
 
 """
@@ -70,7 +74,7 @@ mutable struct BriggsHostState
     death_time::Vector{Float64}
 end
 
-struct BriggsODEParams{P<:BriggsParameters}
+struct BriggsODEParams{P <: BriggsParameters}
     p::P
     hosts::BriggsHostState
 end
@@ -104,14 +108,16 @@ zoospores in the pool. Each frog dies (its load is removed and frozen at 0) when
 reaches `Smax`; `solve` returns `(sol, death_time, alive)`, with `death_time[i] = NaN` for
 survivors.
 """
-struct BriggsLoadProblem{P<:BriggsParameters,T}
+struct BriggsLoadProblem{P <: BriggsParameters, T}
     p::P
     S0::Vector{Float64}
     Z0::Float64
     tspan::T
 end
-function BriggsLoadProblem(p::BriggsParameters; N::Integer, S0 = zeros(N), Z0 = 0.0,
-                           tspan = (0.0, 365.0))
+function BriggsLoadProblem(
+        p::BriggsParameters; N::Integer, S0 = zeros(N), Z0 = 0.0,
+        tspan = (0.0, 365.0)
+    )
     length(S0) == N || throw(ArgumentError("length(S0) must equal N"))
     return BriggsLoadProblem(p, collect(float.(S0)), float(Z0), float.(tspan))
 end
@@ -119,15 +125,19 @@ end
 function to_ode_problem(prob::BriggsLoadProblem)
     N = length(prob.S0)
     hosts = BriggsHostState(fill(true, N), fill(NaN, N))
-    return ODEProblem(briggs_rhs!, vcat(prob.S0, prob.Z0), prob.tspan,
-        BriggsODEParams(prob.p, hosts))
+    return ODEProblem(
+        briggs_rhs!, vcat(prob.S0, prob.Z0), prob.tspan,
+        BriggsODEParams(prob.p, hosts)
+    )
 end
 
 function briggs_death_callback(N)
-    condition(out, u, t, integ) = (alive = integ.p.hosts.alive;
+    condition(out, u, t, integ) = (
+        alive = integ.p.hosts.alive;
         @inbounds for i in 1:N
             out[i] = alive[i] ? u[i] - integ.p.p.Smax : -one(eltype(u))
-        end)
+        end
+    )
     # SciMLBase 3 has no separate affect_neg!: act only on an upward crossing by a live frog.
     # DiffEqBase passes an Int8 vector with one entry per frog: 0 = no event, otherwise the
     # sign encodes the crossing direction. Identical frogs cross simultaneously.

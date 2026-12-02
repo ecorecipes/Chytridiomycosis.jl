@@ -39,9 +39,9 @@ const CL = Chytridiomycosis
         @test restandardize(x, 169 => 169) ≈ x            # Chestnut et al.'s own factor
         @test_throws ArgumentError restandardize(x, 0 => 10)
         # DNA masses (Longo Methods)
-        @test dsdna_mass(400) ≈ 4.105e-10 rtol = 1e-3
-        @test dsdna_mass(400; bp_mass = 660) ≈ 400 * 660 / 6.02214076e23 * 1e9
-        @test genome_equivalents(0.3; genome_bp = 46e6, bp_mass = 660) ≈ 5951 rtol = 1e-3
+        @test dsdna_mass(400) ≈ 4.105e-10 rtol = 1.0e-3
+        @test dsdna_mass(400; bp_mass = 660) ≈ 400 * 660 / 6.02214076e23 * 1.0e9
+        @test genome_equivalents(0.3; genome_bp = 46.0e6, bp_mass = 660) ≈ 5951 rtol = 1.0e-3
         @test_throws ArgumentError dsdna_mass(0)
         # viability of shed zoospores (Maguire et al. 2016, Table 2)
         @test shed_viability() ≈ 1 / (1 + exp(-1.29))
@@ -67,9 +67,9 @@ const CL = Chytridiomycosis
         # maximum likelihood recovers the generating values; the two-part MLE is closed-form
         f = maximum_likelihood(m)
         pos = log.(filter(>(0), y))
-        @test f.prevalence ≈ count(>(0), y) / length(y) atol = 1e-4
-        @test f.distribution.μ ≈ sum(pos) / length(pos) atol = 1e-3
-        @test f.distribution.σ ≈ sqrt(sum(abs2, pos .- sum(pos) / length(pos)) / length(pos)) atol = 1e-3
+        @test f.prevalence ≈ count(>(0), y) / length(y) atol = 1.0e-4
+        @test f.distribution.μ ≈ sum(pos) / length(pos) atol = 1.0e-3
+        @test f.distribution.σ ≈ sqrt(sum(abs2, pos .- sum(pos) / length(pos)) / length(pos)) atol = 1.0e-3
         @test f.aic ≈ 6 - 2f.loglik
         # lognormal data: the lognormal beats the gamma and the Weibull
         @test f.aic < maximum_likelihood(LoadHurdleModel(y; family = :gamma)).aic
@@ -92,9 +92,11 @@ const CL = Chytridiomycosis
         manualn = sum(v == 0 ? log((1 - p) + p * pdf(nb, 0)) : log(p) + logpdf(nb, ceil(v)) for v in y)
         @test LogDensityProblems.logdensity(mn, xn) ≈ manualn
         ml = LoadHurdleModel(y; scale = :count)
-        manuall = sum(v == 0 ? log(1 - p) :
-                      log(p) + log(cdf(d, ceil(v)) - cdf(d, ceil(v) - 1)) for v in y)
-        @test LogDensityProblems.logdensity(ml, x) ≈ manuall rtol = 1e-8
+        manuall = sum(
+            v == 0 ? log(1 - p) :
+                log(p) + log(cdf(d, ceil(v)) - cdf(d, ceil(v) - 1)) for v in y
+        )
+        @test LogDensityProblems.logdensity(ml, x) ≈ manuall rtol = 1.0e-8
         @test maximum_likelihood(ml).aic < maximum_likelihood(mn).aic
         @test_throws ArgumentError LoadHurdleModel(y; family = :negbinomial, scale = :continuous)
         @test_throws ArgumentError LoadHurdleModel([-1.0, 2.0])
@@ -125,7 +127,7 @@ const CL = Chytridiomycosis
         @test abs(s2.slope - 1.9) < 4 * s2.se_slope
         @test s2.ci_slope[2] - s2.slope ≈ s2.se_slope * Distributions.quantile(Distributions.TDist(10), 0.975)
         # lognormal loads with a common spread: slope 2 (Schrock et al.)
-        @test CL._lognormal_taylor_slope() ≈ 2 atol = 1e-12
+        @test CL._lognormal_taylor_slope() ≈ 2 atol = 1.0e-12
         # zeros included: Var/mean² = (e^{σ²} − π)/π
         d = LogNormal(3.0, 1.2)
         mv = load_moments(0.4, d)
@@ -152,8 +154,10 @@ const CL = Chytridiomycosis
             for (ds, b) in (("sierra_nevada", 1.9), ("brazil", 2.06)), k in 1:20
                 m = exp10(4 * rand(rng))
                 st = isodd(k) ? "adult" : "larva"
-                println(io, "s$k,usa,r,\"Rana, sp.\",$st,20,$(k % 7),$m,$(2 * m^b),$ds,NA,",
-                    ds == "sierra_nevada" ? (isodd(k) ? "enzootic" : "epizootic") : "Not Available", ",NA")
+                println(
+                    io, "s$k,usa,r,\"Rana, sp.\",$st,20,$(k % 7),$m,$(2 * m^b),$ds,NA,",
+                    ds == "sierra_nevada" ? (isodd(k) ? "enzootic" : "epizootic") : "Not Available", ",NA"
+                )
             end
             println(io, "x,usa,r,sp,unknown,20,5,NA,NA,east_bay,NA,Not Available,NA")
         end
@@ -178,7 +182,7 @@ const CL = Chytridiomycosis
         @test count(g -> occursin('\n', g.phase), gs) > 0
         f = schrock_family_fractions()
         @test f.n == 524
-        @test sum(values(f.clearly_best)) + f.several ≤ 1 + 1e-12
+        @test sum(values(f.clearly_best)) + f.several ≤ 1 + 1.0e-12
         @test all(v -> 0 ≤ v ≤ 1, values(f.as_good)) && f.as_good[:lognormal] > f.as_good[:weibull]
         @test_throws ArgumentError schrock_family_fractions(joinpath(tempdir(), "no_such_schrock.csv"))
     end
@@ -190,7 +194,7 @@ const CL = Chytridiomycosis
         # P(non-detect) + ∫ density over detected loads = 1 (density on the natural scale)
         zs = range(1.0, 7.0; length = 60_001)
         dens = [exp(swab_logpdf(d, exp10(z))) * exp10(z) * log(10) for z in zs]
-        @test sum(dens) * step(zs) + exp(swab_logpdf(d, 0.0)) ≈ 1 atol = 1e-5
+        @test sum(dens) * step(zs) + exp(swab_logpdf(d, 0.0)) ≈ 1 atol = 1.0e-5
         @test swab_logpdf(d, 5.0) == swab_logpdf(d, 0.0)        # below the LOD: non-detect
         @test swab_logpdf(d, ZEPerSwab(300)) == swab_logpdf(d, 300.0)
         @test swab_loglikelihood(d, [0.0, 300.0]) ≈ swab_logpdf(d, 0.0) + swab_logpdf(d, 300.0)
@@ -207,7 +211,7 @@ const CL = Chytridiomycosis
         @test_throws ArgumentError SwabLoadDistribution(1.2, [1.0], [1.0], [1.0])
 
         # host loads in ZE per swab
-        hl = swab_distribution(ZEPerSwab.([0.0, 0.0, 100.0, 1e4]); σ = 0.2)
+        hl = swab_distribution(ZEPerSwab.([0.0, 0.0, 100.0, 1.0e4]); σ = 0.2)
         @test hl.prevalence == 0.5 && hl.lower == [2.0, 4.0]
         # Briggs sporangia: refused without a stated conversion, warned with one
         sp = SporangiaPerHost.([0.0, 50.0, 500.0])
@@ -217,7 +221,7 @@ const CL = Chytridiomycosis
         # a mean load with an assumed lognormal spread keeps the arithmetic mean
         ml = swab_distribution(ZEPerSwab(220.0); sdlog10 = 0.95, prevalence = 0.7)
         @test load_moments(ml).mean ≈ 0.7 * 220
-        @test load_moments(ml).variance ≈ 0.7 * 220^2 * exp((0.95 * log(10))^2) - (0.7 * 220)^2 rtol = 1e-10
+        @test load_moments(ml).variance ≈ 0.7 * 220^2 * exp((0.95 * log(10))^2) - (0.7 * 220)^2 rtol = 1.0e-10
 
         # Wilber et al. 2016 IPM: the state re-expressed, no extra assumption by default
         p16 = WilberParameters(:wilber2016; set = "deposited")
@@ -227,7 +231,7 @@ const CL = Chytridiomycosis
         @test w.prevalence ≈ sum(sol.I[:, k]) / (sol.S[k] + sum(sol.I[:, k]))
         @test w.lower[1] ≈ sol.mesh.lower / log(10) && w.upper[end] ≈ sol.mesh.upper / log(10)
         @test detection_probability(w) ≈ w.prevalence
-        @test detection_probability(swab_distribution(sol; lod = 1e4)) < w.prevalence
+        @test detection_probability(swab_distribution(sol; lod = 1.0e4)) < w.prevalence
         mlog = sum(sol.I[:, k] .* meshpoints(sol.mesh)) / sum(sol.I[:, k])
         @test sum(w.weights .* (w.lower .+ w.upper) ./ 2) ≈ mlog / log(10)
         @test_throws BoundsError swab_distribution(sol; step = k + 1)

@@ -22,21 +22,23 @@ using LogDensityProblems
         s = gajewski_curve(:stinner, θ)
         @test s isa Stinner
         for T in (5.0, 12.0, 19.0, 22.5)
-            @test s(T) ≈ (T < θ.Topt ? θ.C / (1 + exp(θ.k1 + θ.k2 * T)) :
-                                      θ.C / (1 + exp(θ.k1 + θ.k2 * (2θ.Topt - T))))
+            @test s(T) ≈ (
+                T < θ.Topt ? θ.C / (1 + exp(θ.k1 + θ.k2 * T)) :
+                    θ.C / (1 + exp(θ.k1 + θ.k2 * (2θ.Topt - T)))
+            )
         end
         @test s(θ.Topt - 3) ≈ s(θ.Topt + 3)              # symmetric about Topt
         # Stinner adjusted limits in closed form: C/(1 + exp(k1 + k2 T)) = 0.01
         lo = (log(θ.C / 0.01 - 1) - θ.k1) / θ.k2
-        @test adjusted_limits(s)[1] ≈ lo atol = 1e-6
-        @test adjusted_limits(s)[2] ≈ 2θ.Topt - lo atol = 1e-6
+        @test adjusted_limits(s)[1] ≈ lo atol = 1.0e-6
+        @test adjusted_limits(s)[2] ≈ 2θ.Topt - lo atol = 1.0e-6
 
         θ = pset(:logan10)
         l = gajewski_curve(:logan10, θ)
         T = 20.0
         @test l(T) ≈ θ.α * (1 / (1 + θ.c * exp(-θ.b * T)) - exp(-(θ.Tmax - T) / θ.ΔT))
         @test l(θ.Tmax) == 0 && l(θ.Tmax + 1) == 0
-        @test l(θ.Tmax - 1e-4) < 0                        # unclipped, as coded
+        @test l(θ.Tmax - 1.0e-4) < 0                        # unclipped, as coded
 
         θ = pset(:briere2)
         b = gajewski_curve(:briere2, θ)
@@ -47,35 +49,35 @@ using LogDensityProblems
         θ = pset(:ratkowsky)
         x = 20.0 + 273.15
         @test gajewski_curve(:ratkowsky, θ)(20.0) ≈
-              (θ.c * (x - θ.Tmin) * (1 - exp(θ.k * (x - θ.Tmax))))^2
+            (θ.c * (x - θ.Tmin) * (1 - exp(θ.k * (x - θ.Tmax))))^2
         x = 20.0 + 273.16
         @test gajewski_curve(:ratkowsky, θ; kelvin_offset = 273.16)(20.0) ≈
-              (θ.c * (x - θ.Tmin) * (1 - exp(θ.k * (x - θ.Tmax))))^2
+            (θ.c * (x - θ.Tmin) * (1 - exp(θ.k * (x - θ.Tmax))))^2
 
         θ = merge(pset(:ikemoto), (R = parameter_set(:gajewski2021; set = "prior_ikemoto").R,))
         ik = gajewski_curve(:ikemoto, θ)
         x = 18.0 + 273.15
         @test ik(18.0) ≈ θ.ρ * (x / θ.TΦ) * exp(θ.ΔHA / θ.R * (1 / θ.TΦ - 1 / x)) /
-              (1 + exp(θ.ΔHL / θ.R * (1 / θ.TL - 1 / x)) + exp(θ.ΔHH / θ.R * (1 / θ.TH - 1 / x)))
+            (1 + exp(θ.ΔHL / θ.R * (1 / θ.TL - 1 / x)) + exp(θ.ΔHH / θ.R * (1 / θ.TH - 1 / x)))
         @test θ.R == 1.987
         @test_throws ArgumentError gajewski_curve(:cubic, θ)
     end
 
     @testset "Eq. 1 is the solution of Eq. 3 at constant temperature" begin
         p = GajewskiParameters(:gajewski2021; form = :briere2)
-        @test p.Y0 == 1e-3 && p.K == pset(:briere2).K && p.d == pset(:briere2).d
+        @test p.Y0 == 1.0e-3 && p.K == pset(:briere2).K && p.d == pset(:briere2).d
         @test time_unit(typeof(p)) === :day
-        sol = solve(GajewskiGrowthProblem(p; temperature = 17.0); reltol = 1e-10, abstol = 1e-12)
+        sol = solve(GajewskiGrowthProblem(p; temperature = 17.0); reltol = 1.0e-10, abstol = 1.0e-12)
         for t in (0.5, 1.0, 3.0, 7.5, 14.0)
-            @test sol(t)[1] ≈ optical_density(p, t, 17.0) rtol = 1e-6
+            @test sol(t)[1] ≈ optical_density(p, t, 17.0) rtol = 1.0e-6
         end
         @test optical_density(p, 0.5, 17.0) == p.Y0              # before the delay
         @test delayed_logistic(0.0, 0.01, 1.0, 0.5) == 0.01
-        @test delayed_logistic(1e3, 0.01, 1.0, 0.5) ≈ 1.0
+        @test delayed_logistic(1.0e3, 0.01, 1.0, 0.5) ≈ 1.0
         # the delay of the Ikemoto fit: d printed, exp(d) in the JAGS model
         @test GajewskiParameters(:gajewski2021; form = :ikemoto).d == pset(:ikemoto).d
         @test GajewskiParameters(:gajewski2021; form = :ikemoto, ikemoto_delay = :fit).d ≈
-              exp(pset(:ikemoto).d)
+            exp(pset(:ikemoto).d)
         @test GajewskiParameters(:gajewski2021; form = :logan10, α = 0.9).tpc.curve.α == 0.9
         @test_throws ArgumentError GajewskiParameters(:gajewski2021; form = :cubic)
     end
@@ -122,13 +124,13 @@ using LogDensityProblems
         s, p = gajewski_summary(:stinner), pset(:stinner)
         @test s.Tmin_adj ≈ p.Tmin_adj atol = 0.005              # 10.95, two decimals
         @test s.Tmax_adj ≈ p.Tmax_adj atol = 0.005              # 27.52
-        @test s.Topt ≈ p.Topt atol = 1e-6
+        @test s.Topt ≈ p.Topt atol = 1.0e-6
         @test round(s.Topt; digits = 2) == 19.23                   # Table 2
         # Brière-2 optimum from its closed form (the derivative of the curve vanishes)
         b = GajewskiParameters(:gajewski2021; form = :briere2).tpc.curve
         To = gajewski_summary(:briere2).Topt
-        h = 1e-5
-        @test (b(To + h) - b(To - h)) / 2h ≈ 0 atol = 1e-6
+        h = 1.0e-5
+        @test (b(To + h) - b(To - h)) / 2h ≈ 0 atol = 1.0e-6
         # Logan-10: the printed α (0.134) cannot give the printed maximum r (0.852); the
         # midpoint of its printed HDI can
         l = gajewski_summary(:logan10)
@@ -148,8 +150,8 @@ using LogDensityProblems
         for f in (:briere2, :ratkowsky, :ikemoto, :stinner)
             sol = gajewski_prediction(f, :DLA)
             K = GajewskiParameters(:gajewski2021; form = f).K
-            @test sol(0.0)[1] == 1e-3
-            @test 0.85K < sol(14.0)[1] <= K * (1 + 1e-6)      # near carrying capacity
+            @test sol(0.0)[1] == 1.0e-3
+            @test 0.85K < sol(14.0)[1] <= K * (1 + 1.0e-6)      # near carrying capacity
             @test issorted([sol(t)[1] for t in 0:0.25:14])
         end
         # the WLF regime is hotter: every curve grows more slowly there than under DLA
@@ -158,7 +160,7 @@ using LogDensityProblems
         end
         # without the slip, Ratkowsky grows during the last 3.3 h of each WLF day
         @test gajewski_prediction(:ratkowsky, :WLF; as_coded = false)(4.0)[1] >
-              gajewski_prediction(:ratkowsky, :WLF)(4.0)[1]
+            gajewski_prediction(:ratkowsky, :WLF)(4.0)[1]
     end
 
     data_found = C._gajewski2021_find() !== nothing
@@ -198,8 +200,10 @@ using LogDensityProblems
         m = GajewskiLogisticModel(:DLA; data = d.varying)
         fit = posterior_mode(m)
         @test LogDensityProblems.logdensity(m, fit.x) >
-              LogDensityProblems.logdensity(m, gajewski_start(m)) + 100
-        @test !isapprox(fit.estimates.r, parameter_set(:gajewski2021; set = "logistic_DLA").r;
-                        rtol = 0.2)
+            LogDensityProblems.logdensity(m, gajewski_start(m)) + 100
+        @test !isapprox(
+            fit.estimates.r, parameter_set(:gajewski2021; set = "logistic_DLA").r;
+            rtol = 0.2
+        )
     end
 end

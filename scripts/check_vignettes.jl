@@ -38,8 +38,12 @@ function main(names)
     failed = String[]
     for v in todo
         t = time()
-        ok = success(pipeline(Cmd(`quarto render $v/$v.qmd --to gfm`; dir = VIG);
-                              stdout = devnull, stderr = devnull))
+        ok = success(
+            pipeline(
+                Cmd(`quarto render $v/$v.qmd --to gfm`; dir = VIG);
+                stdout = devnull, stderr = devnull
+            )
+        )
         println(rpad(v, 24), ok ? "rendered" : "RENDER FAILED", "  ", round(Int, time() - t), " s")
         ok || push!(failed, v)
     end
@@ -59,7 +63,7 @@ function main(names)
         foreach(f -> println("  ", f), changed)
         run(Cmd(`git --no-pager diff --stat -- $mds`; dir = ROOT))
     end
-    exit(isempty(failed) && isempty(changed) ? 0 : 1)
+    return exit(isempty(failed) && isempty(changed) ? 0 : 1)
 end
 
 main(ARGS)

@@ -24,8 +24,10 @@ function grear2025_fit(prob::Grear2025Problem = Grear2025Problem(); iters::Integ
         x0[g.log_sd] = x0[g.log_sd_hu] = log(0.5)
     end
     r = posterior_mode(m; x0, iters)
-    return (problem = prob, x = r.x, logdensity = r.logdensity, gradient = r.gradient,
-            iterations = r.iterations, coefficients = hurdle_coefficients(m, r.x))
+    return (
+        problem = prob, x = r.x, logdensity = r.logdensity, gradient = r.gradient,
+        iterations = r.iterations, coefficients = hurdle_coefficients(m, r.x),
+    )
 end
 
 """
@@ -42,11 +44,13 @@ function grear2025_temperature_optimum(fit::NamedTuple)
     i1 = findfirst(==("m30max"), c.covariates)
     i2 = findfirst(==("m30max^2"), c.covariates)
     bp, bl = c.b_prevalence, c.b
-    return (prevalence = -bp[i1] / (2bp[i2]), intensity = -bl[i1] / (2bl[i2]),
-            curvature_prevalence = bp[i2], curvature_intensity = bl[i2])
+    return (
+        prevalence = -bp[i1] / (2bp[i2]), intensity = -bl[i1] / (2bl[i2]),
+        curvature_prevalence = bp[i2], curvature_intensity = bl[i2],
+    )
 end
 
-const _GREAR_CACHE = Dict{Any,Any}()
+const _GREAR_CACHE = Dict{Any, Any}()
 
 # The fit used by the validation targets and tests: the printed structure (species, site and
 # region random intercepts; independent species, as the phylogeny is not bundled), one
@@ -58,15 +62,17 @@ const _GREAR_CACHE = Dict{Any,Any}()
 # 15.9 °C after 500, 1000 and 3000 iterations), so only prevalence is compared with numbers.
 # Cached per session.
 function _grear2025_reference_fit()
-    get!(_GREAR_CACHE, :reference) do
+    return get!(_GREAR_CACHE, :reference) do
         grear2025_fit(Grear2025Problem(); iters = 1000)
     end
 end
 
-const _GREAR2025_PRINTED = Dict("AgeJuvenile" => "5_juvenile", "AgeLarval" => "5_larval",
-                                "SexMale" => "4_male", "SexUnknown" => "4_undetermined",
-                                "m30max" => "1_temp", "m30max^2" => "2_temp2",
-                                "t10precip" => "3_precip")
+const _GREAR2025_PRINTED = Dict(
+    "AgeJuvenile" => "5_juvenile", "AgeLarval" => "5_larval",
+    "SexMale" => "4_male", "SexUnknown" => "4_undetermined",
+    "m30max" => "1_temp", "m30max^2" => "2_temp2",
+    "t10precip" => "3_precip"
+)
 
 """
     grear2025_printed_intervals() -> Dict{Symbol,Tuple{Float64,Float64}}
@@ -78,7 +84,7 @@ precipitation, 4 sex, 5 life stage). No point estimates are printed.
 """
 function grear2025_printed_intervals()
     t = TOML.parsefile(joinpath(COMPENDIUM_DIR, "grear2025.toml"))
-    out = Dict{Symbol,Tuple{Float64,Float64}}()
+    out = Dict{Symbol, Tuple{Float64, Float64}}()
     for r in t["parameter"]
         startswith(r["symbol"], "alpha") || startswith(r["symbol"], "beta") || continue
         u = r["uncertainty"]

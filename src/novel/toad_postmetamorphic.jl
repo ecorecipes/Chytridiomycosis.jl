@@ -61,7 +61,7 @@ function toad_stage_rhs!(du, u, q, t)
     du[4] = p.ε * M * (1 - (AX + AY) / p.K) - p.μA * AX + s.adult_clearance * AY - inf
     du[5] = inf - (p.μA + s.adult_disease_death + s.adult_clearance) * AY
     du[6] = p.ρ * PY + on * s.adult_relative_shedding * p.ρ * AY +
-            p.γ * Z * exp(-p.φ * Z) - p.μZ * Z
+        p.γ * Z * exp(-p.φ * Z) - p.μZ * Z
     return nothing
 end
 
@@ -88,13 +88,19 @@ struct ToadStageProblem
     toad_limit::Float64
     bd_limit::Float64
 end
-ToadStageProblem(p::MitchellParameters, stages::PostMetamorphicInfection;
-    years::Integer = 35, spinup::Integer = 100, Z0 = 1e4, A0 = p.K / 2, toad_limit = 50.0,
-    bd_limit = 100.0) = ToadStageProblem(p, stages, Int(years), Int(spinup), float(Z0),
-    float(A0), float(toad_limit), float(bd_limit))
+ToadStageProblem(
+    p::MitchellParameters, stages::PostMetamorphicInfection;
+    years::Integer = 35, spinup::Integer = 100, Z0 = 1.0e4, A0 = p.K / 2, toad_limit = 50.0,
+    bd_limit = 100.0
+) = ToadStageProblem(
+    p, stages, Int(years), Int(spinup), float(Z0),
+    float(A0), float(toad_limit), float(bd_limit)
+)
 
-function CommonSolve.solve(prob::ToadStageProblem, alg = Tsit5(); abstol = 1e-6,
-        reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::ToadStageProblem, alg = Tsit5(); abstol = 1.0e-6,
+        reltol = 1.0e-8, kwargs...
+    )
     p, s = prob.p, prob.stages
     0 <= p.t1 < p.t2 < 1 || throw(ArgumentError("need 0 ≤ t1 < t2 < 1 (fractions of a year)"))
     stay = s.adult_exposure_days / 365
@@ -102,8 +108,8 @@ function CommonSolve.solve(prob::ToadStageProblem, alg = Tsit5(); abstol = 1e-6,
     present = Ref(false)
     q = (p, s, present)
     u = [0.0, 0.0, 0.0, prob.A0, 0.0, 0.0]        # PX, PY, M, AX, AY, Z
-    cohorts = Tuple{Float64,Float64}[]
-    events = Tuple{Float64,Int,Symbol}[]          # (time, order at ties, kind)
+    cohorts = Tuple{Float64, Float64}[]
+    events = Tuple{Float64, Int, Symbol}[]          # (time, order at ties, kind)
     for y in -prob.spinup:(prob.years - 1)
         push!(events, (y + p.t1, 2, :birth), (y + p.t2, 3, :metamorphosis))
         stay > 0 && push!(events, (y + p.t1 + stay, 1, :adults_leave))
@@ -114,8 +120,10 @@ function CommonSolve.solve(prob::ToadStageProblem, alg = Tsit5(); abstol = 1e-6,
     out = (t = Float64[], A = Float64[], A_infected = Float64[], Z = Float64[])
     function step!(t, tn)
         tn > t || return t
-        sol = solve(ODEProblem(toad_stage_rhs!, copy(u), (t, tn), q), alg;
-            save_everystep = false, abstol, reltol, kwargs...)
+        sol = solve(
+            ODEProblem(toad_stage_rhs!, copy(u), (t, tn), q), alg;
+            save_everystep = false, abstol, reltol, kwargs...
+        )
         SciMLBase.successful_retcode(sol) || error("toad stage model: solver failed after t = $t")
         u .= max.(sol.u[end], 0.0)
         return tn
@@ -157,8 +165,12 @@ function CommonSolve.solve(prob::ToadStageProblem, alg = Tsit5(); abstol = 1e-6,
     end
     late = findall(>=(prob.years - 10), out.t)
     carriers = s.adult_relative_shedding > 0 && stay > 0 && u[5] >= 1
-    return merge(out, (toads_persist = u[4] + u[5] > 0,
-        bd_persist = u[6] >= prob.bd_limit || carriers, A_disease_free = A_disease_free,
-        A_final = u[4] + u[5], A_mean = sum(out.A[late]) / length(late),
-        adult_prevalence = prevalence))
+    return merge(
+        out, (
+            toads_persist = u[4] + u[5] > 0,
+            bd_persist = u[6] >= prob.bd_limit || carriers, A_disease_free = A_disease_free,
+            A_final = u[4] + u[5], A_mean = sum(out.A[late]) / length(late),
+            adult_prevalence = prevalence,
+        )
+    )
 end

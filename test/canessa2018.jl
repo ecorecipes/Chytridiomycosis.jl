@@ -20,21 +20,21 @@ using Test
         @test unverified == Set([:growth_series_steps, :Lmax_best, :growth_best, :I0_count])
         @test c.step_length == 3 && c.nsteps == 30
         @test (c.z_lower, c.z_upper, c.mesh_points) == (-10, 15, 300)
-        @test c.μG0 ≈ log(200) atol = 1e-4                       # Table S1: 5.2983
+        @test c.μG0 ≈ log(200) atol = 1.0e-4                       # Table S1: 5.2983
         @test time_unit(CanessaParameters(:canessa2018)) === :day
         @test time_unit(CanessaSIParameters(:canessa2018)) === :day
         @test length(draws) == 1000 && [d.id for d in draws] == 1:1000
         @test all(d -> d.transmission[1] == 0, draws)            # T_0 is 0 in every row
         # S0 = (count on the 475 m × 10 m transect) / 0.475 ha
-        area = c.transect_length * c.search_width / 1e4
-        @test all(d -> isapprox(d.S0 * area, round(d.S0 * area); atol = 1e-8), draws)
-        @test median([d.β0 for d in draws]) ≈ c.β0 atol = 5e-5
+        area = c.transect_length * c.search_width / 1.0e4
+        @test all(d -> isapprox(d.S0 * area, round(d.S0 * area); atol = 1.0e-8), draws)
+        @test median([d.β0 for d in draws]) ≈ c.β0 atol = 5.0e-5
         @test quantile([d.β0 for d in draws], 0.025) ≈ c.β0_lower rtol = 0.01
         @test quantile([d.β0 for d in draws], 0.975) ≈ c.β0_upper rtol = 0.01
         # Shared with Bozzuto & Canessa (2019): their c0 = β0 (364/3 steps per year)/1.1643
         b = parameter_set(:bozzuto2019)
         hib = BozzutoParameters(:bozzuto2019)
-        @test hib.c0 * b.contact_ratio ≈ c.β0 * b.days_per_year / c.step_length rtol = 1e-3
+        @test hib.c0 * b.contact_ratio ≈ c.β0 * b.days_per_year / c.step_length rtol = 1.0e-3
         @test hib.k0 ≈ c.S0 rtol = 0.01                          # 500 against 503 ha⁻¹
         @test b.lifespan == 8                                      # the 8 years of SI line 54
     end
@@ -43,12 +43,12 @@ using Test
         # Table S1 b4-b6 from the inferred best estimates (10 steps, Lmax 10⁴, growth 25)
         b4, b5, b6 = canessa_growth_coefficients(c.Lmax_best, c.growth_best)
         @test (round(b4; digits = 4), round(b5; digits = 4), round(b6; digits = 4)) ==
-              (c.b4, c.b5, c.b6)
+            (c.b4, c.b5, c.b6)
         # A neighbouring guess does not reproduce them
         @test round(canessa_growth_coefficients(c.Lmax_best, 30.0)[1]; digits = 4) != c.b4
-        @test_throws ArgumentError canessa_growth_coefficients(1e4, 1.0)
+        @test_throws ArgumentError canessa_growth_coefficients(1.0e4, 1.0)
         # The logistic regression recovers exact logistic data, and takes zeros
-        z = [-1.0, log(10), log(100), log(1000), log(1e4)]
+        z = [-1.0, log(10), log(100), log(1000), log(1.0e4)]
         y = logistic.(2.0 .- 0.7 .* z)
         @test all(C._canessa_logistic_fit(z, y) .≈ (2.0, -0.7))
         b2, b3 = C._canessa_logistic_fit(z, collect(draws[1].transmission))
@@ -74,7 +74,7 @@ using Test
 
         p = CanessaParameters(:canessa2018)
         @test (p.b0, p.b1, p.s0, p.b2, p.b3, p.β0, p.S0) ==
-              (c.b0, c.b1, c.s0, c.b2, c.b3, c.β0, c.S0)
+            (c.b0, c.b1, c.s0, c.b2, c.b3, c.β0, c.S0)
         @test (p.b4, p.b5, p.b6, p.Lmax) == (c.b4, c.b5, c.b6, c.Lmax_best)
         pc = CanessaParameters(:canessa2018; action = a(:c))
         @test pc.b4 ≈ canessa_growth_coefficients(c.Lmax_best, 0.2 * c.growth_best)[1]
@@ -95,7 +95,7 @@ using Test
         @test canessa_growth_variance(q, 12.0) == canessa_growth_variance(q, log(q.Lmax))
         @test canessa_growth_variance(q, 0.0) == c.σ2G
         zs = range(-10, 15; length = 20001)
-        @test sum(canessa_initial_load.(Ref(q), zs)) * step(zs) ≈ 1 atol = 1e-8
+        @test sum(canessa_initial_load.(Ref(q), zs)) * step(zs) ≈ 1 atol = 1.0e-8
     end
 
     @testset "kernel and R0" begin
@@ -103,18 +103,18 @@ using Test
         k = C._canessa_kernel(q, C._CANESSA_DEFAULT_MESH, :truncate)
         kp = C._canessa_kernel(q, C._CANESSA_DEFAULT_MESH, :printed)
         top = findlast(<=(log(q.Lmax)), k.z)
-        @test all(iszero, k.P[top+1:end, :])
+        @test all(iszero, k.P[(top + 1):end, :])
         # Columns hold the survivors s(z) up to eviction, which the paper does not correct:
         # below z ≈ 0 the quadratic of eq. S9 sends loads under -10, and just below the cap
         # it overshoots ln Lmax so that up to 0.25% of the mass passes 15 (draw 3).
         inside = findall(z -> 0 <= z <= 12, k.z)
-        @test all(j -> isapprox(sum(k.P[:, j]), canessa_survival(q, k.z[j]); rtol = 5e-3), inside)
-        @test all(j -> isapprox(sum(kp.P[:, j]), canessa_survival(q, kp.z[j]); rtol = 5e-3), inside)
+        @test all(j -> isapprox(sum(k.P[:, j]), canessa_survival(q, k.z[j]); rtol = 5.0e-3), inside)
+        @test all(j -> isapprox(sum(kp.P[:, j]), canessa_survival(q, kp.z[j]); rtol = 5.0e-3), inside)
         @test sum(k.P[:, 1]) < 0.5canessa_survival(q, k.z[1])
-        @test sum(k.g0) ≈ 1 atol = 1e-10
+        @test sum(k.g0) ≈ 1 atol = 1.0e-10
         # The plain-Julia solve and matrix product agree with LinearAlgebra
-        @test C._canessa_fundamental(k.P, k.g0) ≈ (Id - k.P) \ k.g0 rtol = 1e-10
-        @test C._canessa_mul(k.P, k.g0) ≈ k.P * k.g0 rtol = 1e-12
+        @test C._canessa_fundamental(k.P, k.g0) ≈ (Id - k.P) \ k.g0 rtol = 1.0e-10
+        @test C._canessa_mul(k.P, k.g0) ≈ k.P * k.g0 rtol = 1.0e-12
         # R0 as the sum over a lifetime of infection opportunities
         R0 = basic_reproduction_number(q)
         n, acc = copy(k.g0), 0.0
@@ -122,43 +122,53 @@ using Test
             acc += dot(k.β, n)
             n = k.P * n
         end
-        @test R0 ≈ q.S0 * q.s0 * acc rtol = 1e-10
+        @test R0 ≈ q.S0 * q.s0 * acc rtol = 1.0e-10
         @test basic_reproduction_number(q; cap = :printed) < R0       # loads above Lmax die faster
         @test basic_reproduction_number(q; mesh = (-10, 15, 150)) ≈ R0 rtol = 0.01
         @test_throws ArgumentError basic_reproduction_number(q; cap = :other)
         # R0 is linear in S0 and in β0 (actions f, g, d's transmission factor)
-        @test basic_reproduction_number(CanessaParameters(draws[3];
-            action = canessa_action(:f))) ≈ 0.5R0 rtol = 1e-12
-        @test basic_reproduction_number(CanessaParameters(draws[3];
-            action = CanessaAction(:x; β_factor = 0.3))) ≈ 0.3R0 rtol = 1e-12
+        @test basic_reproduction_number(
+            CanessaParameters(
+                draws[3];
+                action = canessa_action(:f)
+            )
+        ) ≈ 0.5R0 rtol = 1.0e-12
+        @test basic_reproduction_number(
+            CanessaParameters(
+                draws[3];
+                action = CanessaAction(:x; β_factor = 0.3)
+            )
+        ) ≈ 0.3R0 rtol = 1.0e-12
         # The Table S1 point model is far below the ensemble (R0 ≈ 5.1)
         @test 4.9 < basic_reproduction_number(CanessaParameters(:canessa2018)) < 5.3
     end
 
     @testset "IPM dynamics" begin
         q = CanessaParameters(draws[11])
-        area = c.transect_length * c.search_width / 1e4                 # 0.475 ha
+        area = c.transect_length * c.search_width / 1.0e4                 # 0.475 ha
         # Per hectare (units = :density): S0 ha⁻¹ and one infected adult per km²
         free = solve(CanessaIPMProblem(q; units = :density, I0 = 0))
         @test free.S ≈ q.S0 .* q.s0 .^ (0:30) && all(iszero, free.I)
         @test free.t == 0:3:90
         sol = solve(CanessaIPMProblem(q; units = :density))
-        @test sol.I[1] ≈ 0.01 atol = 1e-8
+        @test sol.I[1] ≈ 0.01 atol = 1.0e-8
         @test size(sol.n) == (300, 31) && sum(sol.n[:, end]) ≈ sol.I[end]
         @test issorted(sol.S; rev = true) && sol.S[end] / free.S[end] < 0.05
         # New infections are S s0 φ: susceptible losses beyond natural deaths
         t = 10
-        @test sol.S[t] * q.s0 - sol.S[t+1] ≈ sol.S[t] * q.s0 * sol.φ[t]
+        @test sol.S[t] * q.s0 - sol.S[t + 1] ≈ sol.S[t] * q.s0 * sol.φ[t]
         @test canessa_density_ratio(q, q; units = :density) ≈ sol.S[end] / (q.S0 * q.s0^30)
         # On the 0.475-ha transect (units = :transect, the default): S0 × 0.475 adults and
         # one infected adult; the same as per hectare with β0 × 0.475 and I0 = 1/0.475 ha⁻¹
         st = solve(CanessaIPMProblem(q))
         @test st.S[1] ≈ area * q.S0
-        @test st.I[1] ≈ 1 atol = 1e-8
-        qs = CanessaParameters(; (f => getfield(q, f) for f in fieldnames(CanessaParameters))...,
-            β0 = area * q.β0)
+        @test st.I[1] ≈ 1 atol = 1.0e-8
+        qs = CanessaParameters(;
+            (f => getfield(q, f) for f in fieldnames(CanessaParameters))...,
+            β0 = area * q.β0
+        )
         sd = solve(CanessaIPMProblem(qs; units = :density, I0 = 1 / area))
-        @test st.S ≈ area .* sd.S rtol = 1e-10
+        @test st.S ≈ area .* sd.S rtol = 1.0e-10
         @test canessa_density_ratio(q, q) ≈ st.S[end] / (area * q.S0 * q.s0^30)
         @test canessa_density_ratio(q, q) > canessa_density_ratio(q, q; units = :density)
         qd = CanessaParameters(draws[11]; action = canessa_action(:d))
@@ -167,7 +177,7 @@ using Test
         @test_throws ArgumentError CanessaIPMProblem(q; units = :other)
         # Movement (Fig. 3)
         surv = canessa_cohort_survival(q)
-        @test surv[1] == 1 && surv[end] < 0.01 && surv[end-1] >= 0.01 && issorted(surv; rev = true)
+        @test surv[1] == 1 && surv[end] < 0.01 && surv[end - 1] >= 0.01 && issorted(surv; rev = true)
         mv = canessa_dispersal(q)
         @test mv.distance[2] ≈ 1000 * 0.5 * 3 / 365
         @test mv.max_distance ≈ mv.distance[end] && mv.lifespan == length(surv) - 1
@@ -179,11 +189,15 @@ using Test
         sub = draws[1:12]
         ens = canessa_ensemble(canessa_action(:e); draws = sub)
         p5 = CanessaParameters(sub[5]; action = canessa_action(:e))
-        @test ens[5].R0 ≈ basic_reproduction_number(p5) rtol = 1e-12
-        @test ens[5].ratio ≈ canessa_density_ratio(p5, CanessaParameters(sub[5])) rtol = 1e-12
+        @test ens[5].R0 ≈ basic_reproduction_number(p5) rtol = 1.0e-12
+        @test ens[5].ratio ≈ canessa_density_ratio(p5, CanessaParameters(sub[5])) rtol = 1.0e-12
         ensd = canessa_ensemble(canessa_action(:e); draws = sub[1:2], units = :density)
-        @test ensd[2].ratio ≈ canessa_density_ratio(CanessaParameters(sub[2];
-            action = canessa_action(:e)), CanessaParameters(sub[2]); units = :density) rtol = 1e-12
+        @test ensd[2].ratio ≈ canessa_density_ratio(
+            CanessaParameters(
+                sub[2];
+                action = canessa_action(:e)
+            ), CanessaParameters(sub[2]); units = :density
+        ) rtol = 1.0e-12
         @test_throws ArgumentError canessa_ensemble(; draws = sub[1:1], units = :other)
         @test ens[5].max_distance ≈ canessa_dispersal(p5).max_distance
         s = canessa_summary(ens)
@@ -222,7 +236,7 @@ using Test
         @test S(:f; units = :density).ratio.median < 0.01
         # g: 'approximately 50%' chance of eradication (ours 59%); h: R0 < 1, ratio 0
         @test 0.4 < S(:g).P_R0_below_1 < 0.6
-        @test S(:h).R0.upper < 1 && S(:h).ratio.upper < 1e-3
+        @test S(:h).R0.upper < 1 && S(:h).ratio.upper < 1.0e-3
         # a: effective extirpation within three months
         @test a.ratio.median < 0.05
         # Fig. 3: less than 100 m; slowed growth (c-e) increases distances; h minimal
@@ -244,17 +258,17 @@ using Test
         @test round(required_reduction(p, (:β, :S0, :survival)); digits = 2) == 0.42
         # Printed error: 'transmission and host survival by 87% each (Fig 4a)'; it is 54%
         @test_broken round(required_reduction(p, (:β, :survival)); digits = 2) == 0.87
-        @test required_reduction(p, (:β, :survival)) ≈ 0.5366 atol = 1e-4
+        @test required_reduction(p, (:β, :survival)) ≈ 0.5366 atol = 1.0e-4
         m = required_reduction(p, :β; mS0 = 0.5)
-        @test basic_reproduction_number(p; mβ = m, mS0 = 0.5) ≈ 1 atol = 1e-10
+        @test basic_reproduction_number(p; mβ = m, mS0 = 0.5) ≈ 1 atol = 1.0e-10
         @test required_reduction(p, :β; mS0 = 0.99) == 0
         @test_throws ArgumentError required_reduction(p, :other)
         @test_throws ArgumentError basic_reproduction_number(p; mβ = 1.5)
         # Eq. S6 with S0 per ha gives 0.0039, not 0.007; with S0 as the count on the 0.475-ha
         # transect it gives 0.00697, and the archived draws then imply a valid s̄ in every row
         @test_broken round(final_size_transmission(c.S0, c.S_inf, c.s_bar); digits = 3) == 0.007
-        @test final_size_transmission(c.S0, c.S_inf, c.s_bar) ≈ 0.003947 atol = 1e-6
-        area = c.transect_length * c.search_width / 1e4
+        @test final_size_transmission(c.S0, c.S_inf, c.s_bar) ≈ 0.003947 atol = 1.0e-6
+        area = c.transect_length * c.search_width / 1.0e4
         @test round(final_size_transmission(area * c.S0, c.S_inf, c.s_bar); digits = 3) == 0.007
         sbar(d, A) = 1 - d.β0 * (A * d.S0 - c.S_inf) / log(A * d.S0 / c.S_inf)
         @test all(d -> 0 < sbar(d, area) < 1, draws)
@@ -269,7 +283,7 @@ using Test
         sol = solve(CanessaSIProblem(p; mS0 = 0.5))
         @test sol.S[1] ≈ 0.5c.S0 && sol.t == 0:3:90
         # Fig. 4d: reducing S0 alone scales the final density roughly linearly once R0 < 1
-        @test final_density_ratio(CanessaSIProblem(p; mS0 = 0.9, mβ = 0)) < 0.1 + 1e-9
+        @test final_density_ratio(CanessaSIProblem(p; mS0 = 0.9, mβ = 0)) < 0.1 + 1.0e-9
     end
 
     @testset "printed values" begin

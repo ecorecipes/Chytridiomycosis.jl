@@ -72,11 +72,15 @@ function gajewski_curve(form::Symbol, θ; kelvin_offset::Real = KELVIN_OFFSET)
     if form === :briere2
         return Briere(; a = θ.c, Tmin = θ.Tmin, Tmax = θ.Tmax, m = θ.b)
     elseif form === :ratkowsky
-        return Ratkowsky(; b = θ.c, Tmin = θ.Tmin - kelvin_offset, c = θ.k,
-                         Tmax = θ.Tmax - kelvin_offset)
+        return Ratkowsky(;
+            b = θ.c, Tmin = θ.Tmin - kelvin_offset, c = θ.k,
+            Tmax = θ.Tmax - kelvin_offset
+        )
     elseif form === :ikemoto
-        return SharpeSchoolfieldIkemoto(; ρ = θ.ρ, TΦ = θ.TΦ, ΔHA = θ.ΔHA, ΔHL = θ.ΔHL,
-            TL = θ.TL, ΔHH = θ.ΔHH, TH = θ.TH, R = θ.R, kelvin_offset)
+        return SharpeSchoolfieldIkemoto(;
+            ρ = θ.ρ, TΦ = θ.TΦ, ΔHA = θ.ΔHA, ΔHL = θ.ΔHL,
+            TL = θ.TL, ΔHH = θ.ΔHH, TH = θ.TH, R = θ.R, kelvin_offset
+        )
     elseif form === :logan10
         return Logan10(; α = θ.α, c = θ.c, b = θ.b, Tmax = θ.Tmax, ΔT = θ.ΔT)
     else
@@ -120,14 +124,18 @@ end
 
 function GajewskiParameters(; form::Symbol, Y0::Real, K::Real, d::Real, tpc)
     _gajewski_check_form(form)
-    c = tpc isa IsolateTPC ? tpc : IsolateTPC("Bd", GAJEWSKI_ISOLATE, "",
-        "logistic growth rate r of optical density (day⁻¹)", tpc, :gajewski2021)
+    c = tpc isa IsolateTPC ? tpc : IsolateTPC(
+            "Bd", GAJEWSKI_ISOLATE, "",
+            "logistic growth rate r of optical density (day⁻¹)", tpc, :gajewski2021
+        )
     return GajewskiParameters(form, Float64(Y0), Float64(K), Float64(d), c)
 end
 
-function GajewskiParameters(key::Symbol; form::Symbol = :stinner,
+function GajewskiParameters(
+        key::Symbol; form::Symbol = :stinner,
         kelvin_offset::Real = KELVIN_OFFSET, ikemoto_delay::Symbol = :printed,
-        α::Union{Nothing,Real} = nothing)
+        α::Union{Nothing, Real} = nothing
+    )
     _gajewski_check_form(form)
     ikemoto_delay in (:printed, :fit) ||
         throw(ArgumentError("ikemoto_delay must be :printed or :fit"))
@@ -137,8 +145,10 @@ function GajewskiParameters(key::Symbol; form::Symbol = :stinner,
     end
     α === nothing || form !== :logan10 || (θ = merge(θ, (α = α,)))
     d = form === :ikemoto && ikemoto_delay === :fit ? exp(θ.d) : θ.d
-    return GajewskiParameters(; form, Y0 = θ.Y0, K = θ.K, d,
-        tpc = gajewski_curve(form, θ; kelvin_offset))
+    return GajewskiParameters(;
+        form, Y0 = θ.Y0, K = θ.K, d,
+        tpc = gajewski_curve(form, θ; kelvin_offset)
+    )
 end
 
 time_unit(::Type{<:GajewskiParameters}) = :day
@@ -205,14 +215,18 @@ dx/dt = r(T(t)) x (1 − x/K) 1(t > d),   x(0) = Y0
 `ODESolution`; [`to_ode_problem`](@ref) gives the `ODEProblem`. At constant temperature the
 solution is [`delayed_logistic`](@ref) (Eq. 1).
 """
-struct GajewskiGrowthProblem{P<:GajewskiParameters,F}
+struct GajewskiGrowthProblem{P <: GajewskiParameters, F}
     p::P
     temperature::F
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
 
 function GajewskiGrowthProblem(p::GajewskiParameters; temperature, tspan = (0.0, 14.0))
-    T = temperature isa Real ? (let c = Float64(temperature); _ -> c; end) : temperature
+    T = temperature isa Real ? (
+            let c = Float64(temperature)
+                _ -> c
+        end
+        ) : temperature
     return GajewskiGrowthProblem(p, T, (Float64(tspan[1]), Float64(tspan[2])))
 end
 
@@ -226,8 +240,12 @@ to_ode_problem(prob::GajewskiGrowthProblem) =
     ODEProblem(_gajewski_rhs, [prob.p.Y0], prob.tspan, prob)
 
 CommonSolve.solve(prob::GajewskiGrowthProblem, alg = Tsit5(); kwargs...) =
-    solve(to_ode_problem(prob), alg; tstops = filter(t -> prob.tspan[1] < t < prob.tspan[2],
-        [prob.p.d]), kwargs...)
+    solve(
+    to_ode_problem(prob), alg; tstops = filter(
+        t -> prob.tspan[1] < t < prob.tspan[2],
+        [prob.p.d]
+    ), kwargs...
+)
 
 """
     gajewski_prediction(form, regime; as_coded = true, tspan = (0.0, 14.0), kwargs...)
@@ -243,14 +261,20 @@ Predictions.R. With `as_coded = false` the offset is 273.15 and the slip is remo
 keywords go to [`GajewskiParameters`](@ref) (`ikemoto_delay`, `α`); solver tolerances are
 `reltol = abstol = 1e-8`.
 """
-function gajewski_prediction(form::Symbol, regime::Symbol; as_coded::Bool = true,
-        tspan = (0.0, 14.0), kwargs...)
+function gajewski_prediction(
+        form::Symbol, regime::Symbol; as_coded::Bool = true,
+        tspan = (0.0, 14.0), kwargs...
+    )
     kelvin = as_coded && form in GAJEWSKI_KELVIN_FORMS
-    p = GajewskiParameters(:gajewski2021; form,
-        kelvin_offset = kelvin ? GAJEWSKI_PREDICTION_KELVIN : KELVIN_OFFSET, kwargs...)
+    p = GajewskiParameters(
+        :gajewski2021; form,
+        kelvin_offset = kelvin ? GAJEWSKI_PREDICTION_KELVIN : KELVIN_OFFSET, kwargs...
+    )
     T = GajewskiRegime(regime; as_coded_kelvin = kelvin)
-    return solve(GajewskiGrowthProblem(p; temperature = T, tspan); reltol = 1e-8,
-        abstol = 1e-8)
+    return solve(
+        GajewskiGrowthProblem(p; temperature = T, tspan); reltol = 1.0e-8,
+        abstol = 1.0e-8
+    )
 end
 
 """
@@ -262,8 +286,10 @@ The logistic growth rate `r(T(t))` over one day of a varying regime (a
 interval over a grid of `step` days on [0, 1). Gajewski et al. (2021) report this summary in
 Appendix S1 Table B.2; they do not say how it was computed, and this is our reading of it.
 """
-function regime_growth_rate(p::GajewskiParameters, regime; step::Real = 1e-3,
-        mass::Real = 0.95)
+function regime_growth_rate(
+        p::GajewskiParameters, regime; step::Real = 1.0e-3,
+        mass::Real = 0.95
+    )
     rs = [p.tpc(regime(t)) for t in 0:step:(1 - step)]
     lo, hi = _hdi(rs; mass)
     return (median = median(rs), lo = lo, hi = hi)
@@ -312,9 +338,13 @@ function gajewski_summary(form::Symbol; as_coded::Bool = true, kwargs...)
     To = thermal_optimum(c; range = (0.0, 45.0))
     lo, hi = adjusted_limits(c)
     kelvin = as_coded && form in GAJEWSKI_KELVIN_FORMS
-    pr = GajewskiParameters(:gajewski2021; form,
-        kelvin_offset = kelvin ? GAJEWSKI_PREDICTION_KELVIN : KELVIN_OFFSET, kwargs...)
+    pr = GajewskiParameters(
+        :gajewski2021; form,
+        kelvin_offset = kelvin ? GAJEWSKI_PREDICTION_KELVIN : KELVIN_OFFSET, kwargs...
+    )
     rate(g) = regime_growth_rate(pr, GajewskiRegime(g; as_coded_kelvin = kelvin)).median
-    return (Topt = To, r_max = c(To), Tmin_adj = lo, Tmax_adj = hi,
-            r_DLA = rate(:DLA), r_WHF = rate(:WHF), r_WLF = rate(:WLF))
+    return (
+        Topt = To, r_max = c(To), Tmin_adj = lo, Tmax_adj = hi,
+        r_DLA = rate(:DLA), r_WHF = rate(:WHF), r_WLF = rate(:WLF),
+    )
 end

@@ -27,19 +27,24 @@ ancestor of the package directory that has it. Throws an `ArgumentError` if neit
 """
 function gajewski2021_path()
     p = _gajewski2021_find()
-    p === nothing && throw(ArgumentError(
-        "Gajewski et al. 2021 data not found: download doi:10.5281/zenodo.4525954, extract it " *
-        "and set ENV[\"CHYTRIDIOMYCOSIS_GAJEWSKI2021\"] to the folder holding optical_QLD.csv"))
+    p === nothing && throw(
+        ArgumentError(
+            "Gajewski et al. 2021 data not found: download doi:10.5281/zenodo.4525954, extract it " *
+                "and set ENV[\"CHYTRIDIOMYCOSIS_GAJEWSKI2021\"] to the folder holding optical_QLD.csv"
+        )
+    )
     return p
 end
 
-const GAJEWSKI2021_DEPOSIT = joinpath("gajewski2021", "zenodo",
-    "gzach93-Predict_Bd_Growth_VaryEnvir-c4ade0e")
+const GAJEWSKI2021_DEPOSIT = joinpath(
+    "gajewski2021", "zenodo",
+    "gzach93-Predict_Bd_Growth_VaryEnvir-c4ade0e"
+)
 
 function _gajewski2021_find()
     e = get(ENV, "CHYTRIDIOMYCOSIS_GAJEWSKI2021", "")
     isempty(e) || return isfile(joinpath(e, "optical_QLD.csv")) ? e : nothing
-    d = pkgdir(@__MODULE__)
+    d = _pkgdir()
     while true
         c = joinpath(d, "papers", GAJEWSKI2021_DEPOSIT)
         isfile(joinpath(c, "optical_QLD.csv")) && return c
@@ -47,6 +52,7 @@ function _gajewski2021_find()
         parent == d && return nothing
         d = parent
     end
+    return
 end
 
 _gj_unquote(s) = strip(strip(s), '"')
@@ -59,8 +65,10 @@ function _gj_csv(path)
     return rows, col
 end
 
-const GAJEWSKI_REGIME_CODES = Dict("Dry_Low_Air" => :DLA, "Wet_High_Frog" => :WHF,
-    "Wet_Low_Frog" => :WLF)
+const GAJEWSKI_REGIME_CODES = Dict(
+    "Dry_Low_Air" => :DLA, "Wet_High_Frog" => :WHF,
+    "Wet_Low_Frog" => :WLF
+)
 
 """
     load_gajewski2021(; path = gajewski2021_path()) -> (constant, varying)
@@ -76,21 +84,29 @@ function load_gajewski2021(; path::AbstractString = gajewski2021_path())
     rows, col = _gj_csv(joinpath(path, "optical_QLD.csv"))
     it, id, iy = col("Treatment"), col("Day"), col("adjusted")
     T = [parse(Float64, chop(r[it])) for r in rows]
-    constant = (T = T, t = [parse(Float64, r[id]) for r in rows],
-                y = [parse(Float64, r[iy]) for r in rows])
+    constant = (
+        T = T, t = [parse(Float64, r[id]) for r in rows],
+        y = [parse(Float64, r[iy]) for r in rows],
+    )
     rows, col = _gj_csv(joinpath(path, "Vary_OD.csv"))
     ir, id, iy = col("trt"), col("day"), col("od")
-    varying = Dict(g => (t = [parse(Float64, r[id]) for r in rows if GAJEWSKI_REGIME_CODES[r[ir]] === g],
-                         y = [parse(Float64, r[iy]) for r in rows if GAJEWSKI_REGIME_CODES[r[ir]] === g])
-                   for g in GAJEWSKI_REGIMES)
+    varying = Dict(
+        g => (
+            t = [parse(Float64, r[id]) for r in rows if GAJEWSKI_REGIME_CODES[r[ir]] === g],
+            y = [parse(Float64, r[iy]) for r in rows if GAJEWSKI_REGIME_CODES[r[ir]] === g],
+        )
+            for g in GAJEWSKI_REGIMES
+    )
     return (constant = constant, varying = varying)
 end
 
-const GAJEWSKI_TPC_NAMES = Dict(:briere2 => (:c, :Tmin, :Tmax, :b),
+const GAJEWSKI_TPC_NAMES = Dict(
+    :briere2 => (:c, :Tmin, :Tmax, :b),
     :ratkowsky => (:c, :k, :Tmin, :Tmax),
     :ikemoto => (:ρ, :TΦ, :ΔHA, :ΔHL, :TL, :ΔHH, :TH),
     :logan10 => (:α, :c, :b, :Tmax, :ΔT),
-    :stinner => (:C, :k1, :k2, :Topt))
+    :stinner => (:C, :k1, :k2, :Topt)
+)
 
 """
     GajewskiModel(; form = :stinner, likelihood = :as_coded, data = load_gajewski2021().constant)
@@ -122,18 +138,24 @@ struct GajewskiModel
     R::Float64
 end
 
-function GajewskiModel(; form::Symbol = :stinner, likelihood::Symbol = :as_coded,
-        data = load_gajewski2021().constant)
+function GajewskiModel(;
+        form::Symbol = :stinner, likelihood::Symbol = :as_coded,
+        data = load_gajewski2021().constant
+    )
     _gajewski_check_form(form)
     likelihood in (:as_coded, :lognormal) ||
         throw(ArgumentError("likelihood must be :as_coded or :lognormal"))
     temps = sort(unique(data.T))
     index = [searchsortedfirst(temps, T) for T in data.T]
-    pr = merge(parameter_set(:gajewski2021; set = "prior"),
-               parameter_set(:gajewski2021; set = "prior_" * string(form)))
+    pr = merge(
+        parameter_set(:gajewski2021; set = "prior"),
+        parameter_set(:gajewski2021; set = "prior_" * string(form))
+    )
     R = parameter_set(:gajewski2021; set = "prior_ikemoto").R
-    return GajewskiModel(form, likelihood, collect(Float64, data.T), collect(Float64, data.t),
-        collect(Float64, data.y), temps, index, pr, R)
+    return GajewskiModel(
+        form, likelihood, collect(Float64, data.T), collect(Float64, data.t),
+        collect(Float64, data.y), temps, index, pr, R
+    )
 end
 
 parameter_names(m::GajewskiModel) = (:Y0, :K, :d, :σ, GAJEWSKI_TPC_NAMES[m.form]...)
@@ -150,29 +172,29 @@ _gj_tnorm(x, mean, prec, lo, hi) = lo <= x <= hi ?
 
 function _gajewski_logprior(form::Symbol, θ, p)
     lp = _gj_exp(θ.σ, p.σ_rate) + _gj_lognormal(θ.Y0, p.Y0_lo, p.Y0_hi) +
-         _gj_exp(θ.d, p.d_rate) + _gj_lognormal(θ.K, p.K_lo, p.K_hi)
+        _gj_exp(θ.d, p.d_rate) + _gj_lognormal(θ.K, p.K_lo, p.K_hi)
     if form === :briere2
         lp += _gj_gamma(θ.c, p.c_shape, p.c_rate) + _gj_norm(θ.Tmin, p.Tmin_mean, p.Tmin_precision) +
-              _gj_lognormal(θ.Tmax, p.Tmax_lo, p.Tmax_hi) + _gj_gamma(θ.b, p.b_shape, p.b_rate)
+            _gj_lognormal(θ.Tmax, p.Tmax_lo, p.Tmax_hi) + _gj_gamma(θ.b, p.b_shape, p.b_rate)
     elseif form === :ratkowsky
         lp += _gj_gamma(θ.c, p.c_shape, p.c_rate) + _gj_gamma(θ.k, p.k_shape, p.k_rate) +
-              _gj_norm(θ.Tmin, p.Tmin_mean, p.Tmin_precision) +
-              _gj_lognormal(θ.Tmax, p.Tmax_lo, p.Tmax_hi)
+            _gj_norm(θ.Tmin, p.Tmin_mean, p.Tmin_precision) +
+            _gj_lognormal(θ.Tmax, p.Tmax_lo, p.Tmax_hi)
     elseif form === :ikemoto
         lp += _gj_lognormal(θ.ρ, p.ρ_lo, p.ρ_hi) + _gj_lognormal(θ.TΦ, p.TΦ_lo, p.TΦ_hi) +
-              _gj_gamma(θ.TH, p.TH_shape, p.TH_rate) + _gj_gamma(θ.TL, p.TL_shape, p.TL_rate) +
-              _gj_norm(θ.ΔHA, p.ΔHA_mean, p.ΔHA_precision) +
-              _gj_norm(θ.ΔHH, p.ΔHH_mean, p.ΔHH_precision) +
-              _gj_norm(θ.ΔHL, p.ΔHL_mean, p.ΔHL_precision)
+            _gj_gamma(θ.TH, p.TH_shape, p.TH_rate) + _gj_gamma(θ.TL, p.TL_shape, p.TL_rate) +
+            _gj_norm(θ.ΔHA, p.ΔHA_mean, p.ΔHA_precision) +
+            _gj_norm(θ.ΔHH, p.ΔHH_mean, p.ΔHH_precision) +
+            _gj_norm(θ.ΔHL, p.ΔHL_mean, p.ΔHL_precision)
     elseif form === :logan10
         lp += _gj_lognormal(θ.α, p.α_lo, p.α_hi) + _gj_norm(θ.c, p.c_mean, p.c_precision) +
-              _gj_gamma(θ.b, p.b_shape, p.b_rate) + _gj_gamma(θ.ΔT, p.ΔT_shape, p.ΔT_rate) +
-              _gj_lognormal(θ.Tmax, p.Tmax_lo, p.Tmax_hi)
+            _gj_gamma(θ.b, p.b_shape, p.b_rate) + _gj_gamma(θ.ΔT, p.ΔT_shape, p.ΔT_rate) +
+            _gj_lognormal(θ.Tmax, p.Tmax_lo, p.Tmax_hi)
     else
         lp += _gj_gamma(θ.C, p.C_shape, p.C_rate) +
-              _gj_tnorm(θ.k1, p.k1_mean, p.k1_precision, p.k1_lo, p.k1_hi) +
-              _gj_tnorm(θ.k2, p.k2_mean, p.k2_precision, p.k2_lo, p.k2_hi) +
-              _gj_lognormal(θ.Topt, p.Topt_lo, p.Topt_hi)
+            _gj_tnorm(θ.k1, p.k1_mean, p.k1_precision, p.k1_lo, p.k1_hi) +
+            _gj_tnorm(θ.k2, p.k2_mean, p.k2_precision, p.k2_lo, p.k2_hi) +
+            _gj_lognormal(θ.Topt, p.Topt_lo, p.Topt_hi)
     end
     return lp
 end
@@ -190,7 +212,7 @@ function _gajewski_loglik(m::GajewskiModel, θ)
     for i in eachindex(m.y)
         μ = delayed_logistic(m.t[i], θ.Y0, θ.K, rs[m.index[i]], delay)
         if lognormal
-            ll += logpdf(LogNormal(log(μ + 1e-7), θ.σ), m.y[i])
+            ll += logpdf(LogNormal(log(μ + 1.0e-7), θ.σ), m.y[i])
         else
             D = Normal(μ, θ.σ)
             ll += logpdf(D, m.y[i]) - logccdf(D, 0.0)
@@ -230,7 +252,7 @@ which the code exponentiates.
 """
 function gajewski_start(m::GajewskiModel)
     p = parameter_set(:gajewski2021; set = string(m.form))
-    θ = Dict{Symbol,Float64}(n => (n === :σ ? 1.0 : Float64(p[n])) for n in parameter_names(m))
+    θ = Dict{Symbol, Float64}(n => (n === :σ ? 1.0 : Float64(p[n])) for n in parameter_names(m))
     if m.form === :logan10
         lo, hi = _gajewski_interval("logan10", :α)
         θ[:α] = (lo + hi) / 2
@@ -243,7 +265,7 @@ function gajewski_start(m::GajewskiModel)
     delay = coded && m.form === :ikemoto ? exp(nt.d) : nt.d
     res = map(eachindex(m.y)) do i
         μ = delayed_logistic(m.t[i], nt.Y0, nt.K, curve(m.T[i]), delay)
-        lognormal ? log(m.y[i]) - log(μ + 1e-7) : m.y[i] - μ
+        lognormal ? log(m.y[i]) - log(μ + 1.0e-7) : m.y[i] - μ
     end
     x[4] = sqrt(sum(abs2, res) / length(res))
     return x
@@ -277,10 +299,14 @@ end
 function GajewskiLogisticModel(regime::Symbol; data = load_gajewski2021().varying)
     regime in GAJEWSKI_REGIMES ||
         throw(ArgumentError("regime must be one of $(GAJEWSKI_REGIMES); got :$regime"))
-    pr = merge(parameter_set(:gajewski2021; set = "prior"),
-               parameter_set(:gajewski2021; set = "prior_logistic"))
-    return GajewskiLogisticModel(regime, collect(Float64, data[regime].t),
-        collect(Float64, data[regime].y), pr)
+    pr = merge(
+        parameter_set(:gajewski2021; set = "prior"),
+        parameter_set(:gajewski2021; set = "prior_logistic")
+    )
+    return GajewskiLogisticModel(
+        regime, collect(Float64, data[regime].t),
+        collect(Float64, data[regime].y), pr
+    )
 end
 
 parameter_names(::GajewskiLogisticModel) = (:Y0, :K, :d, :r, :σ)
@@ -295,10 +321,12 @@ function LogDensityProblems.logdensity(m::GajewskiLogisticModel, x::AbstractVect
     p = m.prior
     σ > 0 || return -Inf
     lp = _gj_exp(σ, p.σ_rate) + _gj_lognormal(Y0, p.Y0_lo, p.Y0_hi) + _gj_exp(d, p.d_rate) +
-         _gj_lognormal(K, p.K_lo, p.K_hi) + _gj_gamma(r, p.r_shape, p.r_rate)
+        _gj_lognormal(K, p.K_lo, p.K_hi) + _gj_gamma(r, p.r_shape, p.r_rate)
     isfinite(lp) || return -Inf
-    ll = sum(logpdf(Normal(delayed_logistic(m.t[i], Y0, K, r, d), σ), m.y[i])
-             for i in eachindex(m.y))
+    ll = sum(
+        logpdf(Normal(delayed_logistic(m.t[i], Y0, K, r, d), σ), m.y[i])
+            for i in eachindex(m.y)
+    )
     return isfinite(ll) ? lp + ll : -Inf
 end
 
@@ -310,8 +338,12 @@ residual there.
 """
 function gajewski_start(m::GajewskiLogisticModel)
     p = parameter_set(:gajewski2021; set = "logistic_" * string(m.regime))
-    σ = sqrt(sum(abs2, m.y[i] - delayed_logistic(m.t[i], p.Y0, p.K, p.r, p.d)
-                 for i in eachindex(m.y)) / length(m.y))
+    σ = sqrt(
+        sum(
+            abs2, m.y[i] - delayed_logistic(m.t[i], p.Y0, p.K, p.r, p.d)
+                for i in eachindex(m.y)
+        ) / length(m.y)
+    )
     return [p.Y0, p.K, p.d, p.r, σ]
 end
 
@@ -324,9 +356,11 @@ The mode of the log posterior of a [`GajewskiModel`](@ref) or
 With thousands of readings the mode is close to the posterior medians that the paper
 reports. Returns a `NamedTuple` with `model`, `x`, `estimates` (by name) and `logdensity`.
 """
-function posterior_mode(m::Union{GajewskiModel,GajewskiLogisticModel};
-        x0::AbstractVector = gajewski_start(m), rounds::Integer = 3, iters::Integer = 4000)
-    s = max.(abs.(x0), 1e-3)
+function posterior_mode(
+        m::Union{GajewskiModel, GajewskiLogisticModel};
+        x0::AbstractVector = gajewski_start(m), rounds::Integer = 3, iters::Integer = 4000
+    )
+    s = max.(abs.(x0), 1.0e-3)
     f(z) = -LogDensityProblems.logdensity(m, x0 .+ s .* z)
     z, fz = zeros(length(x0)), f(zeros(length(x0)))
     isfinite(fz) || throw(ArgumentError("the log density is not finite at x0"))
@@ -340,7 +374,7 @@ end
 
 # One posterior mode per fit per session, for the validation registry (pending targets that
 # need the authors' unbundled data)
-const _GAJEWSKI_REFERENCE = Dict{Any,Any}()
+const _GAJEWSKI_REFERENCE = Dict{Any, Any}()
 _gajewski_reference_mode(form::Symbol) =
     get!(() -> posterior_mode(GajewskiModel(; form)), _GAJEWSKI_REFERENCE, form)
 _gajewski_reference_mode(m::Symbol, regime::Symbol) =

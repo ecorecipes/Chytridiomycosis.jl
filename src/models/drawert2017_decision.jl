@@ -65,50 +65,66 @@ function _drawert_draw_sample(n::Integer; seed::Integer = 20170480)
     groups = (:A, :B, :C, :D, :E)
     members = [filter(d -> d.group === g, draws) for g in groups]
     alloc = _drawert_allocation(length.(members), n)
-    out = [(; d..., weight = length(m) / k) for (m, k) in zip(members, alloc)
-           for d in sort(m; by = d -> _splitmix64(_splitmix64(UInt64(seed)) + UInt64(d.draw_id)))[1:k]]
+    out = [
+        (; d..., weight = length(m) / k) for (m, k) in zip(members, alloc)
+            for d in sort(m; by = d -> _splitmix64(_splitmix64(UInt64(seed)) + UInt64(d.draw_id)))[1:k]
+    ]
     return sort!(out; by = d -> d.draw_id)
 end
 
 # One row of the table (all columns but the wall time).
-const _DRAWERT_DECISION_COLUMNS = (:draw_id, :group, :variant, :action, :kind, :day, :fraction,
+const _DRAWERT_DECISION_COLUMNS = (
+    :draw_id, :group, :variant, :action, :kind, :day, :fraction,
     :replicate, :seed, :surviving_fraction, :survivors, :outcome, :first_loss,
     :frogs_at_intervention, :applied, :handled, :treatment_deaths, :initial_frogs, :uninfected,
-    :infected, :uninfected_d120, :infected_d120, :uninfected_d365, :infected_d365, :status)
+    :infected, :uninfected_d120, :infected_d120, :uninfected_d365, :infected_d365, :status,
+)
 
 # Fixed evaluation days of the table: within the season, and a year after Bd arrives.
 const _DRAWERT_EVALUATION_DAYS = (120.0, 365.0)
 
 # Run one cell: returns the row and the wall time. An error becomes a row with its status.
-function _drawert_decision_run(draw, variant::Symbol, iv, replicate::Integer; S_star::Real,
-        infection_threshold::Integer = 0)
+function _drawert_decision_run(
+        draw, variant::Symbol, iv, replicate::Integer; S_star::Real,
+        infection_threshold::Integer = 0
+    )
     seed = drawert_run_seed(draw.draw_id, replicate)
-    head = (; draw_id = draw.draw_id, group = String(draw.group), variant = String(variant),
-            action = _drawert_action_label(iv), kind = iv === nothing ? "" : String(iv.kind),
-            day = iv === nothing ? missing : iv.day,
-            fraction = iv === nothing ? missing : iv.fraction, replicate = Int(replicate), seed)
+    head = (;
+        draw_id = draw.draw_id, group = String(draw.group), variant = String(variant),
+        action = _drawert_action_label(iv), kind = iv === nothing ? "" : String(iv.kind),
+        day = iv === nothing ? missing : iv.day,
+        fraction = iv === nothing ? missing : iv.fraction, replicate = Int(replicate), seed,
+    )
     t0 = time_ns()
     row = try
         p = drawert_variant(DrawertParameters(draw), variant; S_star)
-        r = solve(DrawertIBMProblem(p; intervention = iv, infection_threshold,
-                                    evaluate = _DRAWERT_EVALUATION_DAYS); rng = Random.Xoshiro(seed))
-        (; head..., surviving_fraction = r.surviving_fraction, survivors = r.survivors,
-         outcome = String(r.outcome), first_loss = r.first_loss,
-         frogs_at_intervention = iv === nothing ? missing : r.pulses[1].frogs,
-         applied = iv === nothing ? missing : r.pulses[1].applied, handled = r.handled,
-         treatment_deaths = r.treatment_deaths, initial_frogs = p.N, uninfected = r.uninfected,
-         infected = r.infected, uninfected_d120 = r.evaluation[1].uninfected,
-         infected_d120 = r.evaluation[1].infected,
-         uninfected_d365 = r.evaluation[2].uninfected,
-         infected_d365 = r.evaluation[2].infected, status = "ok")
+        r = solve(
+            DrawertIBMProblem(
+                p; intervention = iv, infection_threshold,
+                evaluate = _DRAWERT_EVALUATION_DAYS
+            ); rng = Random.Xoshiro(seed)
+        )
+        (;
+            head..., surviving_fraction = r.surviving_fraction, survivors = r.survivors,
+            outcome = String(r.outcome), first_loss = r.first_loss,
+            frogs_at_intervention = iv === nothing ? missing : r.pulses[1].frogs,
+            applied = iv === nothing ? missing : r.pulses[1].applied, handled = r.handled,
+            treatment_deaths = r.treatment_deaths, initial_frogs = p.N, uninfected = r.uninfected,
+            infected = r.infected, uninfected_d120 = r.evaluation[1].uninfected,
+            infected_d120 = r.evaluation[1].infected,
+            uninfected_d365 = r.evaluation[2].uninfected,
+            infected_d365 = r.evaluation[2].infected, status = "ok",
+        )
     catch err
         err isa InterruptException && rethrow()
-        (; head..., surviving_fraction = NaN, survivors = -1, outcome = "", first_loss = NaN,
-         frogs_at_intervention = missing, applied = missing, handled = 0, treatment_deaths = 0,
-         initial_frogs = draw.N, uninfected = -1, infected = -1, uninfected_d120 = -1,
-         infected_d120 = -1, uninfected_d365 = -1, infected_d365 = -1, status = string("error:", nameof(typeof(err))))
+        (;
+            head..., surviving_fraction = NaN, survivors = -1, outcome = "", first_loss = NaN,
+            frogs_at_intervention = missing, applied = missing, handled = 0, treatment_deaths = 0,
+            initial_frogs = draw.N, uninfected = -1, infected = -1, uninfected_d120 = -1,
+            infected_d120 = -1, uninfected_d365 = -1, infected_d365 = -1, status = string("error:", nameof(typeof(err))),
+        )
     end
-    return row, (time_ns() - t0) / 1e9
+    return row, (time_ns() - t0) / 1.0e9
 end
 
 _drawert_cell(x) = x === missing ? "" : string(x)
@@ -139,10 +155,18 @@ The parameters of the draws, with their sampling `weight` (points of the group p
 point), are in `decision_draws.csv`. The draws are a stratified sample of a space-filling
 design, not a posterior.
 """
-function load_drawert_decisions(; path::AbstractString = joinpath(dirname(drawert2017_path()),
-                                                                  "decision_runs.csv"))
-    isfile(path) || throw(ArgumentError("no decision table at $path; run " *
-                                        "scripts/drawert2017_decision_table.jl"))
+function load_drawert_decisions(;
+        path::AbstractString = joinpath(
+            dirname(drawert2017_path()),
+            "decision_runs.csv"
+        )
+    )
+    isfile(path) || throw(
+        ArgumentError(
+            "no decision table at $path; run " *
+                "scripts/drawert2017_decision_table.jl"
+        )
+    )
     lines = readlines(path)
     Symbol.(split(lines[1], ',')) == collect(_DRAWERT_DECISION_COLUMNS) ||
         throw(ArgumentError("unexpected columns in $path"))
@@ -152,22 +176,28 @@ function load_drawert_decisions(; path::AbstractString = joinpath(dirname(drawer
     secs === nothing || length(secs) == n ||
         throw(ArgumentError("$tpath does not have one row per run"))
     optf(x) = isempty(x) ? missing : parse(Float64, x)
-    R = @NamedTuple{draw_id::Int, group::String, variant::String, action::String, kind::String,
-        day::Union{Missing,Float64}, fraction::Union{Missing,Float64}, replicate::Int,
+    R = @NamedTuple{
+        draw_id::Int, group::String, variant::String, action::String, kind::String,
+        day::Union{Missing, Float64}, fraction::Union{Missing, Float64}, replicate::Int,
         seed::UInt64, surviving_fraction::Float64, survivors::Int, outcome::String,
-        first_loss::Float64, frogs_at_intervention::Union{Missing,Int},
-        applied::Union{Missing,Bool}, handled::Int, treatment_deaths::Int,
+        first_loss::Float64, frogs_at_intervention::Union{Missing, Int},
+        applied::Union{Missing, Bool}, handled::Int, treatment_deaths::Int,
         initial_frogs::Int, uninfected::Int, infected::Int, uninfected_d120::Int,
         infected_d120::Int, uninfected_d365::Int, infected_d365::Int, status::String,
-        seconds::Union{Missing,Float64}}
+        seconds::Union{Missing, Float64},
+    }
     return map(1:n) do i
         v = split(lines[i + 1], ',')
-        R((parse(Int, v[1]), String(v[2]), String(v[3]), String(v[4]), String(v[5]), optf(v[6]),
-           optf(v[7]), parse(Int, v[8]), parse(UInt64, v[9]), parse(Float64, v[10]),
-           parse(Int, v[11]), String(v[12]), parse(Float64, v[13]),
-           isempty(v[14]) ? missing : parse(Int, v[14]),
-           isempty(v[15]) ? missing : parse(Bool, v[15]), (parse(Int, v[j]) for j in 16:24)...,
-           String(v[25]), secs === nothing ? missing : secs[i]))
+        R(
+            (
+                parse(Int, v[1]), String(v[2]), String(v[3]), String(v[4]), String(v[5]), optf(v[6]),
+                optf(v[7]), parse(Int, v[8]), parse(UInt64, v[9]), parse(Float64, v[10]),
+                parse(Int, v[11]), String(v[12]), parse(Float64, v[13]),
+                isempty(v[14]) ? missing : parse(Int, v[14]),
+                isempty(v[15]) ? missing : parse(Bool, v[15]), (parse(Int, v[j]) for j in 16:24)...,
+                String(v[25]), secs === nothing ? missing : secs[i],
+            )
+        )
     end
 end
 
@@ -182,18 +212,30 @@ a `String`), the parameters `N`, `γ`, `η`, `ν0`, `f`, `σ0`, `μ`, the author
 The draws are a stratified sample of the authors' space-filling design, **not a posterior**:
 with these weights an average is an average over the 2132 design points, each counted once.
 """
-function load_drawert_decision_draws(; path::AbstractString = joinpath(dirname(drawert2017_path()),
-                                                                       "decision_draws.csv"))
-    isfile(path) || throw(ArgumentError("no table of draws at $path; run " *
-                                        "scripts/drawert2017_decision_table.jl"))
+function load_drawert_decision_draws(;
+        path::AbstractString = joinpath(
+            dirname(drawert2017_path()),
+            "decision_draws.csv"
+        )
+    )
+    isfile(path) || throw(
+        ArgumentError(
+            "no table of draws at $path; run " *
+                "scripts/drawert2017_decision_table.jl"
+        )
+    )
     lines = filter(!isempty ∘ strip, readlines(path))
     names = Tuple(Symbol.(split(lines[1], ',')))
     names == (:draw_id, :group, :N, :γ, :η, :ν0, :f, :σ0, :μ, :load_growth_rate, :weight) ||
         throw(ArgumentError("unexpected columns in $path"))
     return map(lines[2:end]) do line
         v = split(line, ',')
-        NamedTuple{names}((parse(Int, v[1]), String(v[2]), parse(Int, v[3]),
-                           (parse(Float64, x) for x in v[4:end])...))
+        NamedTuple{names}(
+            (
+                parse(Int, v[1]), String(v[2]), parse(Int, v[3]),
+                (parse(Float64, x) for x in v[4:end])...,
+            )
+        )
     end
 end
 
@@ -263,8 +305,10 @@ With fewer than `swabs × pool` live frogs, as many full tubes are taken as they
 does not change the run. `obs` has no default: **the assay scales `ρ`, `κ` and `σe` have no
 published values**, so they must be given, and stated as assumptions.
 """
-function simulate_survey(rng::AbstractRNG, p::DrawertParameters, run::NamedTuple,
-        obs::SurveyObservation, pond::SurveyPond)
+function simulate_survey(
+        rng::AbstractRNG, p::DrawertParameters, run::NamedTuple,
+        obs::SurveyObservation, pond::SurveyPond
+    )
     pond.N == p.N || throw(ArgumentError("pond.N must equal p.N"))
     out = SurveySample[]
     for day in pond.days
@@ -298,7 +342,7 @@ function _survey_state(run::NamedTuple, day::Real)
 end
 
 _survey_tube(m, w, ρ, pool) =
-    w > 1e-9 * m ? survey_swab_distribution(m, w, ρ, pool) : Poisson(pool * ρ * m)
+    w > 1.0e-9 * m ? survey_swab_distribution(m, w, ρ, pool) : Poisson(pool * ρ * m)
 
 """
     survey_loglikelihood(samples, p::DrawertParameters, run, obs::SurveyObservation) -> Float64
@@ -317,8 +361,10 @@ the likelihood is unbiased, so its noise shrinks as `nruns` grows. Pass the seed
 independent given the run. The number of tubes is not itself treated as data. `-Inf` means that
 no run could have produced the samples: for example, copies where no frog was infected.
 """
-function survey_loglikelihood(samples::AbstractVector{SurveySample}, p::DrawertParameters,
-        run::NamedTuple, obs::SurveyObservation)
+function survey_loglikelihood(
+        samples::AbstractVector{SurveySample}, p::DrawertParameters,
+        run::NamedTuple, obs::SurveyObservation
+    )
     ll = 0.0
     for s in samples
         m, w, Z, n = _survey_state(run, s.day)
@@ -338,13 +384,17 @@ function survey_loglikelihood(samples::AbstractVector{SurveySample}, p::DrawertP
     return ll
 end
 
-function survey_loglikelihood(samples::AbstractVector{SurveySample}, p::DrawertParameters,
-        obs::SurveyObservation; nruns::Integer = 30, seeds = 1:nruns)
+function survey_loglikelihood(
+        samples::AbstractVector{SurveySample}, p::DrawertParameters,
+        obs::SurveyObservation; nruns::Integer = 30, seeds = 1:nruns
+    )
     isempty(samples) && return 0.0
     days = sort!(unique(s.day for s in samples))
     prob = DrawertIBMProblem(p; tfinal = days[end], saveat = days, save_loads = true)
-    lls = [survey_loglikelihood(samples, p, solve(prob; rng = Random.Xoshiro(k)), obs)
-           for k in seeds]
+    lls = [
+        survey_loglikelihood(samples, p, solve(prob; rng = Random.Xoshiro(k)), obs)
+            for k in seeds
+    ]
     top = maximum(lls)
     isfinite(top) || return -Inf
     return top + log(sum(exp(l - top) for l in lls) / length(lls))

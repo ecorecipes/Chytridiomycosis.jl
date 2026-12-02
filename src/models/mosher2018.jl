@@ -55,7 +55,7 @@ southern Rocky Mountain data, and `set = "rare_susceptible"` the rare, susceptib
 These are simulation scenarios, not estimates. The estimates of the paper come from
 refitting its models to the data ([`Mosher2018Model`](@ref), [`mosher2018_parameters_at`](@ref)).
 """
-Base.@kwdef struct Mosher2018Parameters{T<:Real}
+Base.@kwdef struct Mosher2018Parameters{T <: Real}
     ψA::T
     ψBA::T
     ψBa::T
@@ -74,8 +74,10 @@ Base.@kwdef struct Mosher2018Parameters{T<:Real}
     rBa::T = zero(pA)
 end
 
-const MOSHER2018_FIELDS = (:ψA, :ψBA, :ψBa, :γA, :γAB, :γB, :γBA, :εA, :εAB, :εB, :εBA, :pA,
-                           :rA, :rBA, :pB, :rBa)
+const MOSHER2018_FIELDS = (
+    :ψA, :ψBA, :ψBa, :γA, :γAB, :γB, :γBA, :εA, :εAB, :εB, :εBA, :pA,
+    :rA, :rBA, :pB, :rBa,
+)
 
 function Mosher2018Parameters(key::Symbol; set::AbstractString = "")
     key === :mosher2018 || throw(ArgumentError("unknown source :$key"))
@@ -101,8 +103,10 @@ Annual 4×4 transition matrix, states `(A, B, U, AB)`, from
 [`two_species_transition`](@ref).
 """
 transition_matrix(p::Mosher2018Parameters) =
-    two_species_transition(; γA = p.γA, γAB = p.γAB, γB = p.γB, γBA = p.γBA, εA = p.εA,
-                           εAB = p.εAB, εB = p.εB, εBA = p.εBA)
+    two_species_transition(;
+    γA = p.γA, γAB = p.γAB, γB = p.γB, γBA = p.γBA, εA = p.εA,
+    εAB = p.εAB, εB = p.εB, εBA = p.εBA
+)
 
 """
     detection_matrix(p::Mosher2018Parameters) -> Matrix
@@ -121,13 +125,15 @@ model over `nseasons` years from the initial distribution. `solve(prob)` returns
 `host` (`A + AB`, toad occupancy), `pathogen` (`B + AB`), `host_only` (`A`) and
 `host_without_pathogen` (`A / (A + AB)`, the share of toad sites without Bd).
 """
-struct Mosher2018Problem{P<:Mosher2018Parameters}
+struct Mosher2018Problem{P <: Mosher2018Parameters}
     p::P
     nseasons::Int
 end
 Mosher2018Problem(p::Mosher2018Parameters; nseasons::Integer = 10) =
-    (nseasons >= 1 || throw(ArgumentError("nseasons must be positive"));
-     Mosher2018Problem(p, Int(nseasons)))
+    (
+    nseasons >= 1 || throw(ArgumentError("nseasons must be positive"));
+    Mosher2018Problem(p, Int(nseasons))
+)
 
 function CommonSolve.solve(prob::Mosher2018Problem)
     Φ = transition_matrix(prob.p)
@@ -138,9 +144,11 @@ function CommonSolve.solve(prob::Mosher2018Problem)
         S[t, :] .= x
     end
     host = S[:, 1] .+ S[:, 4]
-    return (season = collect(1:prob.nseasons), states = S, host = host,
-            pathogen = S[:, 2] .+ S[:, 4], host_only = S[:, 1],
-            host_without_pathogen = S[:, 1] ./ host)
+    return (
+        season = collect(1:prob.nseasons), states = S, host = host,
+        pathogen = S[:, 2] .+ S[:, 4], host_only = S[:, 1],
+        host_without_pathogen = S[:, 1] ./ host,
+    )
 end
 
 """
@@ -151,10 +159,12 @@ Simulate toad and Bd detection histories of `nsites` sites over `nseasons` years
 `nsurveys` surveys each from constant parameters `p`. Bd is recorded (`0` or `1`) on every
 survey; `elevation` is stored as a covariate but does not affect the simulation.
 """
-function simulate_mosher2018(rng::AbstractRNG, p::Mosher2018Parameters; nsites::Integer,
-                             nseasons::Integer, nsurveys::Integer,
-                             elevation = zeros(nsites))
-    toad = Array{Union{Missing,Int}}(undef, nsites, nseasons, nsurveys)
+function simulate_mosher2018(
+        rng::AbstractRNG, p::Mosher2018Parameters; nsites::Integer,
+        nseasons::Integer, nsurveys::Integer,
+        elevation = zeros(nsites)
+    )
+    toad = Array{Union{Missing, Int}}(undef, nsites, nseasons, nsurveys)
     bd = similar(toad)
     φ0, Φ, D = initial_state(p), transition_matrix(p), detection_matrix(p)
     for i in 1:nsites

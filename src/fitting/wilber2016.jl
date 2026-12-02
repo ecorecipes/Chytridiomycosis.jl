@@ -31,7 +31,7 @@ function _logistic_fit(X::AbstractMatrix, y::AbstractVector; iters::Integer = 10
         H = X' * (w .* X)
         Δ = H \ (X' * (y .- μ))
         β .+= Δ
-        maximum(abs, Δ) < 1e-12 && break
+        maximum(abs, Δ) < 1.0e-12 && break
     end
     μ = _logistic.(X * β)
     w = μ .* (1 .- μ)
@@ -63,8 +63,10 @@ function _gls_at(X, y, z, c, reml::Bool)
 end
 
 # GLS with an exponential variance function, maximising the (restricted) likelihood over c.
-function _gls_fit(X::AbstractMatrix, y::AbstractVector, z::AbstractVector; reml::Bool = true,
-        varexp::Bool = true)
+function _gls_fit(
+        X::AbstractMatrix, y::AbstractVector, z::AbstractVector; reml::Bool = true,
+        varexp::Bool = true
+    )
     varexp || return merge(_gls_fit_c(X, y, z, 0.0, reml), (c = 0.0,))
     zmax = maximum(abs, z)
     a, b = -5 / zmax, 5 / zmax
@@ -72,7 +74,7 @@ function _gls_fit(X::AbstractMatrix, y::AbstractVector, z::AbstractVector; reml:
     f(c) = -_gls_at(X, y, z, c, reml).loglik
     x1, x2 = b - g * (b - a), a + g * (b - a)
     f1, f2 = f(x1), f(x2)
-    while b - a > 1e-11
+    while b - a > 1.0e-11
         if f1 < f2
             b, x2, f2 = x2, x1, f1
             x1 = b - g * (b - a); f1 = f(x1)
@@ -93,8 +95,12 @@ end
 # Regression data sets of the R script, from the rows of load_wilber2016().
 function _wilber_datasets(rows; survival_temperatures = (20,))
     lt(v) = (isnan(v) || v == 0) ? v : log(v)
-    d = [(x = lt(r.load), xn = lt(r.load_next), T = Float64(r.temperature),
-          surv = r.survived) for r in rows if r.interval == 3 && r.temperature != 26]
+    d = [
+        (
+            x = lt(r.load), xn = lt(r.load_next), T = Float64(r.temperature),
+            surv = r.survived,
+        ) for r in rows if r.interval == 3 && r.temperature != 26
+    ]
     nozeros = filter(r -> r.x != 0 && !(r.xn == 0), d)
     surv = filter(r -> r.T in survival_temperatures, nozeros)
     grow = filter(r -> !isnan(r.xn), nozeros)
@@ -104,18 +110,29 @@ function _wilber_datasets(rows; survival_temperatures = (20,))
     loss = filter(r -> r.x != 0 && !(r.x > 5 && r.xn == 0), alive)
     col(v) = collect(Float64, v)
     return (
-        survival = (X = hcat(ones(length(surv)), col(r.x for r in surv)),
-                    y = col(r.surv for r in surv), names = (:b00, :b10)),
-        growth = (X = hcat(ones(length(grow)), col(r.T for r in grow), col(r.x for r in grow)),
-                  y = col(r.xn for r in grow), z = col(r.x for r in grow),
-                  names = (:b01, :b21, :b11)),
-        loss = (X = hcat(ones(length(loss)), col(r.x for r in loss), col(r.T for r in loss)),
-                y = col(r.xn == 0 for r in loss), names = (:b02, :b12, :b22)),
-        initial_load = (X = hcat(ones(length(init)), col(r.T for r in init)),
-                        y = col(r.xn for r in init), z = col(r.T for r in init),
-                        names = (:b03, :b13)),
-        infection = (X = hcat(ones(length(inf)), col(r.T for r in inf)),
-                     y = col(r.xn != 0 for r in inf), names = (:b04, :b14)))
+        survival = (
+            X = hcat(ones(length(surv)), col(r.x for r in surv)),
+            y = col(r.surv for r in surv), names = (:b00, :b10),
+        ),
+        growth = (
+            X = hcat(ones(length(grow)), col(r.T for r in grow), col(r.x for r in grow)),
+            y = col(r.xn for r in grow), z = col(r.x for r in grow),
+            names = (:b01, :b21, :b11),
+        ),
+        loss = (
+            X = hcat(ones(length(loss)), col(r.x for r in loss), col(r.T for r in loss)),
+            y = col(r.xn == 0 for r in loss), names = (:b02, :b12, :b22),
+        ),
+        initial_load = (
+            X = hcat(ones(length(init)), col(r.T for r in init)),
+            y = col(r.xn for r in init), z = col(r.T for r in init),
+            names = (:b03, :b13),
+        ),
+        infection = (
+            X = hcat(ones(length(inf)), col(r.T for r in inf)),
+            y = col(r.xn != 0 for r in inf), names = (:b04, :b14),
+        ),
+    )
 end
 
 """
@@ -183,23 +200,31 @@ function fit_wilber2016(rows = load_wilber2016(); survival_temperatures = (20,))
     f = _logistic_fit(D.infection.X, D.infection.y)
     f0 = _logistic_fit(D.infection.X[:, 1:1], D.infection.y)
 
-    tests = (survival_load = lr(s, s0), growth_load = lr(gML, g_nox),
+    tests = (
+        survival_load = lr(s, s0), growth_load = lr(gML, g_nox),
         growth_temperature = lr(gML, g_noT), growth_variance = lr(gML, g_cv),
         loss_temperature = lr(l, l_noT), loss_load = lr(l, l_nox),
         initial_temperature_t = cR.coef[2] / sqrt(cR.vcov[2, 2]),
         initial_temperature_df = length(c.y) - 2, initial_variance = lr(cML, c_cv),
-        infection_temperature = lr(f, f0))
-    pack(D, r) = (coef = _keyed(D.names, r.coef), vcov = r.vcov, n = length(D.y),
-                  loglik = r.loglik)
-    return WilberFit(pack(D.survival, s), merge(pack(g, gR), (σ2 = gR.σ2, c = gR.c)),
+        infection_temperature = lr(f, f0),
+    )
+    pack(D, r) = (
+        coef = _keyed(D.names, r.coef), vcov = r.vcov, n = length(D.y),
+        loglik = r.loglik,
+    )
+    return WilberFit(
+        pack(D.survival, s), merge(pack(g, gR), (σ2 = gR.σ2, c = gR.c)),
         pack(D.loss, l), merge(pack(c, cR), (σ2 = cR.σ2, c = cR.c)), pack(D.infection, f),
-        tests)
+        tests
+    )
 end
 
 function WilberParameters(fit::WilberFit; s0::Real = 1.0, Δt::Real = 3.0)
-    return WilberParameters(; fit.survival.coef..., fit.growth.coef..., v01 = fit.growth.σ2,
+    return WilberParameters(;
+        fit.survival.coef..., fit.growth.coef..., v01 = fit.growth.σ2,
         c01 = fit.growth.c, fit.loss.coef..., fit.initial_load.coef...,
-        v03 = fit.initial_load.σ2, c03 = fit.initial_load.c, fit.infection.coef..., s0, Δt)
+        v03 = fit.initial_load.σ2, c03 = fit.initial_load.c, fit.infection.coef..., s0, Δt
+    )
 end
 
 """
@@ -221,8 +246,10 @@ struct WilberRegression
     names::Tuple
 end
 
-function WilberRegression(component::Symbol; rows = load_wilber2016(),
-        survival_temperatures = (20,))
+function WilberRegression(
+        component::Symbol; rows = load_wilber2016(),
+        survival_temperatures = (20,)
+    )
     component in WILBER_COMPONENTS ||
         throw(ArgumentError("component must be one of $WILBER_COMPONENTS"))
     D = getfield(_wilber_datasets(rows; survival_temperatures), component)
@@ -243,7 +270,7 @@ function LogDensityProblems.logdensity(m::WilberRegression, θ::AbstractVector)
     k = size(m.X, 2)
     isempty(m.z) && return _logistic_loglik(m.X, m.y, θ)
     β = θ[1:k]
-    logσ2, c = θ[k+1], θ[k+2]
+    logσ2, c = θ[k + 1], θ[k + 2]
     μ = m.X * β
     lv = logσ2 .+ 2c .* m.z
     return -0.5 * sum(@. log(2π) + lv + (m.y - μ)^2 / exp(lv))
@@ -266,9 +293,11 @@ draw is stored under a name that is never read, so only the survival intercept v
 its marginal variance). The authors' Fig. 4b was made this way; the wide interquartile
 ranges at high temperature come from it.
 """
-function growth_rate_bootstrap(fit::WilberFit; temperatures = 4:20,
-        n::Union{Nothing,Integer} = nothing, mesh::Union{Nothing,IPMMesh} = nothing,
-        rng::AbstractRNG = Random.default_rng(), as_coded::Bool = false)
+function growth_rate_bootstrap(
+        fit::WilberFit; temperatures = 4:20,
+        n::Union{Nothing, Integer} = nothing, mesh::Union{Nothing, IPMMesh} = nothing,
+        rng::AbstractRNG = Random.default_rng(), as_coded::Bool = false
+    )
     q = parameter_set(:wilber2016)
     n = n === nothing ? round(Int, q.n_bootstrap) : n
     mesh = mesh === nothing ? IPMMesh(:wilber2016; n = round(Int, q.mesh_n_bootstrap)) : mesh
@@ -277,7 +306,7 @@ function growth_rate_bootstrap(fit::WilberFit; temperatures = 4:20,
     dists = [MvNormal(collect(values(c.coef)), Symmetric(c.vcov)) for c in comps]
     out = Matrix{Float64}(undef, n, length(temperatures))
     for i in 1:n
-        kw = Pair{Symbol,Float64}[]
+        kw = Pair{Symbol, Float64}[]
         for (c, d) in zip(comps, dists)
             draw = rand(rng, d)
             for (s, v) in zip(keys(c.coef), draw)

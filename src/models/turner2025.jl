@@ -120,7 +120,7 @@ end
 
 function TurnerParameters(key::Symbol; as_printed::Bool = false)
     v = parameter_set(key; set = as_printed ? "as_printed" : "")
-    kw = Dict{Symbol,Any}()
+    kw = Dict{Symbol, Any}()
     for f in fieldnames(TurnerParameters)
         kw[f] = f === :years ? round(Int, v.years) : getfield(v, f)
     end
@@ -186,8 +186,10 @@ probability `p_wet`; with `pattern = :max2dry` (`:max1dry`) a year is forced wet
 (one) consecutive dry years, `:random` has no cap. This rule is inferred from the archived
 arrays of Turner et al. (2025); the code that drew them is not archived.
 """
-function turner_watering_sequence(rng::AbstractRNG, pattern::Symbol, years::Integer;
-        p_wet::Real = 0.7)
+function turner_watering_sequence(
+        rng::AbstractRNG, pattern::Symbol, years::Integer;
+        p_wet::Real = 0.7
+    )
     pattern in TURNER_PATTERNS ||
         throw(ArgumentError("pattern must be one of $TURNER_PATTERNS; got :$pattern"))
     cap = pattern === :max2dry ? 2 : pattern === :max1dry ? 1 : typemax(Int)
@@ -212,11 +214,13 @@ means and SDs that the coded model uses, for each watering month and dry-year pa
 `:start_populations` (1000 of the authors' burnt-in start populations per scenario).
 """
 function turner2025_path(file::Symbol = :survival_series)
-    names = (survival_series = "survival_series.csv",
-             start_populations = "start_populations.csv")
+    names = (
+        survival_series = "survival_series.csv",
+        start_populations = "start_populations.csv",
+    )
     haskey(names, file) ||
         throw(ArgumentError("file must be one of $(keys(names)); got :$file"))
-    return joinpath(pkgdir(@__MODULE__), "data", "turner2025", names[file])
+    return joinpath(_pkgdir(), "data", "turner2025", names[file])
 end
 
 function _turner_check(month, pattern)
@@ -240,12 +244,16 @@ that order) used by the coded model, and `start`, a 6 × 1000 matrix of start po
 function load_turner2025(; month::Symbol = :august, pattern::Symbol = :random)
     _turner_check(month, pattern)
     m, pat = string(month), string(pattern)
-    rows = [split(l, ',') for l in readlines(turner2025_path(:survival_series))[2:end]
-            if !isempty(strip(l))]
+    rows = [
+        split(l, ',') for l in readlines(turner2025_path(:survival_series))[2:end]
+            if !isempty(strip(l))
+    ]
     sel = sort!(filter(r -> r[1] == m && r[2] == pat, rows); by = r -> parse(Int, r[3]))
     survival = [parse(Float64, r[j]) for r in sel, j in 4:7]
-    rows = [split(l, ',') for l in readlines(turner2025_path(:start_populations))[2:end]
-            if !isempty(strip(l))]
+    rows = [
+        split(l, ',') for l in readlines(turner2025_path(:start_populations))[2:end]
+            if !isempty(strip(l))
+    ]
     sel = filter(r -> r[1] == m && r[2] == pat, rows)
     start = [parse(Float64, r[j]) for j in 4:9, r in sel]
     return (survival = survival, start = start)
@@ -260,21 +268,29 @@ The full precomputed array of one scenario from the authors' archive
 mean and SD per replicate and year. Needs the archive extracted under
 [`turner2025_archive_path`](@ref); throws an `ArgumentError` otherwise.
 """
-function load_turner2025_survival_array(month::Symbol, pattern::Symbol;
-        path::AbstractString = turner2025_archive_path())
+function load_turner2025_survival_array(
+        month::Symbol, pattern::Symbol;
+        path::AbstractString = turner2025_archive_path()
+    )
     _turner_check(month, pattern)
     pat = Dict(:random => "RandomDryYears", :max2dry => "2DryYears", :max1dry => "1DryYears")
-    file = joinpath(path, "referenceData",
-        uppercasefirst(string(month)) * "WateringArray_" * pat[pattern] * ".csv")
-    isfile(file) || throw(ArgumentError("$file not found; extract TurnerBdModel.zip " *
-        "(Zenodo doi:10.5281/zenodo.10921748) there or set CHYTRIDIOMYCOSIS_TURNER2025"))
+    file = joinpath(
+        path, "referenceData",
+        uppercasefirst(string(month)) * "WateringArray_" * pat[pattern] * ".csv"
+    )
+    isfile(file) || throw(
+        ArgumentError(
+            "$file not found; extract TurnerBdModel.zip " *
+                "(Zenodo doi:10.5281/zenodo.10921748) there or set CHYTRIDIOMYCOSIS_TURNER2025"
+        )
+    )
     lines = readlines(file)
     n = length(lines) - 1
-    A = Array{Float64,3}(undef, n, 52, 5)
+    A = Array{Float64, 3}(undef, n, 52, 5)
     for (i, l) in enumerate(lines[2:end])
         f = split(l, ',')
         for k in 1:5, t in 1:52
-            A[i, t, k] = parse(Float64, f[(k-1)*52+t])
+            A[i, t, k] = parse(Float64, f[(k - 1) * 52 + t])
         end
     end
     return A
@@ -287,9 +303,15 @@ Directory of the extracted authors' archive `TurnerBdModel/` (Zenodo
 doi:10.5281/zenodo.10921748): `ENV["CHYTRIDIOMYCOSIS_TURNER2025"]` if set, else
 `lab/papers/turner2025/zenodo/TurnerBdModel` beside the package checkout.
 """
-turner2025_archive_path() = get(ENV, "CHYTRIDIOMYCOSIS_TURNER2025",
-    normpath(joinpath(pkgdir(@__MODULE__), "..", "..", "papers", "turner2025", "zenodo",
-        "TurnerBdModel")))
+turner2025_archive_path() = get(
+    ENV, "CHYTRIDIOMYCOSIS_TURNER2025",
+    normpath(
+        joinpath(
+            _pkgdir(), "..", "..", "papers", "turner2025", "zenodo",
+            "TurnerBdModel"
+        )
+    )
+)
 
 # ---- problem and solution --------------------------------------------------------------------
 
@@ -323,15 +345,17 @@ struct TurnerPVAProblem
     survival::Array{Float64}
     start::Matrix{Float64}
     pattern::Symbol
-    wetness::Union{Nothing,BitMatrix}
+    wetness::Union{Nothing, BitMatrix}
     replicates::Int
     as_coded::Bool
 end
 
-function TurnerPVAProblem(p::TurnerParameters; survival::AbstractArray{<:Real},
+function TurnerPVAProblem(
+        p::TurnerParameters; survival::AbstractArray{<:Real},
         start::AbstractMatrix{<:Real}, pattern::Symbol = :random,
-        wetness::Union{Nothing,AbstractMatrix{Bool}} = nothing,
-        replicates::Integer = 10_000, as_coded::Bool = true)
+        wetness::Union{Nothing, AbstractMatrix{Bool}} = nothing,
+        replicates::Integer = 10_000, as_coded::Bool = true
+    )
     pattern in TURNER_PATTERNS ||
         throw(ArgumentError("pattern must be one of $TURNER_PATTERNS; got :$pattern"))
     size(start, 1) == 6 || throw(ArgumentError("start must have 6 rows"))
@@ -346,20 +370,28 @@ function TurnerPVAProblem(p::TurnerParameters; survival::AbstractArray{<:Real},
     keep = [j for j in axes(start, 2) if sum(view(start, :, j)) > 0]
     isempty(keep) && throw(ArgumentError("no non-empty start population"))
     w = wetness === nothing ? nothing : BitMatrix(wetness)
-    return TurnerPVAProblem(p, Array{Float64}(survival), Matrix{Float64}(start[:, keep]),
-        pattern, w, Int(replicates), as_coded)
+    return TurnerPVAProblem(
+        p, Array{Float64}(survival), Matrix{Float64}(start[:, keep]),
+        pattern, w, Int(replicates), as_coded
+    )
 end
 
-function TurnerPVAProblem(key::Symbol; month::Symbol = :august, pattern::Symbol = :random,
-        replicates::Integer = 10_000, survival_array = nothing)
+function TurnerPVAProblem(
+        key::Symbol; month::Symbol = :august, pattern::Symbol = :random,
+        replicates::Integer = 10_000, survival_array = nothing
+    )
     d = load_turner2025(; month, pattern)
     p = TurnerParameters(key)
     survival_array === nothing &&
-        return TurnerPVAProblem(p; survival = d.survival, start = d.start, pattern,
-            replicates)
+        return TurnerPVAProblem(
+        p; survival = d.survival, start = d.start, pattern,
+        replicates
+    )
     A = survival_array
-    return TurnerPVAProblem(p; survival = A, start = d.start, pattern, replicates,
-        wetness = A[1:replicates, :, 1] .== 1, as_coded = false)
+    return TurnerPVAProblem(
+        p; survival = A, start = d.start, pattern, replicates,
+        wetness = A[1:replicates, :, 1] .== 1, as_coded = false
+    )
 end
 
 """
@@ -399,12 +431,16 @@ Fraction of replicates whose minimum number of females aged ≥ 1 falls below `t
 turner_quasi_extinction_probability(sol::TurnerPVASolution, threshold::Real) =
     mean(<(threshold), turner_minimum_population(sol))
 
-const _TURNER2025_RUNS = Dict{Tuple{Symbol,Symbol},TurnerPVASolution}()
+const _TURNER2025_RUNS = Dict{Tuple{Symbol, Symbol}, TurnerPVASolution}()
 
 # One seeded run of 10,000 replicates per scenario and session, for the validation targets.
 _turner2025_reference(month::Symbol, pattern::Symbol = :random) =
-    get!(() -> solve(TurnerPVAProblem(:turner2025; month, pattern);
-                     rng = Random.Xoshiro(2025)), _TURNER2025_RUNS, (month, pattern))
+    get!(
+    () -> solve(
+        TurnerPVAProblem(:turner2025; month, pattern);
+        rng = Random.Xoshiro(2025)
+    ), _TURNER2025_RUNS, (month, pattern)
+)
 
 function CommonSolve.solve(prob::TurnerPVAProblem; rng::AbstractRNG = Random.default_rng())
     p = prob.p
@@ -422,16 +458,16 @@ function CommonSolve.solve(prob::TurnerPVAProblem; rng::AbstractRNG = Random.def
         n .= view(prob.start, :, rand(rng, 1:ncand))
         pop[1, r] = sum(view(n, 2:6))
         wet = prob.wetness === nothing ?
-              turner_watering_sequence(rng, prob.pattern, T; p_wet = p.p_wet) :
-              view(prob.wetness, r, :)
+            turner_watering_sequence(rng, prob.pattern, T; p_wet = p.p_wet) :
+            view(prob.wetness, r, :)
         for t in 1:T
             sum(n) == 0 && break
             if prob.as_coded
                 am, asd, sm, ssd = prob.survival[t, 1], prob.survival[t, 2],
-                                   prob.survival[t, 3], prob.survival[t, 4]
+                    prob.survival[t, 3], prob.survival[t, 4]
             else
                 am, asd, sm, ssd = prob.survival[r, t, 2], prob.survival[r, t, 3],
-                                   prob.survival[r, t, 4], prob.survival[r, t, 5]
+                    prob.survival[r, t, 4], prob.survival[r, t, 5]
             end
             hatch = min(p.hatch_mean + p.hatch_sd * randn(rng), 1.0)
             tomet = rand(rng, betad) * hatch
@@ -441,7 +477,7 @@ function CommonSolve.solve(prob::TurnerPVAProblem; rng::AbstractRNG = Random.def
             M[2, 1] = s0
             for k in 1:5
                 s = max(am + asd * randn(rng), 0.0)
-                k <= 4 && (M[k+2, k+1] = s)          # the 5th draw is unused, as coded
+                k <= 4 && (M[k + 2, k + 1] = s)          # the 5th draw is unused, as coded
             end
             for k in 2:6
                 f = max(p.fecundity_mean + p.fecundity_sd * randn(rng), 0.0)
@@ -455,7 +491,7 @@ function CommonSolve.solve(prob::TurnerPVAProblem; rng::AbstractRNG = Random.def
             xa = min(sum(view(n, 2:6)) / p.adult_capacity, p.juvenile_ratio_cap)
             fa = turner_juvenile_multiplier(p, xa)
             for k in 4:6
-                M[k, k-1] *= fa
+                M[k, k - 1] *= fa
             end
             wet[t] || (M[1, :] .= 0.0)
             mul!(nn, M, n)
@@ -464,7 +500,7 @@ function CommonSolve.solve(prob::TurnerPVAProblem; rng::AbstractRNG = Random.def
             end
             nn[1] = round(turner_egg_ceiling(p, nn[1]))
             n .= nn
-            pop[t+1, r] = sum(view(n, 2:6))
+            pop[t + 1, r] = sum(view(n, 2:6))
         end
         term[:, r] .= n
     end

@@ -18,7 +18,7 @@ function fisher_p(a, b, c, d)
     h = Hypergeometric(n1, n2, k)
     p0 = pdf(h, a)
     lo, hi = max(0, k - n2), min(k, n1)
-    return min(1.0, sum(pdf(h, x) for x in lo:hi if pdf(h, x) <= p0 * (1 + 1e-7)))
+    return min(1.0, sum(pdf(h, x) for x in lo:hi if pdf(h, x) <= p0 * (1 + 1.0e-7)))
 end
 
 # Welch two-sample test from means and population sds (divisor n), two-sided p-value.
@@ -34,15 +34,15 @@ end
 
 # Simple CSV I/O for the per-point result files.
 function read_rows(path)
-    isfile(path) || return Dict{String,Vector{String}}[]
+    isfile(path) || return Dict{String, Vector{String}}[]
     lines = filter(!isempty ∘ strip, readlines(path))
-    isempty(lines) && return Dict{String,String}[]
+    isempty(lines) && return Dict{String, String}[]
     h = split(lines[1], ',')
     return [Dict(String(h[j]) => String(v[j]) for j in eachindex(h)) for v in split.(lines[2:end], ',')]
 end
 
 function append_row(path, header, row, lk)
-    lock(lk) do
+    return lock(lk) do
         new = !isfile(path)
         open(path, "a") do io
             new && println(io, join(header, ','))
@@ -56,7 +56,7 @@ function stratified_sample(pts, sizes::NamedTuple; seed = SEED)
     rng = Xoshiro(seed)
     groups = [survival_group(r.mean_surviving, r.std_surviving) for r in pts]
     out = Int[]
-    weights = Dict{Symbol,Float64}()
+    weights = Dict{Symbol, Float64}()
     for g in keys(sizes)
         ids = [r.id for (r, gg) in zip(pts, groups) if gg === g]
         n = min(sizes[g], length(ids))

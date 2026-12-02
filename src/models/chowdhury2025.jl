@@ -131,30 +131,42 @@ struct ChowdhuryParameters
     c_a::Float64
     χ_a::Float64
     temperature::Float64
-    function ChowdhuryParameters(λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j, γ_a,
+    function ChowdhuryParameters(
+            λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j, γ_a,
             μ_j, μ_a, ρ_j, ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a,
-            temperature)
-        rates = (λ, η_j, η_a, δ_j, δ_a, σ_j, σ_a, γ_j, γ_a, μ_j, μ_a, ξ_j, ξ_a, ω_j, ω_a,
-                 b_j, b_a, c_j, c_a)
+            temperature
+        )
+        rates = (
+            λ, η_j, η_a, δ_j, δ_a, σ_j, σ_a, γ_j, γ_a, μ_j, μ_a, ξ_j, ξ_a, ω_j, ω_a,
+            b_j, b_a, c_j, c_a,
+        )
         all(>=(0), rates) || throw(ArgumentError("rates must be non-negative"))
         (K > 0 && κ_j > 0 && κ_a > 0 && χ_a >= 0) ||
             throw(ArgumentError("K, κ_j and κ_a must be positive and χ_a non-negative"))
         all(x -> 0 <= x <= 1, (α, ρ_j, ρ_a, P_j, P_a)) ||
             throw(ArgumentError("α, ρ and P must lie in [0, 1]"))
-        return new(λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j, γ_a, μ_j, μ_a, ρ_j,
-            ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a, temperature)
+        return new(
+            λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j, γ_a, μ_j, μ_a, ρ_j,
+            ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a, temperature
+        )
     end
 end
 
-ChowdhuryParameters(; λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j = 0.0,
-        γ_a = 0.0, μ_j, μ_a, ρ_j, ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a,
-        temperature = NaN) =
-    ChowdhuryParameters(λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j, γ_a, μ_j, μ_a,
-        ρ_j, ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a, temperature)
+ChowdhuryParameters(;
+    λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j = 0.0,
+    γ_a = 0.0, μ_j, μ_a, ρ_j, ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a,
+    temperature = NaN
+) =
+    ChowdhuryParameters(
+    λ, α, η_j, η_a, K, δ_j, δ_a, σ_j, σ_a, κ_j, κ_a, γ_j, γ_a, μ_j, μ_a,
+    ρ_j, ρ_a, ξ_j, ξ_a, ω_j, ω_a, P_j, P_a, b_j, b_a, c_j, c_a, χ_a, temperature
+)
 
-function ChowdhuryParameters(key::Symbol; temperature::Real = 14, K::Real = 2.0,
+function ChowdhuryParameters(
+        key::Symbol; temperature::Real = 14, K::Real = 2.0,
         variant::Symbol = :table2, as_printed::Bool = false, eft_id50::Symbol = :appendix_c,
-        kwargs...)
+        kwargs...
+    )
     T = round(Int, temperature)
     (T == temperature && T in CHOWDHURY_TEMPERATURES) ||
         throw(ArgumentError("temperature must be one of $CHOWDHURY_TEMPERATURES °C"))
@@ -166,7 +178,7 @@ function ChowdhuryParameters(key::Symbol; temperature::Real = 14, K::Real = 2.0,
     variant === :table3 && push!(sets, "$(T)C_table3")
     as_printed && push!(sets, "$(T)C_as_printed")
     recs = parameter_records(key)
-    vals = Dict{Symbol,Float64}()
+    vals = Dict{Symbol, Float64}()
     for s in sets, r in recs
         r.set == s || continue
         vals[r.symbol] = _time_part(r.units) === nothing ? r.value : in_time_unit(r, :day)
@@ -175,13 +187,15 @@ function ChowdhuryParameters(key::Symbol; temperature::Real = 14, K::Real = 2.0,
     eft_id50 === :table2 &&
         (vals[:κ_j] = only(r.value for r in recs if r.set == "" && r.symbol === :κ_j))
     val(k) = haskey(vals, k) ? vals[k] : throw(ArgumentError("$key has no $k at $(T) °C"))
-    base = (; λ = val(:λ), α = val(:α), η_j = 1 / val(:larval_period),
+    base = (;
+        λ = val(:λ), α = val(:α), η_j = 1 / val(:larval_period),
         η_a = 1 / val(:eft_period), K = Float64(K), δ_j = val(:δ_j),
         δ_a = 1 / val(:adult_lifespan), σ_j = val(:σ_j), σ_a = val(:σ_a), κ_j = val(:κ_j),
         κ_a = val(:κ_a), γ_j = val(:γ_j), γ_a = val(:γ_a), μ_j = val(:μ_j), μ_a = val(:μ_a),
         ρ_j = val(:ρ_j), ρ_a = val(:ρ_a), ξ_j = val(:ξ_j), ξ_a = val(:ξ_a), ω_j = val(:ω_j),
         ω_a = val(:ω_a), P_j = val(:P_j), P_a = val(:P_a), b_j = val(:b_j), b_a = val(:b_a),
-        c_j = val(:c_j), c_a = val(:c_a), χ_a = val(:χ_a), temperature = Float64(T))
+        c_j = val(:c_j), c_a = val(:c_a), χ_a = val(:χ_a), temperature = Float64(T),
+    )
     return ChowdhuryParameters(; merge(base, values(kwargs))...)
 end
 
@@ -200,8 +214,10 @@ capacity `K` equals the initial adult density in each run. Read from the compend
 """
 function chowdhury_scenarios()
     q = parameter_set(:chowdhury2025)
-    return [(; adults = getfield(q, Symbol("adults_$i")), efts = getfield(q, Symbol("efts_$i")))
-            for i in 1:4]
+    return [
+        (; adults = getfield(q, Symbol("adults_$i")), efts = getfield(q, Symbol("efts_$i")))
+            for i in 1:4
+    ]
 end
 
 # --- Transmission terms ---------------------------------------------------------------------
@@ -251,29 +267,35 @@ For example `adult_contact = FrequencyDependent(0.23)` puts the Tompros et al. (
 estimate, frequency-dependent and fitted in 1-m² tanks at 14 °C, in place of the paper's
 contact function (a new combination, not a published result).
 """
-struct BsalStageTemperatureProblem{F<:TransmissionFunction,G<:TransmissionFunction}
+struct BsalStageTemperatureProblem{F <: TransmissionFunction, G <: TransmissionFunction}
     p::ChowdhuryParameters
     adult_contact::F
     eft_contact::G
     larval_dilution::Bool
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
 
-function BsalStageTemperatureProblem(p::ChowdhuryParameters; adults::Real = p.K,
+function BsalStageTemperatureProblem(
+        p::ChowdhuryParameters; adults::Real = p.K,
         efts::Real = adults / 20, exposed::Real = 0.01, larvae::Real = 0.0,
         tspan = (0.0, 360.0), adult_contact::TransmissionFunction = _default_adult_contact(p),
         eft_contact::TransmissionFunction = _default_eft_contact(p),
-        larval_dilution::Bool = true, u0 = nothing)
+        larval_dilution::Bool = true, u0 = nothing
+    )
     0 <= exposed <= 1 || throw(ArgumentError("exposed must lie in [0, 1]"))
     if u0 === nothing
-        u0 = [larvae, (1 - exposed) * efts, exposed * efts, 0, 0,
-              (1 - exposed) * adults, exposed * adults, 0, 0, 0, 0]
+        u0 = [
+            larvae, (1 - exposed) * efts, exposed * efts, 0, 0,
+            (1 - exposed) * adults, exposed * adults, 0, 0, 0, 0,
+        ]
     end
     length(u0) == 11 || throw(ArgumentError("u0 must have the 11 states $CHOWDHURY_STATE"))
     all(>=(0), u0) || throw(ArgumentError("u0 must be non-negative"))
-    return BsalStageTemperatureProblem(p, adult_contact, eft_contact, larval_dilution,
-        collect(float.(u0)), (Float64(tspan[1]), Float64(tspan[2])))
+    return BsalStageTemperatureProblem(
+        p, adult_contact, eft_contact, larval_dilution,
+        collect(float.(u0)), (Float64(tspan[1]), Float64(tspan[2]))
+    )
 end
 
 """
@@ -297,11 +319,13 @@ function stage_transmission_rates(prob::BsalStageTemperatureProblem, u)
     N_T = Sj + Ej + Ij + Rj
     f_j = _spore_foi(p.ρ_j, p.b_j, p.κ_j, Zj)
     f_a = _spore_foi(p.ρ_a, p.b_a, p.κ_a, Za)
-    return (; β_a = transmission_coefficient(prob.adult_contact, A),
+    return (;
+        β_a = transmission_coefficient(prob.adult_contact, A),
         β_j = transmission_coefficient(prob.eft_contact, N_T), f_j, f_a,
         direct_j = _eft_direct(prob.eft_contact, Sj, Ij, N_T),
         direct_a = _adult_direct(prob.adult_contact, Sa, Ia, A, A + Sl, prob.larval_dilution),
-        environmental_j = f_j * max(Sj, 0.0), environmental_a = f_a * max(Sa, 0.0))
+        environmental_j = f_j * max(Sj, 0.0), environmental_a = f_a * max(Sa, 0.0),
+    )
 end
 
 function chowdhury_rhs!(du, u, prob, t)
@@ -332,8 +356,10 @@ end
 to_ode_problem(prob::BsalStageTemperatureProblem) =
     ODEProblem(chowdhury_rhs!, prob.u0, prob.tspan, prob)
 
-CommonSolve.solve(prob::BsalStageTemperatureProblem, alg = Tsit5();
-        reltol = 1e-8, abstol = 1e-10, kwargs...) =
+CommonSolve.solve(
+    prob::BsalStageTemperatureProblem, alg = Tsit5();
+    reltol = 1.0e-8, abstol = 1.0e-10, kwargs...
+) =
     solve(to_ode_problem(prob), alg; reltol, abstol, kwargs...)
 
 """
@@ -345,9 +371,11 @@ Fig. 4), `exposed_efts`, `exposed_adults`, and the zoospore pools `Z_j` and `Z_a
 """
 function stage_totals(u)
     Sl, Sj, Ej, Ij, Rj, Sa, Ea, Ia, Ra, Zj, Za = u
-    return (; larvae = Sl, efts = Sj + Ej + Ij + Rj, adults = Sa + Ea + Ia + Ra,
+    return (;
+        larvae = Sl, efts = Sj + Ej + Ij + Rj, adults = Sa + Ea + Ia + Ra,
         infected_efts = Ij, infected_adults = Ia, exposed_efts = Ej, exposed_adults = Ea,
-        Z_j = Zj, Z_a = Za)
+        Z_j = Zj, Z_a = Za,
+    )
 end
 
 """
@@ -357,8 +385,10 @@ The first time at which the total of `stage` (`:adults` or `:efts`) has fallen b
 `fraction` from its initial value, or `Inf` if it does not within `prob.tspan`. Linear
 interpolation between daily outputs.
 """
-function stage_decline_time(prob::BsalStageTemperatureProblem; stage::Symbol = :adults,
-        fraction::Real = 0.8)
+function stage_decline_time(
+        prob::BsalStageTemperatureProblem; stage::Symbol = :adults,
+        fraction::Real = 0.8
+    )
     stage in (:adults, :efts) || throw(ArgumentError("stage must be :adults or :efts"))
     0 < fraction < 1 || throw(ArgumentError("fraction must lie in (0, 1)"))
     sol = solve(prob; saveat = range(prob.tspan...; step = 1.0))
@@ -366,7 +396,7 @@ function stage_decline_time(prob::BsalStageTemperatureProblem; stage::Symbol = :
     level = (1 - fraction) * x[1]
     for i in 2:length(x)
         if x[i] <= level
-            return sol.t[i-1] + (x[i-1] - level) / (x[i-1] - x[i]) * (sol.t[i] - sol.t[i-1])
+            return sol.t[i - 1] + (x[i - 1] - level) / (x[i - 1] - x[i]) * (sol.t[i] - sol.t[i - 1])
         end
     end
     return Inf
@@ -410,16 +440,20 @@ Only the `E_j` and `E_a` rows of `K` are non-zero and adult infections never pro
 infections, so the eigenvalues are `K[1,1] = R_j` and `K[3,3] = R_a`
 ([`stage_reproduction_numbers`](@ref)).
 """
-function stage_next_generation_matrix(p::ChowdhuryParameters;
+function stage_next_generation_matrix(
+        p::ChowdhuryParameters;
         adult_contact::TransmissionFunction = _default_adult_contact(p),
         eft_contact::TransmissionFunction = _default_eft_contact(p),
-        larval_dilution::Bool = true)
+        larval_dilution::Bool = true
+    )
     d = stage_disease_free_state(p)
-    h = 1e-7 * max(d.S_j, d.S_a, 1.0)
+    h = 1.0e-7 * max(d.S_j, d.S_a, 1.0)
     # ∂(new infections)/∂I at the disease-free state; both N_T and A grow with I
     βj = _eft_direct(eft_contact, d.S_j, h, d.S_j + h) / h
-    βa = _adult_direct(adult_contact, d.S_a, h, d.S_a + h, d.S_a + h + d.S_l,
-        larval_dilution) / h
+    βa = _adult_direct(
+        adult_contact, d.S_a, h, d.S_a + h, d.S_a + h + d.S_l,
+        larval_dilution
+    ) / h
     rec = p.η_a * (1 - d.S_a / p.K)
     F = zeros(6, 6)
     F[1, 2] = βj
@@ -471,8 +505,10 @@ function stage_reproduction_numbers(p::ChowdhuryParameters; kwargs...)
     environmental_a = m.F[3, 6] * Vi[6, 3]
     R_j = direct_j + environmental_j
     R_a = direct_a + environmental_a
-    return (; R_j, R_a, R0 = max(R_j, R_a), direct_j, environmental_j, direct_a,
-        environmental_a)
+    return (;
+        R_j, R_a, R0 = max(R_j, R_a), direct_j, environmental_j, direct_a,
+        environmental_a,
+    )
 end
 
 """
@@ -492,11 +528,11 @@ respect to each parameter θ of `p` (Appendix G, eq. 6), by central differences 
 Parameters equal to zero (the recovery rates) have elasticity zero. `ω_j = ω_a` and
 `P_j = P_a` in the paper but are varied separately here.
 """
-function stage_elasticities(p::ChowdhuryParameters; number::Symbol = :R_a, h::Real = 1e-6)
+function stage_elasticities(p::ChowdhuryParameters; number::Symbol = :R_a, h::Real = 1.0e-6)
     number in (:R_j, :R_a) || throw(ArgumentError("number must be :R_j or :R_a"))
     R(q) = getfield(stage_reproduction_numbers(q), number)
     R0 = R(p)
-    out = Dict{Symbol,Float64}()
+    out = Dict{Symbol, Float64}()
     for f in fieldnames(ChowdhuryParameters)
         f === :temperature && continue
         θ = getfield(p, f)

@@ -18,7 +18,7 @@ using Random: Xoshiro
             q = parameter_set(:briggs2010; set)
             @test q.γ_subadult ≈ 10q.γ_adult && q.γ_tadpole ≈ 100q.γ_adult   # derived records
         end
-        @test pa.adult.γ == 1e-6 && pb.adult.γ == 1e-4 && pc.adult.γ == 1e-3
+        @test pa.adult.γ == 1.0e-6 && pb.adult.γ == 1.0e-4 && pc.adult.γ == 1.0e-3
         @test pa.sub1.Smax == 1000 && pa.tad1.Smax == 1000 && pc.sub1.Smax == 10_000
         @test !pa.tad1.lethal && !pa.tad3.lethal && pa.sub2.lethal && pa.adult.lethal
         @test pa.adult.ν == 0.1 && pa.tad1.ν == 0.1 && pa.sub1.f == 0.1
@@ -39,26 +39,40 @@ using Random: Xoshiro
         @test isapprox(sum(free.counts.sub1) / 30, n.sub1; rtol = 0.1)
         @test isapprox(sum(free.counts.tad1) / 30, n.tad1; rtol = 0.1)
         @test all(iszero, free.Z) && free.extinct_year === nothing && !free.persisted
-        bad = BriggsLifeStages(; V = 1.0, μ = 1.0, η = 17.5, σ = 0.2, tad1 = pa.tad1,
+        bad = BriggsLifeStages(;
+            V = 1.0, μ = 1.0, η = 17.5, σ = 0.2, tad1 = pa.tad1,
             tad2 = pa.tad2, tad3 = pa.tad3, sub1 = pa.sub1, sub2 = pa.sub2, adult = pa.adult,
-            θZ = 0.5, m = 0.5, ω = 0.9, pF = 0.0, R = 100.0, K = 100)
+            θZ = 0.5, m = 0.5, ω = 0.9, pF = 0.0, R = 100.0, K = 100
+        )
         @test_throws ArgumentError disease_free_stages(bad)
     end
 
     @testset "one summer matches the unstructured model" begin
         # deterministic steps (no Poisson draws), 30 adults and no juveniles
-        ad = BriggsStage(; γ = 0.01, ν = 0.05, f = 0.05, Smax = 1e4, θ = 1.0)
-        none = BriggsStage(; γ = 0.0, ν = 0.05, f = 0.05, Smax = 1e4, θ = 1.0, lethal = false)
-        ls = BriggsLifeStages(; V = 1.0, μ = 1.0, η = 17.5, σ = 0.2, tad1 = none, tad2 = none,
+        ad = BriggsStage(; γ = 0.01, ν = 0.05, f = 0.05, Smax = 1.0e4, θ = 1.0)
+        none = BriggsStage(; γ = 0.0, ν = 0.05, f = 0.05, Smax = 1.0e4, θ = 1.0, lethal = false)
+        ls = BriggsLifeStages(;
+            V = 1.0, μ = 1.0, η = 17.5, σ = 0.2, tad1 = none, tad2 = none,
             tad3 = none, sub1 = none, sub2 = none, adult = ad, θZ = 0.1, m = 0.5, ω = 0.9,
-            pF = 0.0, R = 0.0, K = 30, summer = 50.0)
-        r6 = solve(BriggsStagedProblem(ls; years = 1, invade_year = 1, Δt = 0.01,
-            poisson_below = 0.0, init = (tad1 = 0, tad2 = 0, tad3 = 0, sub1 = 0, sub2 = 0,
-            adult = 30)); rng = Xoshiro(1))
-        sp = BriggsSeasonalParameters(; V = 1.0, μ = 1.0, η = 17.5, σ = 0.2, adult = ad,
-            R = 0.0, K = 30, θZ = 0.1, summer = 50.0)
-        r1 = solve(BriggsSeasonalProblem(sp; years = 1, Δt = 0.01, poisson_below = 0.0);
-            rng = Xoshiro(1))
+            pF = 0.0, R = 0.0, K = 30, summer = 50.0
+        )
+        r6 = solve(
+            BriggsStagedProblem(
+                ls; years = 1, invade_year = 1, Δt = 0.01,
+                poisson_below = 0.0, init = (
+                    tad1 = 0, tad2 = 0, tad3 = 0, sub1 = 0, sub2 = 0,
+                    adult = 30,
+                )
+            ); rng = Xoshiro(1)
+        )
+        sp = BriggsSeasonalParameters(;
+            V = 1.0, μ = 1.0, η = 17.5, σ = 0.2, adult = ad,
+            R = 0.0, K = 30, θZ = 0.1, summer = 50.0
+        )
+        r1 = solve(
+            BriggsSeasonalProblem(sp; years = 1, Δt = 0.01, poisson_below = 0.0);
+            rng = Xoshiro(1)
+        )
         @test r6.mean_load.adult[1] ≈ r1.mean_adult_load[1]
         @test r6.Z[1] ≈ r1.Z[1]
     end
@@ -73,10 +87,10 @@ using Random: Xoshiro
         @test sum(r.deaths.sub1) > 1000                         # subadults die of Bd ...
         @test any(diff(r.counts.adult[after]) .> 20)            # ... but some years recruit
         @test minimum(r.counts.adult[after]) < 60 && r.counts.adult[end] > 0
-        @test all(1e7 .< r.Z[after] .< 1e8)                     # Fig. 4A: 2-5 × 10⁷
+        @test all(1.0e7 .< r.Z[after] .< 1.0e8)                     # Fig. 4A: 2-5 × 10⁷
         @test r.persisted && r.extinct_year === nothing
         w = r.within                                            # within-season (cf. year 51)
-        @test size(w.mean_load) == (100, 6) && all(w.Z .> 1e6)
+        @test size(w.mean_load) == (100, 6) && all(w.Z .> 1.0e6)
         @test maximum(w.max_load[:, 6]) < pa.adult.Smax
     end
 
@@ -87,7 +101,7 @@ using Random: Xoshiro
         @test issorted(r.counts.adult[20:50]; rev = true)       # no recruitment at all
         @test r.counts.adult[30] > 30                           # extant for many years ...
         @test r.counts.adult[50] < 15                           # ... but declining
-        @test all(1e6 .< r.Z[21:40] .< 2e6)                     # Fig. 4B: ≈ 1.5 × 10⁶
+        @test all(1.0e6 .< r.Z[21:40] .< 2.0e6)                     # Fig. 4B: ≈ 1.5 × 10⁶
     end
 
     @testset "Fig. 4C: rapid extinction within 2-3 years" begin
@@ -96,7 +110,7 @@ using Random: Xoshiro
             @test r.deaths.adult[20] == 100                     # all adults die in year 20
             @test 21 <= r.extinct_year <= 23
             @test !r.persisted
-            @test 5e7 < maximum(r.Z) < 3e8                      # Fig. 4C: peak ≈ 10⁸
+            @test 5.0e7 < maximum(r.Z) < 3.0e8                      # Fig. 4C: peak ≈ 10⁸
         end
     end
 end

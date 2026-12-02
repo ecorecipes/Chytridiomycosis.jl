@@ -37,8 +37,10 @@
 #   growth_rate_bootstrap(...; as_coded = true) reproduces this.
 # - The density-dependent scan used ω in 0.01–0.3 in the deposited code, not 0.01–0.6.
 
-const WILBER_FIELDS = (:b00, :b10, :b01, :b11, :b21, :v01, :c01, :b02, :b12, :b22, :b03,
-    :b13, :v03, :c03, :b04, :b14, :s0)
+const WILBER_FIELDS = (
+    :b00, :b10, :b01, :b11, :b21, :v01, :c01, :b02, :b12, :b22, :b03,
+    :b13, :v03, :c03, :b04, :b14, :s0,
+)
 
 """
     WilberParameters(; b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03,
@@ -85,20 +87,28 @@ struct WilberParameters
     b14::Float64
     s0::Float64
     Δt::Float64
-    function WilberParameters(b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13,
-            v03, c03, b04, b14, s0, Δt)
+    function WilberParameters(
+            b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13,
+            v03, c03, b04, b14, s0, Δt
+        )
         (v01 > 0 && v03 > 0) || throw(ArgumentError("variances v01 and v03 must be positive"))
         0 <= s0 <= 1 || throw(ArgumentError("s0 must lie in [0, 1]"))
         Δt > 0 || throw(ArgumentError("Δt must be positive"))
-        return new(b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03, b04,
-            b14, s0, Δt)
+        return new(
+            b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03, b04,
+            b14, s0, Δt
+        )
     end
 end
 
-WilberParameters(; b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03, b04,
-        b14, s0 = 1.0, Δt = 3.0) =
-    WilberParameters(b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03,
-        b04, b14, s0, Δt)
+WilberParameters(;
+    b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03, b04,
+    b14, s0 = 1.0, Δt = 3.0
+) =
+    WilberParameters(
+    b00, b10, b01, b11, b21, v01, c01, b02, b12, b22, b03, b13, v03, c03,
+    b04, b14, s0, Δt
+)
 
 function WilberParameters(key::Symbol; set::AbstractString = "", kwargs...)
     q = parameter_set(key; set)
@@ -117,7 +127,7 @@ _with(p::WilberParameters; kw...) =
 # IPMMesh(:wilber2016; n = 100): the mesh of Wilber et al. (2016), `n` bins on [−5, 18]
 # (natural-log ZE per swab), bounds and default `n` from the compendium (documented under
 # IPMMesh). The authors' bootstrap, elasticity and R0 code uses n = 50.
-function IPMMesh(key::Symbol; n::Union{Nothing,Integer} = nothing)
+function IPMMesh(key::Symbol; n::Union{Nothing, Integer} = nothing)
     q = parameter_set(key)
     return IPMMesh(q.mesh_lower, q.mesh_upper, n === nothing ? round(Int, q.mesh_n) : n)
 end
@@ -221,7 +231,7 @@ frogs, 120 days). `solve(prob)` iterates the map directly and returns a
 [`BdIPMSolution`](@ref); [`to_discrete_problem`](@ref) gives the same map as a
 `SciMLBase.DiscreteProblem`.
 """
-struct BdIPMProblem{TT,TR}
+struct BdIPMProblem{TT, TR <: Union{Nothing, LoadTransmission}}
     p::WilberParameters
     temperature::TT
     mesh::IPMMesh
@@ -232,10 +242,12 @@ struct BdIPMProblem{TT,TR}
     eviction::Symbol
 end
 
-function BdIPMProblem(p::WilberParameters; temperature, mesh::IPMMesh = IPMMesh(:wilber2016),
-        S0::Union{Nothing,Real} = nothing, I0::AbstractVector = zeros(mesh.n),
-        days::Union{Nothing,Real} = nothing, transmission = nothing,
-        integration::Symbol = :midpoint, eviction::Symbol = :none)
+function BdIPMProblem(
+        p::WilberParameters; temperature, mesh::IPMMesh = IPMMesh(:wilber2016),
+        S0::Union{Nothing, Real} = nothing, I0::AbstractVector = zeros(mesh.n),
+        days::Union{Nothing, Real} = nothing, transmission = nothing,
+        integration::Symbol = :midpoint, eviction::Symbol = :none
+    )
     q = parameter_set(:wilber2016)
     S0 = S0 === nothing ? q.S_init : S0
     days = days === nothing ? q.summer_days : days
@@ -247,8 +259,10 @@ function BdIPMProblem(p::WilberParameters; temperature, mesh::IPMMesh = IPMMesh(
         throw(ArgumentError("transmission must be nothing or a LoadTransmission"))
     temperature isa Real || applicable(temperature, 0.0) ||
         throw(ArgumentError("temperature must be a number or a function of time (days)"))
-    return BdIPMProblem(p, temperature, mesh, vcat(Float64(S0), Float64.(I0)), steps,
-        transmission, integration, eviction)
+    return BdIPMProblem(
+        p, temperature, mesh, vcat(Float64(S0), Float64.(I0)), steps,
+        transmission, integration, eviction
+    )
 end
 
 """
@@ -274,29 +288,37 @@ end
 
 # The map u(t) → u(t + 1) at step k (time k Δt days), with a kernel cache for a fixed
 # temperature.
-struct _BdIPMMap{P<:BdIPMProblem}
+struct _BdIPMMap{P <: BdIPMProblem}
     prob::P
-    cache::Base.RefValue{Union{Nothing,DiscretizedIPM}}
+    cache::Base.RefValue{Union{Nothing, DiscretizedIPM}}
 end
-_BdIPMMap(prob::BdIPMProblem) = _BdIPMMap(prob, Ref{Union{Nothing,DiscretizedIPM}}(nothing))
+_BdIPMMap(prob::BdIPMProblem) = _BdIPMMap(prob, Ref{Union{Nothing, DiscretizedIPM}}(nothing))
 
 function _kernel_at(m::_BdIPMMap, tdays)
     prob = m.prob
     if prob.temperature isa Real
-        m.cache[] === nothing && (m.cache[] = discretize(IPMKernel(prob.p;
-            temperature = prob.temperature), prob.mesh; integration = prob.integration,
-            eviction = prob.eviction))
+        m.cache[] === nothing && (
+            m.cache[] = discretize(
+                IPMKernel(
+                    prob.p;
+                    temperature = prob.temperature
+                ), prob.mesh; integration = prob.integration,
+                eviction = prob.eviction
+            )
+        )
         return m.cache[]::DiscretizedIPM, Float64(prob.temperature)
     end
     T = Float64(prob.temperature(tdays))
-    return discretize(IPMKernel(prob.p; temperature = T), prob.mesh;
-        integration = prob.integration, eviction = prob.eviction), T
+    return discretize(
+            IPMKernel(prob.p; temperature = T), prob.mesh;
+            integration = prob.integration, eviction = prob.eviction
+        ), T
 end
 
 function _step_phi(prob::BdIPMProblem, T, u)
     tr = prob.transmission
     return tr === nothing ? infection_probability(prob.p, T) :
-           infection_probability(tr, prob.mesh, u)
+        infection_probability(tr, prob.mesh, u)
 end
 
 function (m::_BdIPMMap)(du, u, _, k)
@@ -326,7 +348,7 @@ function CommonSolve.solve(prob::BdIPMProblem)
         u = @view U[:, k]
         d, T = _kernel_at(f, (k - 1) * prob.p.Δt)
         φs[k] = _step_phi(prob, T, u)
-        @views _ipm_step!(U[:, k+1], d, u, φs[k])
+        @views _ipm_step!(U[:, k + 1], d, u, φs[k])
     end
     t = collect(0:prob.steps) .* prob.p.Δt
     return BdIPMSolution(t, U[1, :], U[2:end, :], φs, prob.mesh)
@@ -334,8 +356,10 @@ end
 
 # --- Analyses of the density-independent IPM -----------------------------------------------
 
-function _wilber_matrix(p::WilberParameters, T::Real, mesh::IPMMesh; φ = nothing,
-        integration::Symbol = :midpoint, eviction::Symbol = :none)
+function _wilber_matrix(
+        p::WilberParameters, T::Real, mesh::IPMMesh; φ = nothing,
+        integration::Symbol = :midpoint, eviction::Symbol = :none
+    )
     d = discretize(IPMKernel(p; temperature = T), mesh; integration, eviction)
     return projection_matrix(d, φ === nothing ? infection_probability(p, T) : φ), d
 end
@@ -349,8 +373,10 @@ Fig. 4b) at `temperature` (°C): the dominant eigenvalue of the full matrix with
 uninfected class. There is no reproduction, so `λ ≤ 1` and `λ^(120/3)` is the fraction
 surviving a 120-day summer in the long run.
 """
-population_growth_rate(p::WilberParameters; temperature::Real,
-        mesh::IPMMesh = IPMMesh(:wilber2016), kwargs...) =
+population_growth_rate(
+    p::WilberParameters; temperature::Real,
+    mesh::IPMMesh = IPMMesh(:wilber2016), kwargs...
+) =
     population_growth_rate(_wilber_matrix(p, temperature, mesh; kwargs...)[1])
 
 """
@@ -363,16 +389,20 @@ probability in each bin `probability` (summing to 1), its `mean`, `variance` and
 variance-to-mean ratio `vm_ratio` (of ln ZE, as in the paper), and `uninfected`, the stable
 fraction uninfected.
 """
-function stable_load_distribution(p::WilberParameters; temperature::Real,
-        mesh::IPMMesh = IPMMesh(:wilber2016), kwargs...)
+function stable_load_distribution(
+        p::WilberParameters; temperature::Real,
+        mesh::IPMMesh = IPMMesh(:wilber2016), kwargs...
+    )
     A, _ = _wilber_matrix(p, temperature, mesh; kwargs...)
     w = stable_distribution(A)
     c = w[2:end] ./ (1 - w[1])
     ys = meshpoints(mesh)
     m = dot(c, ys)
     v = dot(c, ys .^ 2) - m^2
-    return (x = ys, probability = c, mean = m, variance = v, vm_ratio = v / m,
-            uninfected = w[1])
+    return (
+        x = ys, probability = c, mean = m, variance = v, vm_ratio = v / m,
+        uninfected = w[1],
+    )
 end
 
 """
@@ -385,13 +415,17 @@ with loss of infection and reinfection included: the absorption times of the ful
 `x` (mesh midpoints), `infected` (from each load) and the standard deviations `sd_uninfected`
 and `sd_infected`. Hosts evicted from the mesh count as dead.
 """
-function mean_time_to_death(p::WilberParameters; temperature::Real,
-        mesh::IPMMesh = IPMMesh(:wilber2016), kwargs...)
+function mean_time_to_death(
+        p::WilberParameters; temperature::Real,
+        mesh::IPMMesh = IPMMesh(:wilber2016), kwargs...
+    )
     A, _ = _wilber_matrix(p, temperature, mesh; kwargs...)
     a = absorption_times(A)
     sd = sqrt.(max.(a.variance, 0.0)) .* p.Δt
-    return (uninfected = a.mean[1] * p.Δt, x = meshpoints(mesh), infected = a.mean[2:end] .* p.Δt,
-            sd_uninfected = sd[1], sd_infected = sd[2:end])
+    return (
+        uninfected = a.mean[1] * p.Δt, x = meshpoints(mesh), infected = a.mean[2:end] .* p.Δt,
+        sd_uninfected = sd[1], sd_infected = sd[2:end],
+    )
 end
 
 """
@@ -411,9 +445,11 @@ susceptible frogs per step. `β` and `S` default to the compendium values of tha
 
 The authors' code uses a 50-bin mesh (`IPMMesh(:wilber2016; n = 50)`).
 """
-function basic_reproduction_number(p::WilberParameters; temperature::Real,
-        β::Union{Nothing,Real} = nothing, S::Union{Nothing,Real} = nothing,
-        mesh::IPMMesh = IPMMesh(:wilber2016), method::Symbol = :full)
+function basic_reproduction_number(
+        p::WilberParameters; temperature::Real,
+        β::Union{Nothing, Real} = nothing, S::Union{Nothing, Real} = nothing,
+        mesh::IPMMesh = IPMMesh(:wilber2016), method::Symbol = :full
+    )
     q = parameter_set(:wilber2016)
     β = β === nothing ? q.β_R0 : β
     S = S === nothing ? q.S_R0 : S
@@ -442,8 +478,10 @@ al. 2016, 'Analysing the IPM', Figs S5–S6): `e_b = (f(b(1 + δ)) − f(b)) / (
 coefficient (`b00`, `b10`, …, `s0`). `s0 = 1` is perturbed downwards (`s0(1 − δ)`), since a
 survival probability cannot exceed 1. The values are signed; the authors plot absolute values.
 """
-function vital_rate_elasticities(p::WilberParameters; temperature::Real,
-        δ::Union{Nothing,Real} = nothing, mesh::IPMMesh = IPMMesh(:wilber2016), of::Symbol = :λ)
+function vital_rate_elasticities(
+        p::WilberParameters; temperature::Real,
+        δ::Union{Nothing, Real} = nothing, mesh::IPMMesh = IPMMesh(:wilber2016), of::Symbol = :λ
+    )
     δ = δ === nothing ? parameter_set(:wilber2016).δ : δ
     f = of === :λ ? (q -> population_growth_rate(q; temperature, mesh)) :
         of === :vm_ratio ? (q -> stable_load_distribution(q; temperature, mesh).vm_ratio) :
@@ -466,7 +504,7 @@ Path of the bundled data of the Wilber et al. (2016) temperature experiment
 (`data/wilber2016/converted_temp_data.csv`; Dryad doi:10.5061/dryad.06sd9, CC0). See
 `data/wilber2016/README.md`.
 """
-wilber2016_path() = joinpath(pkgdir(@__MODULE__), "data", "wilber2016", "converted_temp_data.csv")
+wilber2016_path() = joinpath(_pkgdir(), "data", "wilber2016", "converted_temp_data.csv")
 
 """
     load_wilber2016() -> Vector{NamedTuple}
@@ -487,8 +525,10 @@ function load_wilber2016()
         throw(ArgumentError("unexpected columns in $(wilber2016_path())"))
     return map(lines[2:end]) do l
         v = split(l, ',')
-        (individual = String(v[4]), temperature = parse(Int, v[5]),
-         interval = parse(Int, v[3]), load = parse(Float64, v[1]),
-         load_next = isempty(v[2]) ? NaN : parse(Float64, v[2]), survived = v[6] == "1")
+        (
+            individual = String(v[4]), temperature = parse(Int, v[5]),
+            interval = parse(Int, v[3]), load = parse(Float64, v[1]),
+            load_next = isempty(v[2]) ? NaN : parse(Float64, v[2]), survived = v[6] == "1",
+        )
     end
 end

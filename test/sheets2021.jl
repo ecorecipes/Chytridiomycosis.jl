@@ -28,23 +28,27 @@ using Distributions: Normal, logpdf
         p = (x0 = 0.005, r = 1.5, K = 1.0, b0 = 0.01, b1 = 0.2)
         x = log.(collect(p))
         # obj() of the R code
-        ll = sum(logpdf(Normal(μ, p.b0 + 1e-4 + p.b1 * μ), y)
-                 for (t, y) in zip(m.t, m.y)
-                 for μ in (p.K * p.x0 / (p.x0 + (p.K - p.x0) * exp(-p.r * t)),))
+        ll = sum(
+            logpdf(Normal(μ, p.b0 + 1.0e-4 + p.b1 * μ), y)
+                for (t, y) in zip(m.t, m.y)
+                for μ in (p.K * p.x0 / (p.x0 + (p.K - p.x0) * exp(-p.r * t)),)
+        )
         @test LogDensityProblems.logdensity(m, x) ≈ ll
         @test_throws ArgumentError SheetsGrowthModel("CA", 21; data)
     end
 
     @testset "Table 2: logistic fits" begin
         # reproduced to the printed 4 significant figures (22 of the 35 fits)
-        same = [("LA", 4), ("LA", 12), ("LA", 21), ("LA", 25), ("TN", 12), ("TN", 17),
-                ("TN", 21), ("TN", 25), ("TN", 27), ("VT", 12), ("VT", 17), ("VT", 21),
-                ("VT", 25), ("NM", 4), ("NM", 12), ("NM", 21), ("NM", 25), ("NM", 27),
-                ("OH", 12), ("OH", 17), ("OH", 21), ("OH", 26)]
+        same = [
+            ("LA", 4), ("LA", 12), ("LA", 21), ("LA", 25), ("TN", 12), ("TN", 17),
+            ("TN", 21), ("TN", 25), ("TN", 27), ("VT", 12), ("VT", 17), ("VT", 21),
+            ("VT", 25), ("NM", 4), ("NM", 12), ("NM", 21), ("NM", 25), ("NM", 27),
+            ("OH", 12), ("OH", 17), ("OH", 21), ("OH", 26),
+        ]
         for (iso, T) in same
             f = maximum_likelihood(SheetsGrowthModel(iso, T; data))
-            @test f.estimates.r ≈ table(iso, T).r rtol = 1e-3
-            @test f.estimates.K ≈ table(iso, T).K rtol = 2e-3
+            @test f.estimates.r ≈ table(iso, T).r rtol = 1.0e-3
+            @test f.estimates.K ≈ table(iso, T).K rtol = 2.0e-3
         end
         for (iso, T) in [("LA", 17), ("NM", 17), ("NM", 26), ("OH", 27)]   # within 2%
             f = maximum_likelihood(SheetsGrowthModel(iso, T; data))
@@ -53,24 +57,26 @@ using Distributions: Normal, logpdf
         end
         # not reproduced, by us or by the authors' own code on the deposited data; the
         # values on the right are those of the R run
-        R = Dict(("TN", 4) => (0.18323, 0.022500), ("OH", 4) => (0.19258, 0.064902),
-                 ("VT", 4) => (0.17447, 0.54137), ("TN", 26) => (1.2372, 0.15593),
-                 ("OH", 25) => (1.5215, 0.39027))
+        R = Dict(
+            ("TN", 4) => (0.18323, 0.0225), ("OH", 4) => (0.19258, 0.064902),
+            ("VT", 4) => (0.17447, 0.54137), ("TN", 26) => (1.2372, 0.15593),
+            ("OH", 25) => (1.5215, 0.39027)
+        )
         for ((iso, T), (r, K)) in R
             f = maximum_likelihood(SheetsGrowthModel(iso, T; data))
-            @test f.estimates.r ≈ r rtol = 2e-3
-            @test f.estimates.K ≈ K rtol = 5e-3
+            @test f.estimates.r ≈ r rtol = 2.0e-3
+            @test f.estimates.K ≈ K rtol = 5.0e-3
             @test !isapprox(f.estimates.r, table(iso, T).r; rtol = 0.01) ||
-                  !isapprox(f.estimates.K, table(iso, T).K; rtol = 0.01)
+                !isapprox(f.estimates.K, table(iso, T).K; rtol = 0.01)
         end
         # unidentified K (exponential phase only): LA 26 °C prints K = 107300
         f = maximum_likelihood(SheetsGrowthModel("LA", 26; data))
-        @test f.estimates.r ≈ table("LA", 26).r rtol = 1e-3
-        @test f.estimates.K > 1e4
+        @test f.estimates.r ≈ table("LA", 26).r rtol = 1.0e-3
+        @test f.estimates.K > 1.0e4
         # VT 26 °C: a ridge in (x0, r). The R run stops at r = 8.58 (Fig. 4 legend); our
         # optimiser goes further along the ridge to a slightly higher likelihood
         f = maximum_likelihood(SheetsGrowthModel("VT", 26; data))
-        @test f.loglik >= 137.3195 - 1e-3                      # R: NLL = −137.3195
+        @test f.loglik >= 137.3195 - 1.0e-3                      # R: NLL = −137.3195
         @test f.estimates.r > 8.5
     end
 
@@ -101,13 +107,15 @@ using Distributions: Normal, logpdf
         for iso in C.SHEETS_ISOLATES, T in C.SHEETS_TEMPERATURES
             (iso, T) in (("LA", 26.0), ("LA", 27.0), ("VT", 26.0), ("VT", 27.0)) && continue
             f = C._sheets_reference_fit(iso, T)
-            @test f.estimates.r ≈ supp(iso, T).r_fit rtol = 5e-3
-            @test f.estimates.K ≈ supp(iso, T).K_fit rtol = 5e-3
+            @test f.estimates.r ≈ supp(iso, T).r_fit rtol = 5.0e-3
+            @test f.estimates.K ≈ supp(iso, T).K_fit rtol = 5.0e-3
         end
         # profile intervals: r bounds to 1 %, K bounds to 4 % (grid interpolation in the R code)
         raw = C.TOML.parsefile(joinpath(C.COMPENDIUM_DIR, "sheets2021.toml"))["parameter"]
-        interval(iso, T, sym) = only(r["uncertainty"] for r in raw
-            if get(r, "set", "") == "$(iso)_$(T)C" && r["symbol"] == sym)
+        interval(iso, T, sym) = only(
+            r["uncertainty"] for r in raw
+                if get(r, "set", "") == "$(iso)_$(T)C" && r["symbol"] == sym
+        )
         for (iso, T) in (("LA", 4), ("NM", 12), ("VT", 12), ("OH", 21), ("TN", 17))
             ir = C._sheets_reference_interval(iso, T, :r)
             u = interval(iso, T, "r_fit")

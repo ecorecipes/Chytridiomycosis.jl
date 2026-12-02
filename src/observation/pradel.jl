@@ -64,8 +64,10 @@ end
 
 _pradel_code(x) = x === missing ? -1 : Int(x)
 
-function PradelGroup(histories::AbstractMatrix; primary::AbstractVector{<:Integer} =
-                     1:size(histories, 2))
+function PradelGroup(
+        histories::AbstractMatrix; primary::AbstractVector{<:Integer} =
+            1:size(histories, 2)
+    )
     nrow, J = size(histories)
     length(primary) == J || throw(DimensionMismatch("primary must have one entry per column"))
     issorted(primary) && first(primary) == 1 && all(diff(primary) .<= 1) ||
@@ -87,6 +89,7 @@ function PradelGroup(histories::AbstractMatrix; primary::AbstractVector{<:Intege
         e = findfirst(inper)
         e === nothing && continue
         l = findlast(inper)
+        l === nothing && continue
         n += 1
         fst[e] += 1; lst[l] += 1
         for t in e:l
@@ -102,8 +105,10 @@ function PradelGroup(histories::AbstractMatrix; primary::AbstractVector{<:Intege
             t < l && (alive[t] += 1)
         end
     end
-    return PradelGroup(T, collect(Int, primary), sampled, captures, zs, missed, alive, fst, lst,
-                       caught, n)
+    return PradelGroup(
+        T, collect(Int, primary), sampled, captures, zs, missed, alive, fst, lst,
+        caught, n
+    )
 end
 
 """
@@ -136,8 +141,10 @@ growth rate is `λ = φ + f`.
 On the boreal toad data of Hardy et al. (2023) it reproduces MARK's −2 log L (for example
 29334.27 for the constant model; see `test/hardy2023.jl`).
 """
-function pradel_loglikelihood(g::PradelGroup, φ::AbstractVector, f::AbstractVector,
-                              p::AbstractVector)
+function pradel_loglikelihood(
+        g::PradelGroup, φ::AbstractVector, f::AbstractVector,
+        p::AbstractVector
+    )
     T = g.T
     length(φ) == T - 1 && length(f) == T - 1 ||
         throw(DimensionMismatch("φ and f need T − 1 = $(T - 1) entries"))
@@ -145,16 +152,16 @@ function pradel_loglikelihood(g::PradelGroup, φ::AbstractVector, f::AbstractVec
     ps = pradel_capture_probability(g, p)
     R = promote_type(eltype(φ), eltype(f), eltype(p), Float64)
     χ = ones(R, T)
-    for t in T-1:-1:1
-        χ[t] = 1 - φ[t] + φ[t] * (1 - ps[t+1]) * χ[t+1]
+    for t in (T - 1):-1:1
+        χ[t] = 1 - φ[t] + φ[t] * (1 - ps[t + 1]) * χ[t + 1]
     end
     ξ = ones(R, T)
     logN = zeros(R, T)
     for t in 2:T
-        λ = φ[t-1] + f[t-1]
-        γ = φ[t-1] / λ
-        ξ[t] = 1 - γ + γ * (1 - ps[t-1]) * ξ[t-1]
-        logN[t] = logN[t-1] + log(λ)
+        λ = φ[t - 1] + f[t - 1]
+        γ = φ[t - 1] / λ
+        ξ[t] = 1 - γ + γ * (1 - ps[t - 1]) * ξ[t - 1]
+        logN[t] = logN[t - 1] + log(λ)
     end
     m = maximum(logN)
     D = sum(exp(logN[t] - m) * ξ[t] * ps[t] for t in 1:T)
@@ -203,17 +210,21 @@ implements the LogDensityProblems interface (log density = log-likelihood, flat 
 """
 struct PradelProblem
     groups::Vector{PradelGroup}
-    designs::Vector{NamedTuple{(:φ, :f, :p),NTuple{3,Matrix{Float64}}}}
-    blocks::NamedTuple{(:φ, :f, :p),NTuple{3,UnitRange{Int}}}
+    designs::Vector{NamedTuple{(:φ, :f, :p), NTuple{3, Matrix{Float64}}}}
+    blocks::NamedTuple{(:φ, :f, :p), NTuple{3, UnitRange{Int}}}
     names::Vector{Symbol}
 end
 
-function PradelProblem(groups::AbstractVector{PradelGroup}, designs::AbstractVector;
-                       names = nothing)
+function PradelProblem(
+        groups::AbstractVector{PradelGroup}, designs::AbstractVector;
+        names = nothing
+    )
     length(groups) == length(designs) || throw(DimensionMismatch("one design per group"))
     isempty(groups) && throw(ArgumentError("need at least one group"))
-    D = [(φ = Matrix{Float64}(d.φ), f = Matrix{Float64}(d.f), p = Matrix{Float64}(d.p))
-         for d in designs]
+    D = [
+        (φ = Matrix{Float64}(d.φ), f = Matrix{Float64}(d.f), p = Matrix{Float64}(d.p))
+            for d in designs
+    ]
     k = map(s -> size(D[1][s], 2), (φ = :φ, f = :f, p = :p))
     for (g, d) in zip(groups, D)
         size(d.φ, 1) == g.T - 1 && size(d.f, 1) == g.T - 1 ||
@@ -224,8 +235,10 @@ function PradelProblem(groups::AbstractVector{PradelGroup}, designs::AbstractVec
     end
     blocks = (φ = 1:k.φ, f = k.φ .+ (1:k.f), p = (k.φ + k.f) .+ (1:k.p))
     nm = names === nothing ?
-         vcat([Symbol("φ_", i) for i in 1:k.φ], [Symbol("f_", i) for i in 1:k.f],
-              [Symbol("p_", i) for i in 1:k.p]) : collect(Symbol, names)
+        vcat(
+            [Symbol("φ_", i) for i in 1:k.φ], [Symbol("f_", i) for i in 1:k.f],
+            [Symbol("p_", i) for i in 1:k.p]
+        ) : collect(Symbol, names)
     length(nm) == last(blocks.p) || throw(DimensionMismatch("need $(last(blocks.p)) names"))
     return PradelProblem(collect(groups), D, blocks, nm)
 end
@@ -294,22 +307,28 @@ end
 function _pradel_summary(prob::PradelProblem, θ::AbstractVector, g::Integer)
     r = _pradel_rates(prob, θ, g)
     G = prob.groups[g]
-    return (φ = r.φ, f = r.f, λ = r.φ .+ r.f, p = r.p,
-            pstar = pradel_capture_probability(G, r.p), N = pradel_abundance(G, r.p))
+    return (
+        φ = r.φ, f = r.f, λ = r.φ .+ r.f, p = r.p,
+        pstar = pradel_capture_probability(G, r.p), N = pradel_abundance(G, r.p),
+    )
 end
 
 # solve(prob::PradelProblem; x0, iters) -> PradelFit; documented in PradelProblem.
-function CommonSolve.solve(prob::PradelProblem;
-                           x0::AbstractVector = _pradel_start(prob), iters::Integer = 3000,
-                           gtol::Real = 1e-4, vcov::Bool = true)
+function CommonSolve.solve(
+        prob::PradelProblem;
+        x0::AbstractVector = _pradel_start(prob), iters::Integer = 3000,
+        gtol::Real = 1.0e-4, vcov::Bool = true
+    )
     obj(θ) = -LogDensityProblems.logdensity(prob, θ)
     r = _ms_bfgs(obj, x0; iters, gtol)
     V = vcov ? _pradel_vcov(_ms_hessian(obj, r.x)) : fill(NaN, length(r.x), length(r.x))
     ll = -r.f
     k, n = length(r.x), nobs(prob)
     aicc = -2ll + 2k + 2k * (k + 1) / (n - k - 1)
-    return PradelFit(prob, r.x, V, r.gradient, ll, -2ll, k, n, aicc,
-                     [_pradel_summary(prob, r.x, g) for g in eachindex(prob.groups)])
+    return PradelFit(
+        prob, r.x, V, r.gradient, ll, -2ll, k, n, aicc,
+        [_pradel_summary(prob, r.x, g) for g in eachindex(prob.groups)]
+    )
 end
 
 # Inverse of the observed information H (Hessian of −log L). Coefficients with no curvature
@@ -319,11 +338,11 @@ end
 # remaining standard errors when an estimate is at a boundary.
 function _pradel_vcov(H::AbstractMatrix)
     d = size(H, 1)
-    keep = [H[i, i] > 1e-4 for i in 1:d]
+    keep = [H[i, i] > 1.0e-4 for i in 1:d]
     V = fill(NaN, d, d)
     while any(keep)
         F = LinearAlgebra.eigen(Symmetric(H[keep, keep]))
-        if F.values[1] > 1e-8 * max(1.0, F.values[end])
+        if F.values[1] > 1.0e-8 * max(1.0, F.values[end])
             V[keep, keep] .= F.vectors * Diagonal(1 ./ F.values) * F.vectors'
             return V
         end
@@ -354,8 +373,8 @@ rate of group 2 in interval 5: `pradel_se(fit, θ -> pradel_derived(fit.problem,
 """
 function pradel_se(fit::PradelFit, quantity::Function)
     v = quantity(fit.θ)
-    g = _ms_grad(quantity, fit.θ; h = 1e-6)
-    use = abs.(g) .> 1e-9     # coefficients the quantity does not depend on are skipped
+    g = _ms_grad(quantity, fit.θ; h = 1.0e-6)
+    use = abs.(g) .> 1.0e-9     # coefficients the quantity does not depend on are skipped
     se = any(use) ? sqrt(max(0.0, g[use]' * fit.vcov[use, use] * g[use])) : 0.0
     return (value = v, se = se)
 end
@@ -377,13 +396,15 @@ between periods `t` and `t + 1` each survives with probability `φ[t]` and
 secondary occasion `j` (with `primary[j] = t`) with probability `p[j]`. Returns the histories
 of the animals caught at least once (rows) by occasion (columns).
 """
-function simulate_pradel(rng::AbstractRNG, N1::Integer, φ::AbstractVector, f::AbstractVector,
-                         p::AbstractVector; primary::AbstractVector{<:Integer} = 1:length(p))
+function simulate_pradel(
+        rng::AbstractRNG, N1::Integer, φ::AbstractVector, f::AbstractVector,
+        p::AbstractVector; primary::AbstractVector{<:Integer} = 1:length(p)
+    )
     T = last(primary)
     length(φ) == T - 1 == length(f) || throw(DimensionMismatch("φ and f need T − 1 entries"))
     alive = collect(1:N1)
     entry = ones(Int, N1); exit = fill(T, N1)
-    for t in 1:T-1
+    for t in 1:(T - 1)
         survivors = [i for i in alive if rand(rng) < φ[t]]
         for i in setdiff(alive, survivors)
             exit[i] = t

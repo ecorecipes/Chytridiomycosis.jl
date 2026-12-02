@@ -18,23 +18,33 @@ ids, weights, group_of = stratified_sample(pts, BASELINE_SIZES)
 path = joinpath(OUTDIR, "baseline_sample.csv")
 done = Set(parse(Int, r["id"]) for r in read_rows(path))
 todo = filter(!in(done), ids)
-println("sample of ", length(ids), " points; ", length(todo), " to run on ",
-        Threads.nthreads(), " threads")
+println(
+    "sample of ", length(ids), " points; ", length(todo), " to run on ",
+    Threads.nthreads(), " threads"
+)
 # expensive points first, so the threads finish together
 sort!(todo; by = id -> -pts[id].simulation_time)
 
-header = ["id", "authors_group", "weight", "N", "mean_surviving", "std_surviving",
-          "frac_frogs_extinct", "frac_fungus_extinct", "frac_persistence",
-          "mean_days_to_first_death", "std_days_to_first_death", "outcome_class", "group",
-          "seconds"]
+header = [
+    "id", "authors_group", "weight", "N", "mean_surviving", "std_surviving",
+    "frac_frogs_extinct", "frac_fungus_extinct", "frac_persistence",
+    "mean_days_to_first_death", "std_days_to_first_death", "outcome_class", "group",
+    "seconds",
+]
 lk = ReentrantLock()
 Threads.@threads :dynamic for id in todo
     p = DrawertParameters(:drawert2017; point = id)
     t = @elapsed s = drawert_summary(DrawertIBMProblem(p); rng = point_rng(id))
     g = group_of[id]
-    append_row(path, header, fmt.([id, g, weights[g], p.N, s.mean_surviving, s.std_surviving,
-        s.frac_frogs_extinct, s.frac_fungus_extinct, s.frac_persistence,
-        s.mean_days_to_first_death, s.std_days_to_first_death, s.outcome_class, s.group, t]), lk)
+    append_row(
+        path, header, fmt.(
+            [
+                id, g, weights[g], p.N, s.mean_surviving, s.std_surviving,
+                s.frac_frogs_extinct, s.frac_fungus_extinct, s.frac_persistence,
+                s.mean_days_to_first_death, s.std_days_to_first_death, s.outcome_class, s.group, t,
+            ]
+        ), lk
+    )
     @printf("point %4d (group %s): %.1f s\n", id, g, t)
     flush(stdout)
 end

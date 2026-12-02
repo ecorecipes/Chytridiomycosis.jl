@@ -50,10 +50,14 @@ using Random: Xoshiro
         @test [barnett_vaccine(:transmission, e; coverage = 0.5).c_shedding for e in es] == down
         @test [barnett_vaccine(:growth, e; coverage = 0.5).c_clear for e in es] == up
         @test [barnett_vaccine(:tolerance, e; coverage = 0.5).c_smax for e in es] == up
-        @test [barnett_vaccine(:infection, e; coverage = 0.5, adverse = true).c_est
-               for e in es] == up
-        @test [barnett_vaccine(:tolerance, e; coverage = 0.5, adverse = true).c_smax
-               for e in es] == down
+        @test [
+            barnett_vaccine(:infection, e; coverage = 0.5, adverse = true).c_est
+                for e in es
+        ] == up
+        @test [
+            barnett_vaccine(:tolerance, e; coverage = 0.5, adverse = true).c_smax
+                for e in es
+        ] == down
         w = barnett_vaccine(:tolerance => 0.8, :growth => 0.2; coverage = q.coverage_two_way)
         @test (w.c_smax, w.c_clear, w.c_est, w.coverage) == (0.588, 0.182, 0.0, 0.75)
         @test barnett_vaccine(:infection, 0.0; coverage = 1).c_est == 0
@@ -110,8 +114,12 @@ using Random: Xoshiro
         @test r2.survivors == r.survivors && r2.infected == r.infected
         # vaccination skips the infected tadpoles (0.2%); tolerance alone changes no metamorph
         # before day 55
-        v = solve(BarnettABMProblem(p, barnett_vaccine(:tolerance, 1.0; coverage = 0.6);
-                                    save_daily = true); rng = Xoshiro(8))
+        v = solve(
+            BarnettABMProblem(
+                p, barnett_vaccine(:tolerance, 1.0; coverage = 0.6);
+                save_daily = true
+            ); rng = Xoshiro(8)
+        )
         @test 0.59 < v.realized_coverage <= 0.6
         @test all(==(0), v.metamorphs[1:55])
         # no establishment and no infected hosts' reinfection: Bd dies out
@@ -120,14 +128,20 @@ using Random: Xoshiro
     end
 
     @testset "comparison with the authors' runs (stored)" begin
-        d = TOML.parsefile(joinpath(pkgdir(Chytridiomycosis), "data", "barnett2026",
-                                    "reproduction.toml"))
+        d = TOML.parsefile(
+            joinpath(
+                pkgdir(Chytridiomycosis), "data", "barnett2026",
+                "reproduction.toml"
+            )
+        )
         cells = [r for (_, s) in d if s isa Dict for (_, r) in s if r isa Dict]
         @test sum(s["author_runs"] for (_, s) in d if s isa Dict) == 29_325
         @test length(cells) == d["comparisons"] >= 80
         # outside the one file that differs (increased shedding), chance-level deviations
-        rest = [r for (k, s) in d if s isa Dict && k != "adverse_transmission"
-                for (_, r) in s if r isa Dict]
+        rest = [
+            r for (k, s) in d if s isa Dict && k != "adverse_transmission"
+                for (_, r) in s if r isa Dict
+        ]
         @test maximum(abs(r["z"]) for r in rest) < 3.5
         @test count(abs(r["z"]) < 2 for r in rest) / length(rest) > 0.85
         @test all(r["ks"] < 0.1 for r in cells)
@@ -139,8 +153,10 @@ using Random: Xoshiro
         @test abs(c.mean.survivors - 128.84) < 4 * 85.3 * sqrt(1 / 60 + 1 / 250)
         @test c.median.prevalence == 1
         @test 0 <= c.dieoff < 0.3
-        e = barnett_relative_change(p, barnett_vaccine(:infection, 0.8; coverage = 0.8);
-                                    control = c, nreps = 15, rng = Xoshiro(13))
+        e = barnett_relative_change(
+            p, barnett_vaccine(:infection, 0.8; coverage = 0.8);
+            control = c, nreps = 15, rng = Xoshiro(13)
+        )
         @test e.intensity < -80 && e.survivors > 0 && e.unvaccinated_intensity < -50
         @test e.scenario.nreps == 15 && e.control === c
     end
@@ -157,31 +173,40 @@ end
         @test_throws ArgumentError BarnettBACIModel(:x; data = d)
         # kind => (log-likelihood, interaction estimate, SE, link-scale means and SEs)
         oracle = (
-            field_intensity = (-3800.28526, -1.8271, 0.5701,
-                (5.269169, 7.393138, 6.502555, 6.764130), (1.498902, 0.815468, 1.484365, 0.838389)),
-            field_prevalence = (-794.0360558, -0.1133, 0.2664,
-                (-2.095372, -0.578475, -1.308265, -0.281467), nothing),
-            challenge_intensity = (-3241.96101, -0.2035, 0.5941,
-                (9.936640, 9.027983, 10.541149, 9.816443), (0.480209, 0.496288, 0.474435, 0.512204)),
-            challenge_prevalence = (-241.3945273, -0.2783, 0.6246,
-                (2.802612, -0.092241, 2.517240, -0.622401), nothing))
+            field_intensity = (
+                -3800.28526, -1.8271, 0.5701,
+                (5.269169, 7.393138, 6.502555, 6.76413), (1.498902, 0.815468, 1.484365, 0.838389),
+            ),
+            field_prevalence = (
+                -794.0360558, -0.1133, 0.2664,
+                (-2.095372, -0.578475, -1.308265, -0.281467), nothing,
+            ),
+            challenge_intensity = (
+                -3241.96101, -0.2035, 0.5941,
+                (9.93664, 9.027983, 10.541149, 9.816443), (0.480209, 0.496288, 0.474435, 0.512204),
+            ),
+            challenge_prevalence = (
+                -241.3945273, -0.2783, 0.6246,
+                (2.802612, -0.092241, 2.51724, -0.622401), nothing,
+            ),
+        )
         for (kind, o) in pairs(oracle)
             m = BarnettBACIModel(kind; data = d)
             @test length(parameter_names(m)) == C.LogDensityProblems.dimension(m)
             r = C._barnett_baci(kind)
-            @test r.loglik ≈ o[1] atol = 1e-4
-            @test r.loglik ≈ C.LogDensityProblems.logdensity(m, r.x) atol = 1e-6
-            @test r.interaction.estimate ≈ o[2] atol = 5e-4
-            @test r.interaction.se ≈ o[3] atol = 5e-4
+            @test r.loglik ≈ o[1] atol = 1.0e-4
+            @test r.loglik ≈ C.LogDensityProblems.logdensity(m, r.x) atol = 1.0e-6
+            @test r.interaction.estimate ≈ o[2] atol = 5.0e-4
+            @test r.interaction.se ≈ o[3] atol = 5.0e-4
             links = map(x -> x.link, values(r.means))
-            @test all(isapprox.(links, o[4]; atol = 1e-4))
-            o[5] === nothing || @test all(isapprox.(map(x -> x.se, values(r.means)), o[5]; atol = 2e-4))
+            @test all(isapprox.(links, o[4]; atol = 1.0e-4))
+            o[5] === nothing || @test all(isapprox.(map(x -> x.se, values(r.means)), o[5]; atol = 2.0e-4))
         end
-        @test C._barnett_baci(:field_intensity).interaction.p ≈ 0.001352 atol = 5e-6
+        @test C._barnett_baci(:field_intensity).interaction.p ≈ 0.001352 atol = 5.0e-6
         # probabilities and interval of the authors' prev_field_marginal_predictions.csv
         b = C._barnett_baci(:field_prevalence).means.sham_before
-        @test b.response ≈ 0.359242 atol = 1e-4
-        @test b.response_lower ≈ 0.062642 atol = 1e-4
-        @test b.response_upper ≈ 0.824669 atol = 1e-4
+        @test b.response ≈ 0.359242 atol = 1.0e-4
+        @test b.response_lower ≈ 0.062642 atol = 1.0e-4
+        @test b.response_upper ≈ 0.824669 atol = 1.0e-4
     end
 end

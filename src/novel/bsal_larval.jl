@@ -38,13 +38,19 @@ Base.@kwdef struct BsalLarvalStage
     adult_to_larva::Float64 = 0.0
     larva_to_larva::Float64 = 0.0
     larva_to_adult::Float64 = 0.0
-    function BsalLarvalStage(carry_over, larval_period, larval_death, adult_to_larva,
-            larva_to_larva, larva_to_adult)
-        (0 <= carry_over <= 1 && larval_period > 0 && larval_death >= 0 &&
-         adult_to_larva >= 0 && larva_to_larva >= 0 && larva_to_adult >= 0) ||
+    function BsalLarvalStage(
+            carry_over, larval_period, larval_death, adult_to_larva,
+            larva_to_larva, larva_to_adult
+        )
+        (
+            0 <= carry_over <= 1 && larval_period > 0 && larval_death >= 0 &&
+                adult_to_larva >= 0 && larva_to_larva >= 0 && larva_to_adult >= 0
+        ) ||
             throw(ArgumentError("need 0 ≤ carry_over ≤ 1, larval_period > 0 and rates ≥ 0"))
-        return new(carry_over, larval_period, larval_death, adult_to_larva, larva_to_larva,
-            larva_to_adult)
+        return new(
+            carry_over, larval_period, larval_death, adult_to_larva, larva_to_larva,
+            larva_to_adult
+        )
     end
 end
 function BsalLarvalStage(key::Symbol; kwargs...)
@@ -83,12 +89,16 @@ larval transmission this is Schmidt's `K / K_threshold`.
 """
 function basic_reproduction_number(p::SchmidtParameters, s::BsalLarvalStage)
     m, out, W = 1 / s.larval_period, larval_exit(s), disease_free_larvae(p, s)
-    F = [s.larva_to_larva*W  0.0  s.adult_to_larva*W
-         s.larva_to_adult*p.K  0.0  p.β*p.K
-         0.0  0.0  0.0]
-    V = [out  0.0  0.0
-         -s.carry_over*m  p.b+p.e  0.0
-         0.0  -p.e  p.b+p.d_I]
+    F = [
+        s.larva_to_larva * W  0.0  s.adult_to_larva * W
+        s.larva_to_adult * p.K  0.0  p.β * p.K
+        0.0  0.0  0.0
+    ]
+    V = [
+        out  0.0  0.0
+        -s.carry_over * m  p.b + p.e  0.0
+        0.0  -p.e  p.b + p.d_I
+    ]
     return maximum(real, eigvals(F / V))
 end
 
@@ -111,30 +121,38 @@ Schmidt's Bsal model with the larval `stage`, started at the disease-free equili
 `solve` returns series `t`, `adults`, `larvae`, `infectious` (adults), `larval_prevalence`,
 and `min_adults`, `mean_adults` and `final_adults` as fractions of `K`.
 """
-struct BsalLarvalProblem{P<:SchmidtParameters}
+struct BsalLarvalProblem{P <: SchmidtParameters}
     p::P
     stage::BsalLarvalStage
     I0::Float64
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-BsalLarvalProblem(p::SchmidtParameters, stage::BsalLarvalStage; I0 = 0.01,
-    tspan = (0.0, 10.0)) =
+BsalLarvalProblem(
+    p::SchmidtParameters, stage::BsalLarvalStage; I0 = 0.01,
+    tspan = (0.0, 10.0)
+) =
     BsalLarvalProblem(p, stage, float(I0), (float(tspan[1]), float(tspan[2])))
 
-to_ode_problem(prob::BsalLarvalProblem) = ODEProblem(bsal_larval_rhs!,
+to_ode_problem(prob::BsalLarvalProblem) = ODEProblem(
+    bsal_larval_rhs!,
     [float(prob.p.K), 0.0, prob.I0, disease_free_larvae(prob.p, prob.stage), 0.0], prob.tspan,
-    (prob.p, prob.stage))
+    (prob.p, prob.stage)
+)
 
-function CommonSolve.solve(prob::BsalLarvalProblem, alg = Tsit5(); dt = 0.01, abstol = 1e-10,
-        reltol = 1e-8, kwargs...)
+function CommonSolve.solve(
+        prob::BsalLarvalProblem, alg = Tsit5(); dt = 0.01, abstol = 1.0e-10,
+        reltol = 1.0e-8, kwargs...
+    )
     sol = solve(to_ode_problem(prob), alg; saveat = dt, abstol, reltol, kwargs...)
     SciMLBase.successful_retcode(sol) || error("Bsal larval model: solver failed")
     K = prob.p.K
     adults = [max(u[1], 0.0) + max(u[2], 0.0) + max(u[3], 0.0) for u in sol.u]
     larvae = [max(u[4], 0.0) + max(u[5], 0.0) for u in sol.u]
-    return (t = sol.t, adults = adults, larvae = larvae,
+    return (
+        t = sol.t, adults = adults, larvae = larvae,
         infectious = [max(u[3], 0.0) for u in sol.u],
         larval_prevalence = [l > 0 ? max(u[5], 0.0) / l : 0.0 for (u, l) in zip(sol.u, larvae)],
         min_adults = minimum(adults) / K, mean_adults = sum(adults) / length(adults) / K,
-        final_adults = adults[end] / K)
+        final_adults = adults[end] / K,
+    )
 end

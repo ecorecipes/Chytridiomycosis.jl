@@ -28,40 +28,46 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "parameters (Tables 1–2, compendium)" begin
         @test (p.b00, p.b10, p.b01, p.b11, p.b21, p.v01, p.c01) ==
-              (5.295, -2.595, 0.012, 0.799, 0.092, 5.92, -0.049)
+            (5.295, -2.595, 0.012, 0.799, 0.092, 5.92, -0.049)
         @test (p.b02, p.b12, p.b22, p.b03, p.b13, p.v03, p.c03) ==
-              (1.213, -0.472, -0.151, 0.642, 0.137, 0.59, 0.063)
+            (1.213, -0.472, -0.151, 0.642, 0.137, 0.59, 0.063)
         @test (p.s0, p.μA, p.μT, p.sT1, p.sT2, p.sT3) == (0.999, 1.0, 1487.036, 0.987, 0.997, 0.997)
         @test (p.pT1, p.pT2, p.pT3, p.mT1, p.mT2, p.mT3, p.pA, p.λ, p.K) ==
-              (1.0, 0.5, 0.0, 0.9, 0.9, 1.0, 0.25, 50.0, 5.0)
+            (1.0, 0.5, 0.0, 0.9, 0.9, 1.0, 0.25, 50.0, 5.0)
         @test isnan(p.ν) && p.Δt == 3.0 && time_unit(Wilber2017Parameters) === :day
         # the coded values round to Table 1
         @test pc.s0 ≈ 0.9^(1 / 122) && round(pc.s0; digits = 3) == p.s0
-        @test pc.sT1^122 ≈ 0.2 atol = 1e-5
-        @test pc.sT2^122 ≈ 0.7 atol = 1e-5
+        @test pc.sT1^122 ≈ 0.2 atol = 1.0e-5
+        @test pc.sT2^122 ≈ 0.7 atol = 1.0e-5
         @test round(pc.sT1; digits = 3) == p.sT1
         # Table 2
         @test (p.transmission, p.β0, p.β1) == (:zpool_dd, 5.29e-3, 7.52e-2)
-        for (tr, β0, β1) in ((:zpool, 1.09e-2, 0.0), (:zpool_fd, 5.77e-3, 0.627),
-                (:const, 8.07e-2, 0.0), (:const_dd, 4.18e-2, 5.25e-2), (:const_fd, 4.28e-2, 0.551))
+        for (tr, β0, β1) in (
+                (:zpool, 1.09e-2, 0.0), (:zpool_fd, 5.77e-3, 0.627),
+                (:const, 8.07e-2, 0.0), (:const_dd, 4.18e-2, 5.25e-2), (:const_fd, 4.28e-2, 0.551),
+            )
             r = Wilber2017Parameters(:wilber2017; transmission = tr)
             @test (r.β0, r.β1) == (β0, β1)
         end
-        @test [parameter_set(:wilber2017; set = s).WAIC for s in
-               ("const", "const_dd", "const_fd", "zpool", "zpool_dd", "zpool_fd")] ==
-              [401.1, 336.7, 336.6, 345.32, 301.18, 311.06]
-        @test all(r -> r.verified || r.symbol in (:surv_mean, :surv_sd, :cv_β0, :cv_β1),
-            parameter_records(:wilber2017))
+        @test [
+            parameter_set(:wilber2017; set = s).WAIC for s in
+                ("const", "const_dd", "const_fd", "zpool", "zpool_dd", "zpool_fd")
+        ] ==
+            [401.1, 336.7, 336.6, 345.32, 301.18, 311.06]
+        @test all(
+            r -> r.verified || r.symbol in (:surv_mean, :surv_sd, :cv_β0, :cv_β1),
+            parameter_records(:wilber2017)
+        )
         m = IPMMesh(:wilber2017)
         @test (m.lower, m.upper, m.n) == (-5.0, 18.0, 30)
         @test IPMMesh(:wilber2017; n = round(Int, q.mesh_n_R0)).n == 50
         # the survival z-score is not printed: it is the mean and sd of the 20 °C loads
         zs = Wilber2017Regression(:survival).zscore
-        @test zs.mean ≈ q.surv_mean rtol = 1e-12
-        @test zs.sd ≈ q.surv_sd rtol = 1e-12
+        @test zs.mean ≈ q.surv_mean rtol = 1.0e-12
+        @test zs.sd ≈ q.surv_sd rtol = 1.0e-12
         # on the raw ln load, Table 1's survival is close to the Wilber 2016 deposited fit
-        @test p.b00 - p.b10 * p.surv_mean / p.surv_sd ≈ 11.592 atol = 1e-3
-        @test p.b10 / p.surv_sd ≈ -0.8763 atol = 1e-4
+        @test p.b00 - p.b10 * p.surv_mean / p.surv_sd ≈ 11.592 atol = 1.0e-3
+        @test p.b10 / p.surv_sd ≈ -0.8763 atol = 1.0e-4
         k = IPMKernel(p; temperature = 20)
         @test k.survival(p.surv_mean) ≈ 1 / (1 + exp(-p.b00))
         @test k.uninfected_survival == p.s0
@@ -74,12 +80,14 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "zoospore survival (Woodhams et al. 2008 spline)" begin
         # R's smooth.spline (df = 4, λ = 2.5e-10) on the four death rates (per hour)
-        R = [0.00269999998379, 0.00271576046225, 0.00302663749366, 0.00396859239067,
-            0.00792451966134]
+        R = [
+            0.00269999998379, 0.00271576046225, 0.00302663749366, 0.00396859239067,
+            0.00792451966134,
+        ]
         ν = [zoospore_survival(p, T) for T in (4, 8, 12, 16, 20)]
         d = -log.(ν) ./ (24 * p.Δt)
-        @test all(abs.(d ./ R .- 1) .< 5e-4)       # R's spline is the interpolant up to its conditioning
-        @test ν[1] ≈ exp(-0.0027 * 72) rtol = 1e-12
+        @test all(abs.(d ./ R .- 1) .< 5.0e-4)       # R's spline is the interpolant up to its conditioning
+        @test ν[1] ≈ exp(-0.0027 * 72) rtol = 1.0e-12
         @test round.([zoospore_survival(p, T) for T in (4, 12, 20)]; digits = 3) == [0.823, 0.804, 0.565]
         @test issorted(ν; rev = true)
         @test zoospore_survival(Wilber2017Parameters(:wilber2017; ν = 0.05), 20) == 0.05
@@ -88,8 +96,8 @@ using LogDensityProblems: LogDensityProblems
 
     @testset "transmission functions (Table 2)" begin
         @test infection_probability(p; Z = 0, I = 0, A = 10) == 0
-        @test infection_probability(p; Z = 1e4, I = 2, A = 10) ≈
-              1 - exp(-(p.β0 * log(1e4 + 1) + p.β1 * 2) * 3)
+        @test infection_probability(p; Z = 1.0e4, I = 2, A = 10) ≈
+            1 - exp(-(p.β0 * log(1.0e4 + 1) + p.β1 * 2) * 3)
         pf = Wilber2017Parameters(:wilber2017; transmission = :zpool_fd)
         @test infection_probability(pf; Z = 0, I = 2, A = 4) ≈ 1 - exp(-pf.β1 * 0.5 * 3)
         @test infection_probability(pf; Z = 0, I = 0, A = 0) == 0
@@ -101,7 +109,7 @@ using LogDensityProblems: LogDensityProblems
     @testset "demography (Table 1, stable stages)" begin
         A = annual_demography_matrix(pc)
         @test round(population_growth_rate(A); digits = 2) == 1.46
-        @test population_growth_rate(A) ≈ 1.46328 atol = 1e-5
+        @test population_growth_rate(A) ≈ 1.46328 atol = 1.0e-5
         w = stable_distribution(A)
         @test round.(Int, 10 .* w ./ w[4]) == [85, 12, 3, 10]
         prob = HybridIPMProblem(pc; years = 3)
@@ -109,9 +117,15 @@ using LogDensityProblems: LogDensityProblems
         @test wilber2017_temperature()(0) ≈ 4 && wilber2017_temperature()(183) ≈ 20
         @test prob.u0 == vcat(85, 12, 3, 10, zeros(30), 0)
         # disease-free (no shedding): Ricker equilibrium of 10–15 adults (Table 1, K)
-        s = hybrid_summary(solve(HybridIPMProblem(C._with(pc; μT = 0.0); stochastic = false,
-            years = 25)))
-        a = s.adults[end-121:end]
+        s = hybrid_summary(
+            solve(
+                HybridIPMProblem(
+                    C._with(pc; μT = 0.0); stochastic = false,
+                    years = 25
+                )
+            )
+        )
+        a = s.adults[(end - 121):end]
         @test 10 <= minimum(a) && maximum(a) <= 15
         @test all(==(0), s.zoospores) && all(==(0), s.infected)
     end
@@ -120,16 +134,22 @@ using LogDensityProblems: LogDensityProblems
         # Appendix S2 eqn 16: SIS with a pool, one load class
         s0, sI, lI, ν, f, β0, β1, S = 0.99, 0.9, 0.2, 0.7, 5.0, 0.01, 0.05, 6.0
         d = DiscretizedIPM(IPMMesh(0, 1, 1), fill(sI * (1 - lI), 1, 1), [sI * lI], [1.0], s0)
-        r = reservoir_reproduction_number(d; host_transmission = S * β1,
-            pool_transmission = S * β0, shedding = f, pool_survival = ν)
+        r = reservoir_reproduction_number(
+            d; host_transmission = S * β1,
+            pool_transmission = S * β0, shedding = f, pool_survival = ν
+        )
         @test r.total ≈ s0 * S * β1 / (1 - sI * (1 - lI)) +
-                        s0 * S * β0 * f / ((1 - ν) * (1 - sI * (1 - lI)))
+            s0 * S * β0 * f / ((1 - ν) * (1 - sI * (1 - lI)))
         @test r.host ≈ basic_reproduction_number(d, S * β1)
         @test r.environment ≈ r.total - r.host
-        @test_throws DomainError reservoir_reproduction_number(d; host_transmission = 1,
-            pool_transmission = 1, shedding = 1, pool_survival = 1.0)
-        @test_throws DimensionMismatch reservoir_reproduction_number(d; host_transmission = [1, 2],
-            pool_transmission = 1, shedding = 1, pool_survival = 0.5)
+        @test_throws DomainError reservoir_reproduction_number(
+            d; host_transmission = 1,
+            pool_transmission = 1, shedding = 1, pool_survival = 1.0
+        )
+        @test_throws DimensionMismatch reservoir_reproduction_number(
+            d; host_transmission = [1, 2],
+            pool_transmission = 1, shedding = 1, pool_survival = 0.5
+        )
         # stochastic projection: means T n + F n; conservation without births or deaths
         T = [0.5 0.0 0.0; 0.3 0.9 0.0; 0.0 0.05 1.0]
         F = [0.0 0.0 2.0; 0.0 0.0 0.0; 0.0 0.0 0.0]
@@ -154,8 +174,8 @@ using LogDensityProblems: LogDensityProblems
         @test r1.total > r1.host > 0
         @test r1.invasion ≈ 1 - 1 / r1.total
         # plug-in values at Table 1/2 (the figure plots posterior medians; see the targets)
-        @test log(r1.total) ≈ 1.2311 atol = 1e-3
-        @test log(r1.host) ≈ 0.1668 atol = 1e-3
+        @test log(r1.total) ≈ 1.2311 atol = 1.0e-3
+        @test log(r1.host) ≈ 0.1668 atol = 1.0e-3
         r4 = basic_reproduction_number(p; temperature = 4, S = 4)
         @test log(r4.host) < 0 < log(r4.total)        # the pool lets Bd invade at 4 °C
         # the authors' R0 code omits Δt and sheds ln(eˣ + 1): the model as simulated gives far more
@@ -166,8 +186,10 @@ using LogDensityProblems: LogDensityProblems
         Ts = 4:0.5:20
         h = [basic_reproduction_number(p; temperature = T, S = 4).host for T in Ts]
         @test 16 <= Ts[argmax(h)] <= 19
-        @test_broken abs(log(basic_reproduction_number(p; temperature = 20, S = 4).host) -
-                         validation_target("wilber2017_fig2c_host_20C").published) < 0.03
+        @test_broken abs(
+            log(basic_reproduction_number(p; temperature = 20, S = 4).host) -
+                validation_target("wilber2017_fig2c_host_20C").published
+        ) < 0.03
         # ^ the figure is a posterior median over 500 draws, not the plug-in value; the median of
         #   draws from our refitted posteriors (scripts/wilber2017_fig2.jl) comes within 0.04
     end
@@ -177,7 +199,7 @@ using LogDensityProblems: LogDensityProblems
         sol = solve(prob)
         @test size(sol.u) == (35, 245) && length(sol.φ) == 244
         @test sol.t[end] == 732
-        @test all(>=(-1e-9), sol.u)
+        @test all(>=(-1.0e-9), sol.u)
         dp = to_discrete_problem(prob)
         du = similar(prob.u0)
         dp.f(du, prob.u0, nothing, 0.0)
@@ -188,9 +210,15 @@ using LogDensityProblems: LogDensityProblems
         @test s.zoospores[2] ≈ 100 * pc.μT
         @test maximum(s.prevalence[2:end]) > 0.5
         # without the removal term ψ the pool is (slightly) larger
-        s2 = hybrid_summary(solve(HybridIPMProblem(pc; years = 2, stochastic = false,
-            zoospore_removal = false)))
-        @test all(s2.zoospores .>= s.zoospores .- 1e-6) && s2.zoospores[end] > s.zoospores[end]
+        s2 = hybrid_summary(
+            solve(
+                HybridIPMProblem(
+                    pc; years = 2, stochastic = false,
+                    zoospore_removal = false
+                )
+            )
+        )
+        @test all(s2.zoospores .>= s.zoospores .- 1.0e-6) && s2.zoospores[end] > s.zoospores[end]
         # stochastic: integer states, seeded, mean of one step ≈ the deterministic step
         ps = HybridIPMProblem(pc; years = 1)
         a, b = solve(ps; rng = Xoshiro(5)), solve(ps; rng = Xoshiro(5))
@@ -229,13 +257,13 @@ using LogDensityProblems: LogDensityProblems
         @test parameter_names(Wilber2017Transmission(:const_dd)) == (:β0, :β1)
         @test LogDensityProblems.logdensity(m, [-0.1]) == -Inf
         @test LogDensityProblems.logdensity(m, [0.08]) ≈
-              sum(pointwise_loglikelihood(m, [0.08])) - log1p(0.08^2)
+            sum(pointwise_loglikelihood(m, [0.08])) - log1p(0.08^2)
         s = posterior_summary(m)
-        @test s.mean[1] ≈ 0.0807 atol = 5e-4                  # Table 2
+        @test s.mean[1] ≈ 0.0807 atol = 5.0e-4                  # Table 2
         @test s.waic ≈ 401.1 atol = 0.15
         sd = posterior_summary(Wilber2017Transmission(:const_dd); n = 50)
         @test s.mean[1] > sd.mean[1]
-        @test sd.mean ≈ [0.0418, 0.0525] atol = 6e-4
+        @test sd.mean ≈ [0.0418, 0.0525] atol = 6.0e-4
         @test sd.waic < s.waic - 60                          # density dependence fits better
         sv = posterior_summary(Wilber2017Regression(:survival); n = 80)
         @test sv.mean ≈ [5.295, -2.595] atol = 0.05          # Table 1, within Stan's MC error
@@ -248,7 +276,7 @@ using LogDensityProblems: LogDensityProblems
         @test round(fit_wilber2016().growth.coef.b11; digits = 3) == p.b11
         dr = posterior_draws(m, 2000; rng = Xoshiro(8))
         @test size(dr) == (2000, 1)
-        @test sum(dr) / 2000 ≈ s.mean[1] atol = 1e-3
+        @test sum(dr) / 2000 ≈ s.mean[1] atol = 1.0e-3
         @test_throws ArgumentError Wilber2017Transmission(:zpool)
         @test_throws ArgumentError Wilber2017Regression(:infection)
     end
@@ -271,14 +299,18 @@ using LogDensityProblems: LogDensityProblems
         y = [rand(rng) < 1 / (1 + exp(-(2x[1] - x[2]))) for x in eachrow(X)]
         w = sensitivity_weights(X, y).weights
         @test w[1] > 1.5 && -1.3 < w[2] < -0.7 && abs(w[3]) < 0.2
-        @test all(abs.(sensitivity_weights(X, y; C = 1e-4).weights) .< abs.(w))
+        @test all(abs.(sensitivity_weights(X, y; C = 1.0e-4).weights) .< abs.(w))
         r = extinction_sensitivity(pc; nsims = 6, years = 1, rng = Xoshiro(10))
-        @test r.names == (:b00, :b10, :b01, :b21, :b11, :v01, :c01, :b03, :b13, :v03, :c03,
-            :b02, :b22, :b12, :β0, :β1)
+        @test r.names == (
+            :b00, :b10, :b01, :b21, :b11, :v01, :c01, :b03, :b13, :v03, :c03,
+            :b02, :b22, :b12, :β0, :β1,
+        )
         @test size(r.X) == (6, 16) && length(r.extinct) == 6
         @test all(sign.(r.X) .== sign.([getfield(pc, s) for s in r.names])')
-        rz = extinction_sensitivity(Wilber2017Parameters(:wilber2017; transmission = :zpool);
-            nsims = 2, years = 1, rng = Xoshiro(11))
+        rz = extinction_sensitivity(
+            Wilber2017Parameters(:wilber2017; transmission = :zpool);
+            nsims = 2, years = 1, rng = Xoshiro(11)
+        )
         @test length(rz.names) == 15
     end
 end

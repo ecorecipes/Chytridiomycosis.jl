@@ -65,14 +65,14 @@ has no recovery or shedding rates. There is therefore no keyed constructor; see
 [`espira_parameters_from_efficiencies`](@ref) for the axes of Figs 3 and 4.
 """
 struct EspiraParameters
-    N::NTuple{2,Float64}
-    γ::NTuple{2,Float64}
-    κ::NTuple{2,Float64}
-    ρ::NTuple{2,Float64}
-    π::NTuple{2,Float64}
-    α::NTuple{2,Float64}
-    ε::NTuple{2,Float64}
-    θ::NTuple{2,Float64}
+    N::NTuple{2, Float64}
+    γ::NTuple{2, Float64}
+    κ::NTuple{2, Float64}
+    ρ::NTuple{2, Float64}
+    π::NTuple{2, Float64}
+    α::NTuple{2, Float64}
+    ε::NTuple{2, Float64}
+    θ::NTuple{2, Float64}
     μ::Float64
     function EspiraParameters(N, γ, κ, ρ, π, α, ε, θ, μ)
         pr(x) = (Float64(x[1]), Float64(x[2]))
@@ -93,8 +93,10 @@ _other(i) = 3 - i
 # pick-up rate of species i's pathogens by species i itself, κ_i ρ_i N_i/ε_i
 _self_pickup(p::EspiraParameters, i) = p.κ[i] * p.ρ[i] * p.N[i] / p.ε[i]
 # loss rate of pathogens in habitat i: pick-up by both species and decay
-_loss(p::EspiraParameters, i) = (j = _other(i);
-    _self_pickup(p, i) + p.θ[j] * p.κ[j] * p.ρ[j] * p.N[j] / p.ε[i] + p.μ)
+_loss(p::EspiraParameters, i) = (
+    j = _other(i);
+    _self_pickup(p, i) + p.θ[j] * p.κ[j] * p.ρ[j] * p.N[j] / p.ε[i] + p.μ
+)
 
 """
     pickup_efficiency(p::EspiraParameters) -> (η₁, η₂)
@@ -218,14 +220,18 @@ The paper prints no values. This constructor fixes `N = ρ = 1`, `γ = α = 1` a
 sets `κ_i ε_i⁻¹ = μ η_i/(1 - η_i)` so that eq. 4 gives `η_i`, and `π₂` so that eq. 5 gives
 `r`; `R0,C/R0,1` depends only on these quantities.
 """
-function espira_parameters_from_efficiencies(η1::Real, η2::Real, r::Real; θ₂::Real = 1.0,
-        ε = (1.0, 1.0), μ::Real = 1.0)
+function espira_parameters_from_efficiencies(
+        η1::Real, η2::Real, r::Real; θ₂::Real = 1.0,
+        ε = (1.0, 1.0), μ::Real = 1.0
+    )
     0 < η1 < 1 && 0 < η2 < 1 || throw(ArgumentError("η₁ and η₂ must lie in (0, 1)"))
     θ₁ = θ₂ * ε[2] / ε[1]
     θ₁ <= 1 || throw(ArgumentError("θ₁ = θ₂ ε₂/ε₁ = $θ₁ exceeds 1"))
     κ = (μ * η1 / (1 - η1) * ε[1], μ * η2 / (1 - η2) * ε[2])
-    return EspiraParameters(; N = (1, 1), γ = (1, 1), κ, ρ = (1, 1),
-        π = (1, r * η1 / η2), α = (1, 1), ε, θ = (θ₁, θ₂), μ)
+    return EspiraParameters(;
+        N = (1, 1), γ = (1, 1), κ, ρ = (1, 1),
+        π = (1, r * η1 / η2), α = (1, 1), ε, θ = (θ₁, θ₂), μ
+    )
 end
 
 function espira_rhs!(du, u, p::EspiraParameters, t)
@@ -257,10 +263,12 @@ as eq. 1 does. `solve(prob)` returns the `ODESolution`; [`to_ode_problem`](@ref)
 struct OverlappingHabitatProblem
     p::EspiraParameters
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function OverlappingHabitatProblem(p::EspiraParameters; I0 = (1.0, 0.0), E0 = (0.0, 0.0),
-        tspan = (0.0, 365.0))
+function OverlappingHabitatProblem(
+        p::EspiraParameters; I0 = (1.0, 0.0), E0 = (0.0, 0.0),
+        tspan = (0.0, 365.0)
+    )
     all(i -> 0 <= I0[i] <= p.N[i], 1:2) || throw(ArgumentError("need 0 ≤ I0 ≤ N"))
     all(>=(0), E0) || throw(ArgumentError("E0 must be non-negative"))
     u0 = Float64[p.N[1] - I0[1], p.N[2] - I0[2], I0[1], I0[2], 0, 0, E0[1], E0[2]]
@@ -270,8 +278,10 @@ end
 to_ode_problem(prob::OverlappingHabitatProblem) =
     ODEProblem(espira_rhs!, copy(prob.u0), prob.tspan, prob.p)
 
-CommonSolve.solve(prob::OverlappingHabitatProblem, alg = Tsit5(); abstol = 1e-10,
-    reltol = 1e-10, kwargs...) = solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)
+CommonSolve.solve(
+    prob::OverlappingHabitatProblem, alg = Tsit5(); abstol = 1.0e-10,
+    reltol = 1.0e-10, kwargs...
+) = solve(to_ode_problem(prob), alg; abstol, reltol, kwargs...)
 
 # ---- Helpers for the validation targets (not exported) ----
 
@@ -282,8 +292,10 @@ function _espira_random_parameters(rng::AbstractRNG; geometric::Bool = true)
     ε = ln()
     A = rand(rng) * min(ε...)
     θ = geometric ? (A / ε[1], A / ε[2]) : (rand(rng), rand(rng))
-    return EspiraParameters(; N = ln(2.0), γ = ln(), κ = ln(), ρ = ln(), π = ln(), α = ln(),
-        ε, θ, μ = exp(2 * randn(rng)))
+    return EspiraParameters(;
+        N = ln(2.0), γ = ln(), κ = ln(), ρ = ln(), π = ln(), α = ln(),
+        ε, θ, μ = exp(2 * randn(rng))
+    )
 end
 
 # Fraction of `n` random parameter sets for which `f(p)` holds.
@@ -293,15 +305,17 @@ function _espira_fraction(f; n::Integer = 2000, seed::Integer = 1, geometric::Bo
 end
 
 # R0,C/R0,1 on the axes of Figs 3 and 4.
-_espira_ratio(η1, η2, r; kw...) = (q = espira_parameters_from_efficiencies(η1, η2, r; kw...);
-    community_reproduction_number(q) / species_reproduction_numbers(q)[1])
+_espira_ratio(η1, η2, r; kw...) = (
+    q = espira_parameters_from_efficiencies(η1, η2, r; kw...);
+    community_reproduction_number(q) / species_reproduction_numbers(q)[1]
+)
 
 # R0,C/R0,1 for the configurations of Fig. 4 (θ₁ = θ₂ = θ, equal habitats), Fig. S1
 # (θ₁ = 1, θ₂ = θ: habitat 1 inside habitat 2) and Fig. S2 (θ₂ = 1, θ₁ = θ: habitat 2 inside
 # habitat 1), with ε₂ = 1 fixed as in the supplement.
 function _espira_panel_ratio(fig::Symbol, η1, η2, r, θ)
     θ1, θ2 = fig === :fig4 ? (θ, θ) : fig === :S1 ? (1.0, θ) : fig === :S2 ? (θ, 1.0) :
-             throw(ArgumentError("fig must be :fig4, :S1 or :S2"))
+        throw(ArgumentError("fig must be :fig4, :S1 or :S2"))
     return _espira_ratio(η1, η2, r; θ₂ = θ2, ε = (θ2 / θ1, 1.0))
 end
 
@@ -310,8 +324,12 @@ end
 function _espira_figure_difference(fig::Symbol)
     d = 0.0
     for θ in (0.1, 0.5, 0.9), η1 in (0.1, 0.5, 0.9), η2 in 0.01:0.02:0.99, r in 0.0:0.02:1.0
-        d = max(d, abs(_espira_panel_ratio(fig, η1, η2, r, θ) -
-                       _espira_panel_ratio(:fig4, η1, η2, r, θ)))
+        d = max(
+            d, abs(
+                _espira_panel_ratio(fig, η1, η2, r, θ) -
+                    _espira_panel_ratio(:fig4, η1, η2, r, θ)
+            )
+        )
     end
     return d
 end
@@ -321,11 +339,13 @@ end
 # of the pathogens of habitat 1 (PU day⁻¹).
 function _espira_worked_example(key::Symbol = :espira2022)
     v = parameter_set(key)
-    return (; λ1 = v.π1 * v.κρ1 * ((1 - v.θ1) * v.E1 + v.θ1 * (v.E1 + v.E2)),
+    return (;
+        λ1 = v.π1 * v.κρ1 * ((1 - v.θ1) * v.E1 + v.θ1 * (v.E1 + v.E2)),
         overlap = (v.θ1 * v.ε1, v.θ2 * v.ε2),
         removal_species1 = v.κρ1 * v.N1 * v.E1,
         removal_species2 = v.κρ2 * v.N2 * v.E1,
-        decay = v.ε1 * v.μ)
+        decay = v.ε1 * v.μ,
+    )
 end
 
 # The host block of F V⁻¹ exactly as printed in supplement eq. S12.
@@ -333,8 +353,10 @@ function _espira_S12(p::EspiraParameters)
     a(i) = p.κ[i] * p.ρ[i] * p.N[i]
     d1 = p.γ[1] * (a(1) + p.θ[2] * a(2) + p.μ * p.ε[1])
     d2 = p.γ[2] * (a(2) + p.θ[1] * a(1) + p.μ * p.ε[2])
-    return [p.α[1] * p.π[1] * a(1)/d1          p.α[2] * p.θ[1] * p.π[1] * a(1)/d2
-            p.α[1] * p.θ[2] * p.π[2] * a(2)/d1 p.α[2] * p.π[2] * a(2)/d2]
+    return [
+        p.α[1] * p.π[1] * a(1) / d1          p.α[2] * p.θ[1] * p.π[1] * a(1) / d2
+        p.α[1] * p.θ[2] * p.π[2] * a(2) / d1 p.α[2] * p.π[2] * a(2) / d2
+    ]
 end
 
 # The right-hand side of supplement eq. S17: dilution iff R0,2/R0,1 is below it.
@@ -342,5 +364,5 @@ function _espira_S17(p::EspiraParameters)
     a1, a2 = p.κ[1] * p.ρ[1] * p.N[1], p.κ[2] * p.ρ[2] * p.N[2]
     m = p.μ * p.ε[2]
     return 1 - (p.θ[2] * a2 + p.θ[1] * a1 + p.θ[2] * m) / (a2 + p.θ[1] * a1 + p.θ[2] * m) *
-               (m / (a2 + m))
+        (m / (a2 + m))
 end

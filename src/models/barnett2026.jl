@@ -122,29 +122,37 @@ end
 function BarnettParameters(key::Symbol; kwargs...)
     q = parameter_set(key)
     int(x) = round(Int, x)
-    base = (; tad_mort = q.tad_mort, meta_mort = q.meta_mort, t_movement = q.t_movement,
-            m_land = q.m_land, meta_start = int(q.meta_start), meta_prob = q.meta_prob,
-            meta_end = int(q.meta_end), last_day = int(q.last_day),
-            tadpoles_per_patch = int(q.tadpoles_per_patch),
-            infected_per_patch = int(q.infected_per_patch), init_load = int(q.init_load),
-            exposure = q.exposure, est = q.est, z_mort = q.z_mort, clearance = q.clearance,
-            shedding = q.shedding, self_reinfection = q.self_reinfection,
-            shed_own = q.shed_own, shed_neighbour = q.shed_neighbour_code, smax = q.smax,
-            s_k = q.s_k, v_efficacy = q.v_efficacy, relative_variation = q.relative_variation,
-            natural_imm = q.natural_imm, world_size = int(q.world_size),
-            pond_mean = q.pond_mean, pond_sd = q.pond_sd)
+    base = (;
+        tad_mort = q.tad_mort, meta_mort = q.meta_mort, t_movement = q.t_movement,
+        m_land = q.m_land, meta_start = int(q.meta_start), meta_prob = q.meta_prob,
+        meta_end = int(q.meta_end), last_day = int(q.last_day),
+        tadpoles_per_patch = int(q.tadpoles_per_patch),
+        infected_per_patch = int(q.infected_per_patch), init_load = int(q.init_load),
+        exposure = q.exposure, est = q.est, z_mort = q.z_mort, clearance = q.clearance,
+        shedding = q.shedding, self_reinfection = q.self_reinfection,
+        shed_own = q.shed_own, shed_neighbour = q.shed_neighbour_code, smax = q.smax,
+        s_k = q.s_k, v_efficacy = q.v_efficacy, relative_variation = q.relative_variation,
+        natural_imm = q.natural_imm, world_size = int(q.world_size),
+        pond_mean = q.pond_mean, pond_sd = q.pond_sd,
+    )
     return BarnettParameters(; merge(base, values(kwargs))...)
 end
 
 time_unit(::Type{<:BarnettParameters}) = :day
 
 with(p::BarnettParameters; kw...) =
-    BarnettParameters(; merge(NamedTuple(f => getfield(p, f) for f in fieldnames(BarnettParameters)),
-                              values(kw))...)
+    BarnettParameters(;
+    merge(
+        NamedTuple(f => getfield(p, f) for f in fieldnames(BarnettParameters)),
+        values(kw)
+    )...
+)
 
 function _check(p::BarnettParameters)
-    for f in (:tad_mort, :meta_mort, :t_movement, :m_land, :meta_prob, :est, :self_reinfection,
-              :shed_own, :shed_neighbour)
+    for f in (
+            :tad_mort, :meta_mort, :t_movement, :m_land, :meta_prob, :est, :self_reinfection,
+            :shed_own, :shed_neighbour,
+        )
         0 <= getfield(p, f) <= 1 || throw(ArgumentError("$f must lie in [0, 1]"))
     end
     0 <= p.infected_per_patch <= p.tadpoles_per_patch ||
@@ -183,8 +191,8 @@ end
 function _barnett_constant(e::Real)
     -1 <= e <= 1 || throw(ArgumentError("efficacy must lie in [0, 1]"))
     q = parameter_set(:barnett2026)
-    isapprox(e, -0.1; atol = 1e-9) && return q.c_decrease_10
-    isapprox(e, -1; atol = 1e-9) && return q.c_decrease_100
+    isapprox(e, -0.1; atol = 1.0e-9) && return q.c_decrease_10
+    isapprox(e, -1; atol = 1.0e-9) && return q.c_decrease_100
     return round(log1p(e); digits = 3)
 end
 
@@ -201,10 +209,12 @@ for a 10% and −16.118 for a 100% decrease). With `adverse = true` the directio
 combine modes; the authors' two-way runs used `coverage_two_way = 0.75` and no variation
 between hosts (`relative_variation = 0`).
 """
-function barnett_vaccine(modes::Pair{Symbol,<:Real}...; coverage::Real, adverse::Bool = false)
-    field = (infection = :c_est, transmission = :c_shedding, growth = :c_clear,
-             tolerance = :c_smax)
-    kw = Dict{Symbol,Float64}()
+function barnett_vaccine(modes::Pair{Symbol, <:Real}...; coverage::Real, adverse::Bool = false)
+    field = (
+        infection = :c_est, transmission = :c_shedding, growth = :c_clear,
+        tolerance = :c_smax,
+    )
+    kw = Dict{Symbol, Float64}()
     for (mode, e) in modes
         mode in BARNETT_MODES ||
             throw(ArgumentError("mode must be one of $BARNETT_MODES; got :$mode"))
@@ -241,8 +251,10 @@ struct BarnettABMProblem
     vaccine::BarnettVaccine
     save_daily::Bool
 end
-BarnettABMProblem(p::BarnettParameters, v::BarnettVaccine = BarnettVaccine();
-                  save_daily::Bool = false) = BarnettABMProblem(_check(p), v, save_daily)
+BarnettABMProblem(
+    p::BarnettParameters, v::BarnettVaccine = BarnettVaccine();
+    save_daily::Bool = false
+) = BarnettABMProblem(_check(p), v, save_daily)
 
 @inline _nlround(x) = floor(Int, x + 0.5)          # NetLogo's round
 
@@ -260,8 +272,12 @@ function _barnett_pond(p::BarnettParameters, rng::AbstractRNG)
     edge(q) = any(d -> (q[1] + d[1], q[2] + d[2]) ∉ pond, ((1, 0), (-1, 0), (0, 1), (0, -1)))
     per = sort!(filter(edge, collect(pond)))
     index = Dict(q => i for (i, q) in enumerate(per))
-    return [[index[(q[1] + a, q[2] + b)] for a in -1:1 for b in -1:1
-             if (a, b) != (0, 0) && haskey(index, (q[1] + a, q[2] + b))] for q in per]
+    return [
+        [
+            index[(q[1] + a, q[2] + b)] for a in -1:1 for b in -1:1
+                if (a, b) != (0, 0) && haskey(index, (q[1] + a, q[2] + b))
+        ] for q in per
+    ]
 end
 
 # Move a uniformly random subset of size k to the front of v.
@@ -310,8 +326,8 @@ function CommonSolve.solve(prob::BarnettABMProblem; rng::AbstractRNG = Random.de
         return nothing
     end
     function clear!(j)
-        n = trunc(Int, spn[j])
-        spn[j] = n > 0 ? rand(rng, Binomial(n, exp(-p.clearance * exp(v.c_clear * imm[j])))) : 0
+        n_spn = trunc(Int, spn[j])
+        spn[j] = n_spn > 0 ? rand(rng, Binomial(n_spn, exp(-p.clearance * exp(v.c_clear * imm[j])))) : 0
         if spn[j] == 0
             bd[j] = false
             imm[j] += p.natural_imm
@@ -447,24 +463,32 @@ function CommonSolve.solve(prob::BarnettABMProblem; rng::AbstractRNG = Random.de
         return length(x) >= 2 ? (median(x), sum(x) / length(x)) : (NaN, NaN)
     end
     all_, unv, vac = intensity(trues(n)), intensity(.!V), intensity(V)
-    res = (; survivors = n, prevalence = frac(count(inf), n),
-           unvaccinated_prevalence = frac(count(inf .& .!V), count(!, V)),
-           vaccinated_prevalence = frac(count(inf .& V), count(V)),
-           median_intensity = all_[1], mean_intensity = all_[2],
-           unvaccinated_median_intensity = unv[1], unvaccinated_mean_intensity = unv[2],
-           vaccinated_median_intensity = vac[1], vaccinated_mean_intensity = vac[2],
-           unvaccinated_fraction = frac(count(!, V), n), zoospore_density = density,
-           bd_death_fraction = frac(bd_deaths, bd_deaths + base_deaths),
-           realized_coverage = coverage, n_perimeter = P)
+    res = (;
+        survivors = n, prevalence = frac(count(inf), n),
+        unvaccinated_prevalence = frac(count(inf .& .!V), count(!, V)),
+        vaccinated_prevalence = frac(count(inf .& V), count(V)),
+        median_intensity = all_[1], mean_intensity = all_[2],
+        unvaccinated_median_intensity = unv[1], unvaccinated_mean_intensity = unv[2],
+        vaccinated_median_intensity = vac[1], vaccinated_mean_intensity = vac[2],
+        unvaccinated_fraction = frac(count(!, V), n), zoospore_density = density,
+        bd_death_fraction = frac(bd_deaths, bd_deaths + base_deaths),
+        realized_coverage = coverage, n_perimeter = P,
+    )
     prob.save_daily || return res
-    return merge(res, (; day = collect(1:p.last_day), tadpoles = d_tad, metamorphs = d_met,
-                       infected = d_inf, zoospores = d_zoo))
+    return merge(
+        res, (;
+            day = collect(1:p.last_day), tadpoles = d_tad, metamorphs = d_met,
+            infected = d_inf, zoospores = d_zoo,
+        )
+    )
 end
 
-const BARNETT_OUTPUTS = (:survivors, :prevalence, :unvaccinated_prevalence,
+const BARNETT_OUTPUTS = (
+    :survivors, :prevalence, :unvaccinated_prevalence,
     :vaccinated_prevalence, :median_intensity, :mean_intensity, :unvaccinated_median_intensity,
     :unvaccinated_mean_intensity, :vaccinated_median_intensity, :vaccinated_mean_intensity,
-    :unvaccinated_fraction, :zoospore_density, :bd_death_fraction)
+    :unvaccinated_fraction, :zoospore_density, :bd_death_fraction,
+)
 
 """
     barnett_summary(p::BarnettParameters, vaccine = BarnettVaccine(); nreps, rng) -> NamedTuple
@@ -474,17 +498,25 @@ Run `nreps` replicates (default `n_reps = 25` from the compendium) of
 `mean` and `median` (over the runs where an output is defined, as the authors' figure code
 does) and `dieoff`, the fraction of runs with no metamorph left.
 """
-function barnett_summary(p::BarnettParameters, vaccine::BarnettVaccine = BarnettVaccine();
+function barnett_summary(
+        p::BarnettParameters, vaccine::BarnettVaccine = BarnettVaccine();
         nreps::Integer = round(Int, parameter_set(:barnett2026).n_reps),
-        rng::AbstractRNG = Random.default_rng())
+        rng::AbstractRNG = Random.default_rng()
+    )
     nreps >= 1 || throw(ArgumentError("nreps must be at least 1"))
     prob = BarnettABMProblem(p, vaccine)
     rs = [solve(prob; rng) for _ in 1:nreps]
-    runs = NamedTuple{BARNETT_OUTPUTS}(Tuple([Float64(getfield(r, k)) for r in rs]
-                                             for k in BARNETT_OUTPUTS))
+    runs = NamedTuple{BARNETT_OUTPUTS}(
+        Tuple(
+            [Float64(getfield(r, k)) for r in rs]
+                for k in BARNETT_OUTPUTS
+        )
+    )
     stat(f) = map(x -> (y = filter(!isnan, x); isempty(y) ? NaN : f(y)), runs)
-    return (; runs, mean = stat(mean), median = stat(median),
-            dieoff = count(==(0), runs.survivors) / nreps, nreps = Int(nreps))
+    return (;
+        runs, mean = stat(mean), median = stat(median),
+        dieoff = count(==(0), runs.survivors) / nreps, nreps = Int(nreps),
+    )
 end
 
 """
@@ -503,20 +535,26 @@ Defaults: `nreps = n_reps = 25` scenario runs and `ncontrol = n_control = 250` c
 (compendium). Pass a precomputed `control` ([`barnett_summary`](@ref) of the unvaccinated
 model) to reuse it across scenarios.
 """
-function barnett_relative_change(p::BarnettParameters, vaccine::BarnettVaccine;
+function barnett_relative_change(
+        p::BarnettParameters, vaccine::BarnettVaccine;
         nreps::Integer = round(Int, parameter_set(:barnett2026).n_reps),
         ncontrol::Integer = round(Int, parameter_set(:barnett2026).n_control),
-        rng::AbstractRNG = Random.default_rng(), control = nothing)
+        rng::AbstractRNG = Random.default_rng(), control = nothing
+    )
     c = control === nothing ? barnett_summary(p; nreps = ncontrol, rng) : control
     s = barnett_summary(p, vaccine; nreps, rng)
     rel(a, b) = 100 * (a - b) / b
     u0 = 1 - vaccine.coverage
-    return (; survivors = rel(s.mean.survivors, c.median.survivors),
-            intensity = rel(s.mean.median_intensity, c.median.median_intensity),
-            prevalence = rel(s.mean.prevalence, c.median.prevalence),
-            zoospore_density = rel(s.mean.zoospore_density, c.median.zoospore_density),
-            unvaccinated_intensity = rel(s.mean.unvaccinated_median_intensity,
-                                         c.median.median_intensity),
-            unvaccinated_survival = u0 > 0 ? rel(s.mean.unvaccinated_fraction, u0) : NaN,
-            scenario = s, control = c)
+    return (;
+        survivors = rel(s.mean.survivors, c.median.survivors),
+        intensity = rel(s.mean.median_intensity, c.median.median_intensity),
+        prevalence = rel(s.mean.prevalence, c.median.prevalence),
+        zoospore_density = rel(s.mean.zoospore_density, c.median.zoospore_density),
+        unvaccinated_intensity = rel(
+            s.mean.unvaccinated_median_intensity,
+            c.median.median_intensity
+        ),
+        unvaccinated_survival = u0 > 0 ? rel(s.mean.unvaccinated_fraction, u0) : NaN,
+        scenario = s, control = c,
+    )
 end

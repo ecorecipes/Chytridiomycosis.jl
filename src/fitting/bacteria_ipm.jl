@@ -52,18 +52,22 @@ struct KnappJointModel
     ymesh::IPMMesh
     coupled::Bool
     base::BacteriaIPMParameters
-    cz_range::Tuple{Float64,Float64}
+    cz_range::Tuple{Float64, Float64}
 end
 
-function KnappJointModel(; coupled::Bool = true, temperature::Real = 15.0,
+function KnappJointModel(;
+        coupled::Bool = true, temperature::Real = 15.0,
         swabs::AbstractVector{KnappSwab} = load_knapp2022(),
         xmesh::IPMMesh = IPMMesh(-5.0, 18.0, 30), ymesh::IPMMesh = IPMMesh(0.0, 14.0, 20),
-        base::BacteriaIPMParameters = BacteriaIPMParameters(κ_survival = 0.0, κ_growth = 0.0))
+        base::BacteriaIPMParameters = BacteriaIPMParameters(κ_survival = 0.0, κ_growth = 0.0)
+    )
     tr = filter(s -> s.group === :treated && !isnan(s.bd), swabs)
     any(s -> s.day == 0, tr) || throw(ArgumentError("no day-0 swabs of treated frogs"))
     q = parameter_set(:longo2013)
-    return KnappJointModel(collect(tr), Float64(temperature), xmesh, ymesh, coupled, base,
-        (Float64(q.copies_per_zoospore_min), Float64(q.copies_per_zoospore_max)))
+    return KnappJointModel(
+        collect(tr), Float64(temperature), xmesh, ymesh, coupled, base,
+        (Float64(q.copies_per_zoospore_min), Float64(q.copies_per_zoospore_max))
+    )
 end
 
 parameter_names(m::KnappJointModel) = m.coupled ? _KJ_NAMES_COUPLED : _KJ_NAMES_BASE
@@ -80,8 +84,10 @@ function knapp_joint_params(m::KnappJointModel, x::AbstractVector)
     length(x) == LogDensityProblems.dimension(m) ||
         throw(DimensionMismatch("x must have length $(LogDensityProblems.dimension(m))"))
     lo, hi = log.(m.cz_range)
-    vals = (exp(x[1]), x[2], exp(x[3]), exp(x[4]), _logistic(x[5]),
-        exp(lo + (hi - lo) * _logistic(x[6])))
+    vals = (
+        exp(x[1]), x[2], exp(x[3]), exp(x[4]), _logistic(x[5]),
+        exp(lo + (hi - lo) * _logistic(x[6])),
+    )
     m.coupled && (vals = (vals..., x[7], x[8]))
     return NamedTuple{parameter_names(m)}(vals)
 end
@@ -103,9 +109,11 @@ end
 # Parameters and solution for x.
 function _knapp_joint_solve(m::KnappJointModel, x::AbstractVector)
     θ = knapp_joint_params(m, x)
-    p = with(m.base; decline = θ.decline, bath_mean = θ.bath_mean, bath_sd = θ.bath_sd,
+    p = with(
+        m.base; decline = θ.decline, bath_mean = θ.bath_mean, bath_sd = θ.bath_sd,
         σy = θ.σy, κ_growth = m.coupled ? θ.κ_growth : 0.0,
-        y50 = m.coupled ? θ.y50 : m.base.y50)
+        y50 = m.coupled ? θ.y50 : m.base.y50
+    )
     mesh = IPMMesh2D(m.xmesh, m.ymesh)
     R = _bipm_ranges(mesh)
     u0 = zeros(R.Z)
@@ -119,9 +127,11 @@ function _knapp_joint_solve(m::KnappJointModel, x::AbstractVector)
         end
     end
     u0 ./= sum(u0)
-    prob = BacteriaIPMProblem(p; temperature = m.temperature, xmesh = m.xmesh,
+    prob = BacteriaIPMProblem(
+        p; temperature = m.temperature, xmesh = m.xmesh,
         ymesh = m.ymesh, u0, days = 57, baths = [(day = 0, coverage = 1.0)],
-        transmission = :constant, φ = θ.φ)
+        transmission = :constant, φ = θ.φ
+    )
     return θ, solve(prob)
 end
 
@@ -145,14 +155,14 @@ function pointwise_loglikelihood(m::KnappJointModel, x::AbstractVector)
         (s.day > 0 && !isnan(s.jl)) || continue
         d = joint_load_distribution(sol, _knapp_joint_index(s.day))
         alive = d.uninfected_without + sum(d.uninfected) + sum(d.infected_without) +
-                sum(d.infected)
+            sum(d.infected)
         bdpos, jlpos = s.bd > 0, s.jl >= 1
         ix = bdpos ? _nearest_bin(m.xmesh, log(s.bd) - c) : 0
         iy = jlpos ? _nearest_bin(m.ymesh, log(s.jl)) : 0
         P = !bdpos && !jlpos ? d.uninfected_without :
             bdpos && !jlpos ? d.infected_without[ix] / hx :
             !bdpos && jlpos ? d.uninfected[iy] / hy : d.infected[ix, iy] / (hx * hy)
-        push!(out, log(max(P / alive, 0.0) + 1e-10))
+        push!(out, log(max(P / alive, 0.0) + 1.0e-10))
     end
     return out
 end
@@ -177,9 +187,11 @@ parameters, from `x0` and `starts − 1` points around it, each polished by a sm
 Returns `model`, `x`, `estimates` (natural scale), `loglik`, `aic`, `n` (swabs) and `logliks`
 (best of each start).
 """
-function maximum_likelihood(m::KnappJointModel; starts::Integer = 3, iters::Integer = 1500,
+function maximum_likelihood(
+        m::KnappJointModel; starts::Integer = 3, iters::Integer = 1500,
         spread::Real = 0.5, x0::AbstractVector = knapp_joint_start(m),
-        rng::AbstractRNG = Random.Xoshiro(1))
+        rng::AbstractRNG = Random.Xoshiro(1)
+    )
     f(x) = -LogDensityProblems.logdensity(m, x)
     best, bestf = copy(x0), Inf
     logliks = Float64[]
@@ -191,6 +203,8 @@ function maximum_likelihood(m::KnappJointModel; starts::Integer = 3, iters::Inte
         fx < bestf && ((best, bestf) = (x, fx))
     end
     k = length(best)
-    return (model = m, x = best, estimates = knapp_joint_params(m, best), loglik = -bestf,
-        aic = 2k + 2bestf, n = length(pointwise_loglikelihood(m, best)), logliks = logliks)
+    return (
+        model = m, x = best, estimates = knapp_joint_params(m, best), loglik = -bestf,
+        aic = 2k + 2bestf, n = length(pointwise_loglikelihood(m, best)), logliks = logliks,
+    )
 end

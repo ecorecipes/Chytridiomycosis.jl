@@ -23,7 +23,7 @@ end
 Path of the bundled Table 1 of DiRenzo et al. (2014) (CC BY 4.0; see
 `data/direnzo2014/README.md`).
 """
-direnzo2014_path() = joinpath(pkgdir(@__MODULE__), "data", "direnzo2014", "table1.csv")
+direnzo2014_path() = joinpath(_pkgdir(), "data", "direnzo2014", "table1.csv")
 
 """
     load_direnzo2014() -> Vector{DiRenzoFrog}
@@ -34,8 +34,12 @@ function load_direnzo2014()
     rows, col = _read_rows(direnzo2014_path())
     ip, id, ii, io = col("prior_exposure"), col("days_survived"), col("intensity_at_death"),
         col("output_at_death")
-    return [DiRenzoFrog(r[ip] == "Previous", parse(Float64, r[id]), parse(Float64, r[ii]),
-        parse(Float64, r[io])) for r in rows]
+    return [
+        DiRenzoFrog(
+            r[ip] == "Previous", parse(Float64, r[id]), parse(Float64, r[ii]),
+            parse(Float64, r[io])
+        ) for r in rows
+    ]
 end
 
 """
@@ -46,8 +50,10 @@ and output at death, each as a `NamedTuple` `(mean, se, min, max)`.
 """
 function direnzo_summary(frogs::AbstractVector{DiRenzoFrog} = load_direnzo2014())
     s(v) = (mean = mean(v), se = std(v) / sqrt(length(v)), min = minimum(v), max = maximum(v))
-    return (days = s([f.days for f in frogs]), intensity = s([f.intensity for f in frogs]),
-        output = s([f.output for f in frogs]))
+    return (
+        days = s([f.days for f in frogs]), intensity = s([f.intensity for f in frogs]),
+        output = s([f.output for f in frogs]),
+    )
 end
 
 """

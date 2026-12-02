@@ -35,7 +35,7 @@ Sporangial load with saturating clearance, `dS/dt = ι + (λ − σ + κ) S − 
 the pool feedback from `N` identical hosts (see [`pool_feedback`](@ref)); it is zero for a
 single host in a fixed pool.
 """
-struct LoadTipping{T<:Real}
+struct LoadTipping{T <: Real}
     ι::T
     λ::T
     σ::T
@@ -127,13 +127,13 @@ Smallest number of identical hosts per pool at which the low-load state is lost 
 It is at or above the Briggs threshold `host_density_threshold(p)`, and `Inf` if clearance
 holds at every density. Found by a scan and bisection on `N`.
 """
-function critical_host_number(p::BriggsParameters; c, h, ε = 0.0, Nmax = 1e6)
+function critical_host_number(p::BriggsParameters; c, h, ε = 0.0, Nmax = 1.0e6)
     runaway(N) = tipping_regime(LoadTipping(p; c, h, N, ε)) === :runaway
     lo = max(host_density_threshold(p), 0.0)
     isfinite(lo) || return Inf
     runaway(lo) && return lo
     runaway(Nmax) || return Inf
-    grid = exp.(range(log(max(lo, 1e-6)), log(Nmax); length = 4001))
+    grid = exp.(range(log(max(lo, 1.0e-6)), log(Nmax); length = 4001))
     i = findfirst(runaway, grid)
     a, b = i == 1 ? lo : grid[i - 1], grid[i]
     for _ in 1:80
@@ -147,7 +147,7 @@ end
 # Population simulation: N hosts, each with its own load, sharing one zoospore pool. This is
 # the Briggs ODE plus the clearance term and the outside input ε; hosts die at Smax.
 
-struct LoadTippingODEParams{P<:BriggsParameters}
+struct LoadTippingODEParams{P <: BriggsParameters}
     p::P
     hosts::BriggsHostState
     c::Vector{Float64}
@@ -194,8 +194,10 @@ vectors of per-host loads at the stable low state and at the unstable threshold 
 (empty when that state does not exist); `regime` is as in [`tipping_regime`](@ref). Needs
 `ηνf < σ` (no host runs away on its own). Found by a scan and bisection on `ι`.
 """
-function pooled_load_equilibria(p::BriggsParameters; c, h, ε = 0.0,
-        N::Integer = max(length(c), length(h)))
+function pooled_load_equilibria(
+        p::BriggsParameters; c, h, ε = 0.0,
+        N::Integer = max(length(c), length(h))
+    )
     cs, hs = per_host(c, N, "c"), per_host(h, N, "h")
     λ = p.η * p.ν * p.f
     λ < p.σ || throw(ArgumentError("needs ηνf < σ: otherwise a host can run away on its own"))
@@ -215,16 +217,22 @@ function pooled_load_equilibria(p::BriggsParameters; c, h, ε = 0.0,
     vals = F.(grid)
     none = Float64[]
     down = findfirst(<(0), vals)                     # first place the pool pulls ι down
-    down === nothing && return (regime = :runaway, ι_low = NaN, low = none,
-        ι_threshold = NaN, threshold = none)
+    down === nothing && return (
+        regime = :runaway, ι_low = NaN, low = none,
+        ι_threshold = NaN, threshold = none,
+    )
     ιlow = down > 1 ? refine(grid[down - 1], grid[down]) :
-           iszero(ι0) ? 0.0 : refine(ι0, grid[1])
+        iszero(ι0) ? 0.0 : refine(ι0, grid[1])
     up = findnext(>(0), vals, down)
-    up === nothing && return (regime = :stable, ι_low = ιlow, low = loads(ιlow),
-        ι_threshold = Inf, threshold = none)
+    up === nothing && return (
+        regime = :stable, ι_low = ιlow, low = loads(ιlow),
+        ι_threshold = Inf, threshold = none,
+    )
     ιthr = refine(grid[up - 1], grid[up])
-    return (regime = :bistable, ι_low = ιlow, low = loads(ιlow), ι_threshold = ιthr,
-        threshold = loads(ιthr))
+    return (
+        regime = :bistable, ι_low = ιlow, low = loads(ιlow), ι_threshold = ιthr,
+        threshold = loads(ιthr),
+    )
 end
 
 """
@@ -238,7 +246,7 @@ per host (hosts that differ in their defences). `Z0` defaults to the pool's quas
 state for `S0`. `solve` returns `(sol, death_time, alive)`, as for
 [`BriggsLoadProblem`](@ref).
 """
-struct LoadTippingProblem{P<:BriggsParameters,T}
+struct LoadTippingProblem{P <: BriggsParameters, T}
     p::P
     c::Vector{Float64}
     h::Vector{Float64}
@@ -247,22 +255,28 @@ struct LoadTippingProblem{P<:BriggsParameters,T}
     Z0::Float64
     tspan::T
 end
-function LoadTippingProblem(p::BriggsParameters; c, h, N::Integer, ε = 0.0, S0 = zeros(N),
-        Z0 = nothing, tspan = (0.0, 365.0))
+function LoadTippingProblem(
+        p::BriggsParameters; c, h, N::Integer, ε = 0.0, S0 = zeros(N),
+        Z0 = nothing, tspan = (0.0, 365.0)
+    )
     length(S0) == N || throw(ArgumentError("length(S0) must equal N"))
     cs, hs = per_host(c, N, "c"), per_host(h, N, "h")
     (all(>=(0), cs) && all(>(0), hs) && ε >= 0) ||
         throw(ArgumentError("need c ≥ 0, h > 0, ε ≥ 0"))
     Z = Z0 === nothing ? (ε + p.η * (1 - p.f) * sum(S0)) / (p.μ + p.γ * N / p.V) : Z0
-    return LoadTippingProblem(p, cs, hs, float(ε), collect(float.(S0)), float(Z),
-        float.(tspan))
+    return LoadTippingProblem(
+        p, cs, hs, float(ε), collect(float.(S0)), float(Z),
+        float.(tspan)
+    )
 end
 
 function to_ode_problem(prob::LoadTippingProblem)
     N = length(prob.S0)
     hosts = BriggsHostState(fill(true, N), fill(NaN, N))
-    return ODEProblem(load_tipping_rhs!, vcat(prob.S0, prob.Z0), prob.tspan,
-        LoadTippingODEParams(prob.p, hosts, prob.c, prob.h, prob.ε))
+    return ODEProblem(
+        load_tipping_rhs!, vcat(prob.S0, prob.Z0), prob.tspan,
+        LoadTippingODEParams(prob.p, hosts, prob.c, prob.h, prob.ε)
+    )
 end
 
 function CommonSolve.solve(prob::LoadTippingProblem, alg = Tsit5(); kwargs...)
@@ -283,8 +297,11 @@ tipping_up(m::LoadTipping, n) = m.ι + m.λ * n
 tipping_down(m::LoadTipping, n) = m.σ * n + m.c * n / (m.h + n)
 
 function require_single_host(m::LoadTipping)
-    iszero(m.κ) || throw(ArgumentError(
-        "the stochastic results are for one host in a fixed pool (κ = 0)"))
+    iszero(m.κ) || throw(
+        ArgumentError(
+            "the stochastic results are for one host in a fixed pool (κ = 0)"
+        )
+    )
     return nothing
 end
 
@@ -322,7 +339,7 @@ the unstable threshold in the `:bistable` regime and must be given otherwise. It
 approximation while runaway is rare. With `c = 0` it is the negative binomial of
 [`LoadBDI`](@ref).
 """
-function low_state_distribution(m::LoadTipping; nmax::Union{Nothing,Integer} = nothing)
+function low_state_distribution(m::LoadTipping; nmax::Union{Nothing, Integer} = nothing)
     require_single_host(m)
     m.ι > 0 || throw(ArgumentError("ι = 0: the load stays at zero"))
     if nmax === nothing
@@ -365,7 +382,7 @@ regression `heritability` (on the log scale).
 Bd), `median_c` (at the start of the year) and `mean_load` (survivors, end of season), and
 the final `c` of each host.
 """
-struct LoadTippingRecruitmentProblem{P<:BriggsParameters}
+struct LoadTippingRecruitmentProblem{P <: BriggsParameters}
     p::P
     c_median::Float64
     sdlog::Float64
@@ -379,17 +396,21 @@ struct LoadTippingRecruitmentProblem{P<:BriggsParameters}
     season::Float64
     N0::Int
 end
-function LoadTippingRecruitmentProblem(p::BriggsParameters; c_median, sdlog, h, K::Integer,
+function LoadTippingRecruitmentProblem(
+        p::BriggsParameters; c_median, sdlog, h, K::Integer,
         ε = 0.0, heritability = 0.0, recruits = 0.5, survival = 0.9, years::Integer = 50,
-        season = 365.0, N0::Integer = K)
+        season = 365.0, N0::Integer = K
+    )
     (c_median > 0 && sdlog >= 0 && h > 0 && ε >= 0 && recruits >= 0 && season > 0) ||
         throw(ArgumentError("need c_median, h, season > 0 and sdlog, ε, recruits ≥ 0"))
     (0 <= heritability <= 1 && 0 <= survival <= 1) ||
         throw(ArgumentError("heritability and survival must be in [0, 1]"))
     0 < N0 <= K || throw(ArgumentError("need 0 < N0 ≤ K"))
-    return LoadTippingRecruitmentProblem(p, float(c_median), float(sdlog), float(h), Int(K),
+    return LoadTippingRecruitmentProblem(
+        p, float(c_median), float(sdlog), float(h), Int(K),
         float(ε), float(heritability), float(recruits), float(survival), Int(years),
-        float(season), Int(N0))
+        float(season), Int(N0)
+    )
 end
 
 function recruit_clearance(prob::LoadTippingRecruitmentProblem, c_parent, rng)
@@ -398,22 +419,30 @@ function recruit_clearance(prob::LoadTippingRecruitmentProblem, c_parent, rng)
     return exp(h2 * log(c_parent) + (1 - h2) * log(prob.c_median) + noise * randn(rng))
 end
 
-function CommonSolve.solve(prob::LoadTippingRecruitmentProblem, alg = Tsit5();
-        rng::AbstractRNG = Random.default_rng(), abstol = 1e-6, reltol = 1e-6, kwargs...)
+function CommonSolve.solve(
+        prob::LoadTippingRecruitmentProblem, alg = Tsit5();
+        rng::AbstractRNG = Random.default_rng(), abstol = 1.0e-6, reltol = 1.0e-6, kwargs...
+    )
     p = prob.p
     c = [exp(log(prob.c_median) + prob.sdlog * randn(rng)) for _ in 1:prob.N0]
     S = zeros(prob.N0)
     Z = 0.0
-    out = (hosts = zeros(Int, prob.years), deaths = zeros(Int, prob.years),
-        median_c = fill(NaN, prob.years), mean_load = fill(NaN, prob.years))
+    out = (
+        hosts = zeros(Int, prob.years), deaths = zeros(Int, prob.years),
+        median_c = fill(NaN, prob.years), mean_load = fill(NaN, prob.years),
+    )
     for y in 1:prob.years
         n = length(c)
         n == 0 && break
         out.hosts[y] = n
         out.median_c[y] = sort(c)[(n + 1) ÷ 2]
-        r = solve(LoadTippingProblem(p; c, h = prob.h, N = n, ε = prob.ε, S0 = S, Z0 = Z,
-            tspan = (0.0, prob.season)), alg; abstol, reltol, save_everystep = false,
-            kwargs...)
+        r = solve(
+            LoadTippingProblem(
+                p; c, h = prob.h, N = n, ε = prob.ε, S0 = S, Z0 = Z,
+                tspan = (0.0, prob.season)
+            ), alg; abstol, reltol, save_everystep = false,
+            kwargs...
+        )
         SciMLBase.successful_retcode(r.sol) || error("load tipping: solver failed in year $y")
         out.deaths[y] = n - count(r.alive)
         final = r.sol.u[end]

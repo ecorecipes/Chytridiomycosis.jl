@@ -121,22 +121,26 @@ Base.@kwdef struct HeardParameters
     max_distance::Float64 = 1500.0
 end
 
-function HeardParameters(key::Symbol; species::Symbol = :raniformis,
+function HeardParameters(
+        key::Symbol; species::Symbol = :raniformis,
         epoch::Symbol = :contemporary, mets::Real = 24, mets_cv::Real = 0.5,
-        mortality_cv::Real = 0.5, survival::Symbol = :as_coded)
+        mortality_cv::Real = 0.5, survival::Symbol = :as_coded
+    )
     _heard_check(species, epoch)
     survival in (:as_coded, :as_printed) ||
         throw(ArgumentError("survival must be :as_coded or :as_printed; got :$survival"))
     v = parameter_set(key; set = _heard_set(species, epoch))
     S = survival === :as_coded ? v.adult_survival : v.adult_survival_printed
-    return HeardParameters(; adult_survival = S, subadult_survival = S, carrying_capacity = v.carrying_capacity,
+    return HeardParameters(;
+        adult_survival = S, subadult_survival = S, carrying_capacity = v.carrying_capacity,
         prop_dispersing = v.prop_dispersing, mets = Float64(mets),
         mets_cv = Float64(mets_cv), mortality_cv = Float64(mortality_cv),
         met_survival = v.met_survival, sex_ratio = v.sex_ratio,
         subadult_breeding_fraction = v.subadult_breeding_fraction,
         initial_fraction = v.initial_fraction, time_steps = round(Int, v.time_steps),
         cell_size = v.cell_size, distance_decay = v.distance_decay,
-        max_distance = v.max_distance)
+        max_distance = v.max_distance
+    )
 end
 
 time_unit(::Type{<:HeardParameters}) = :year
@@ -217,8 +221,10 @@ struct HeardMetapopulationProblem
     habitat::BitMatrix
     as_coded::Bool
 end
-HeardMetapopulationProblem(p::HeardParameters, habitat::AbstractMatrix{Bool};
-    as_coded::Bool = true) = HeardMetapopulationProblem(p, BitMatrix(habitat), as_coded)
+HeardMetapopulationProblem(
+    p::HeardParameters, habitat::AbstractMatrix{Bool};
+    as_coded::Bool = true
+) = HeardMetapopulationProblem(p, BitMatrix(habitat), as_coded)
 HeardMetapopulationProblem(p::HeardParameters, landscape::Integer; as_coded::Bool = true) =
     HeardMetapopulationProblem(p, heard2024_landscapes().habitat[landscape]; as_coded)
 
@@ -230,7 +236,7 @@ cell), `subadults` and `adults` (`(time_steps + 1) × n_patches` matrices of fem
 the initial state), `total` (females per year) and `extinct` (no female left at the end).
 """
 struct HeardMetapopulationSolution
-    patches::Vector{Tuple{Int,Int}}
+    patches::Vector{Tuple{Int, Int}}
     subadults::Matrix{Int}
     adults::Matrix{Int}
     total::Vector{Int}
@@ -244,7 +250,7 @@ function _heard_destinations(prob::HeardMetapopulationProblem, patches)
     p = prob.p
     nr, nc = size(prob.habitat)
     index = Dict(rc => i for (i, rc) in enumerate(patches))
-    out = Vector{Tuple{Vector{Int},Vector{Float64}}}(undef, length(patches))
+    out = Vector{Tuple{Vector{Int}, Vector{Float64}}}(undef, length(patches))
     for (i, (r, c)) in enumerate(patches)
         # steps' id2coord: row-major id; a last-column cell maps to column 0 of the next row
         r0, c0 = (prob.as_coded && c == nc) ? (r + 1, 0) : (r, c)
@@ -262,8 +268,10 @@ function _heard_destinations(prob::HeardMetapopulationProblem, patches)
 end
 
 # Multinomial draw of n over probabilities ∝ w (sequential binomials).
-function _heard_multinomial!(out::AbstractVector{Int}, rng::AbstractRNG, n::Integer,
-        w::AbstractVector{<:Real})
+function _heard_multinomial!(
+        out::AbstractVector{Int}, rng::AbstractRNG, n::Integer,
+        w::AbstractVector{<:Real}
+    )
     fill!(out, 0)
     rest = float(sum(w))
     left = Int(n)
@@ -282,8 +290,10 @@ function _heard_multinomial!(out::AbstractVector{Int}, rng::AbstractRNG, n::Inte
     return out
 end
 
-function CommonSolve.solve(prob::HeardMetapopulationProblem;
-        rng::AbstractRNG = Random.default_rng())
+function CommonSolve.solve(
+        prob::HeardMetapopulationProblem;
+        rng::AbstractRNG = Random.default_rng()
+    )
     p = prob.p
     nr, nc = size(prob.habitat)
     patches = [(r, c) for r in 1:nr for c in 1:nc if prob.habitat[r, c]]   # row-major, as R
@@ -314,7 +324,7 @@ function CommonSolve.solve(prob::HeardMetapopulationProblem;
             s, a = round(Int, ns[i]), round(Int, na[i])
             s + a == 0 && continue
             off = (Fs * s > 0 ? rand(rng, Poisson(Fs * s)) : 0) +
-                  (Fa * a > 0 ? rand(rng, Poisson(Fa * a)) : 0)
+                (Fa * a > 0 ? rand(rng, Poisson(Fa * a)) : 0)
             surv = rand(rng, Binomial(s, Ss)) + rand(rng, Binomial(a, Sa))
             ns[i], na[i] = off, surv
         end
@@ -352,15 +362,15 @@ function CommonSolve.solve(prob::HeardMetapopulationProblem;
             if N > 0
                 _heard_multinomial!(pool, rng, N, w)
                 ns .= pool[1:np]
-                na .= pool[np+1:end]
+                na .= pool[(np + 1):end]
             end
         else
             ns .= round.(ns)
             na .= round.(na)
         end
-        sub[t+1, :] .= round.(Int, ns)
-        ad[t+1, :] .= round.(Int, na)
-        total[t+1] = sum(sub[t+1, :]) + sum(ad[t+1, :])
+        sub[t + 1, :] .= round.(Int, ns)
+        ad[t + 1, :] .= round.(Int, na)
+        total[t + 1] = sum(sub[t + 1, :]) + sum(ad[t + 1, :])
     end
     return HeardMetapopulationSolution(patches, sub, ad, total, total[end] == 0)
 end
@@ -373,8 +383,10 @@ Fraction of simulations in which the metapopulation persists for `p.time_steps` 
 over the given landscapes ([`heard2024_landscapes`](@ref)) with `replicates` runs each (the
 paper runs one per scenario and landscape).
 """
-function heard_persistence(p::HeardParameters; landscapes = 1:20, replicates::Integer = 1,
-        as_coded::Bool = true, rng::AbstractRNG = Random.default_rng())
+function heard_persistence(
+        p::HeardParameters; landscapes = 1:20, replicates::Integer = 1,
+        as_coded::Bool = true, rng::AbstractRNG = Random.default_rng()
+    )
     L = heard2024_landscapes().habitat
     n = 0
     k = 0
@@ -395,10 +407,12 @@ Fraction of the paper's scenarios (`mets` × `mets_cv` × `mortality_cv` × land
 simulation each) in which the metapopulation persists. Any of the three grids can be
 replaced by a subset; `nothing` uses the full grid of [`heard_scenario_grid`](@ref).
 """
-function heard_persistence_grid(; species::Symbol = :raniformis,
+function heard_persistence_grid(;
+        species::Symbol = :raniformis,
         epoch::Symbol = :contemporary, mets = nothing, mets_cv = nothing,
         mortality_cv = nothing, landscapes = 1:20, as_coded::Bool = true,
-        rng::AbstractRNG = Random.default_rng())
+        rng::AbstractRNG = Random.default_rng()
+    )
     g = heard_scenario_grid()
     ms = mets === nothing ? g.mets : mets
     fs = mets_cv === nothing ? g.mets_cv : mets_cv
@@ -407,8 +421,10 @@ function heard_persistence_grid(; species::Symbol = :raniformis,
     n = 0
     k = 0
     for m in ms, f in fs, v in vs
-        p = HeardParameters(:heard2024; species, epoch, mets = m, mets_cv = f,
-            mortality_cv = v)
+        p = HeardParameters(
+            :heard2024; species, epoch, mets = m, mets_cv = f,
+            mortality_cv = v
+        )
         for l in landscapes
             n += !solve(HeardMetapopulationProblem(p, L[l]; as_coded); rng).extinct
             k += 1
@@ -428,11 +444,13 @@ CC BY 4.0; see `data/heard2024/README.md`): `:age_structure` (skeletochronology 
 `sample_landscapes.grd`) or `:connectivity` (their connectivity index).
 """
 function heard2024_path(file::Symbol = :age_structure)
-    names = (age_structure = "age_structure.csv", landscapes = "landscapes.csv",
-             connectivity = "landscape_connectivity.csv")
+    names = (
+        age_structure = "age_structure.csv", landscapes = "landscapes.csv",
+        connectivity = "landscape_connectivity.csv",
+    )
     haskey(names, file) ||
         throw(ArgumentError("file must be one of $(keys(names)); got :$file"))
-    return joinpath(pkgdir(@__MODULE__), "data", "heard2024", names[file])
+    return joinpath(_pkgdir(), "data", "heard2024", names[file])
 end
 
 """
@@ -462,7 +480,7 @@ end
 
 # ---- reference runs for the validation targets -----------------------------------------------
 
-const _HEARD2024_GRID = Dict{Tuple{Symbol,Symbol},Any}()
+const _HEARD2024_GRID = Dict{Tuple{Symbol, Symbol}, Any}()
 
 # The paper's full scenario grid (20,000 simulations) for one species and epoch, once per
 # session with a fixed seed. Loops in the order of heard_persistence_grid (mets, mets_cv,
@@ -470,25 +488,37 @@ const _HEARD2024_GRID = Dict{Tuple{Symbol,Symbol},Any}()
 # mortality_cv, landscape, persist), the overall persistence fraction and the fraction per
 # `mets` value.
 function _heard2024_reference_grid(species::Symbol, epoch::Symbol)
-    get!(_HEARD2024_GRID, (species, epoch)) do
+    return get!(_HEARD2024_GRID, (species, epoch)) do
         g = heard_scenario_grid()
         L = heard2024_landscapes().habitat
         rng = Random.Xoshiro(2024)
-        runs = NamedTuple{(:mets, :mets_cv, :mortality_cv, :landscape, :persist),
-                          Tuple{Float64,Float64,Float64,Int,Bool}}[]
+        runs = NamedTuple{
+            (:mets, :mets_cv, :mortality_cv, :landscape, :persist),
+            Tuple{Float64, Float64, Float64, Int, Bool},
+        }[]
         for m in g.mets, f in g.mets_cv, v in g.mortality_cv
-            p = HeardParameters(:heard2024; species, epoch, mets = m, mets_cv = f,
-                mortality_cv = v)
+            p = HeardParameters(
+                :heard2024; species, epoch, mets = m, mets_cv = f,
+                mortality_cv = v
+            )
             for l in eachindex(L)
                 ok = !solve(HeardMetapopulationProblem(p, L[l]); rng).extinct
-                push!(runs, (mets = m, mets_cv = f, mortality_cv = v, landscape = l,
-                             persist = ok))
+                push!(
+                    runs, (
+                        mets = m, mets_cv = f, mortality_cv = v, landscape = l,
+                        persist = ok,
+                    )
+                )
             end
         end
-        by = [count(r -> r.mets == m && r.persist, runs) / count(r -> r.mets == m, runs)
-              for m in g.mets]
-        (runs = runs, overall = count(r -> r.persist, runs) / length(runs), mets = g.mets,
-         by_mets = by)
+        by = [
+            count(r -> r.mets == m && r.persist, runs) / count(r -> r.mets == m, runs)
+                for m in g.mets
+        ]
+        (
+            runs = runs, overall = count(r -> r.persist, runs) / length(runs), mets = g.mets,
+            by_mets = by,
+        )
     end
 end
 
@@ -509,20 +539,24 @@ function _heard2024_glm(species::Symbol)
     Cm = z([post[i].mortality_cv for i in keep])
     Co = z(Float64[conn[post[i].landscape] for i in keep])
     y = Float64[post[i].persist for i in keep]
-    X = hcat(ones(length(y)), F, Cf, Cm, Co, F .* Cf, F .* Cm, F .* Co, Cf .* Cm, Cf .* Co,
-             Cm .* Co)
+    X = hcat(
+        ones(length(y)), F, Cf, Cm, Co, F .* Cf, F .* Cm, F .* Co, Cf .* Cm, Cf .* Co,
+        Cm .* Co
+    )
     β = zeros(size(X, 2))
     for _ in 1:50                                   # IRLS (Newton) for the logit link
         η = X * β
         μ = 1 ./ (1 .+ exp.(-η))
-        w = max.(μ .* (1 .- μ), 1e-12)
+        w = max.(μ .* (1 .- μ), 1.0e-12)
         step = (X' * (w .* X)) \ (X' * (y .- μ))
         β .+= step
-        maximum(abs, step) < 1e-10 && break
+        maximum(abs, step) < 1.0e-10 && break
     end
-    names = (:intercept, :fertility, :cv_fertility, :cv_mortality, :connectivity,
-             :fertility_cv_fertility, :fertility_cv_mortality, :fertility_connectivity,
-             :cv_fertility_cv_mortality, :cv_fertility_connectivity, :cv_mortality_connectivity)
+    names = (
+        :intercept, :fertility, :cv_fertility, :cv_mortality, :connectivity,
+        :fertility_cv_fertility, :fertility_cv_mortality, :fertility_connectivity,
+        :cv_fertility_cv_mortality, :cv_fertility_connectivity, :cv_mortality_connectivity,
+    )
     return NamedTuple{names}(Tuple(β))
 end
 

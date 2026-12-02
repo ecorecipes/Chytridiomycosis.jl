@@ -32,16 +32,18 @@ an infected class), and `mean_adults` and `final_adults` (fractions of the start
 adults, after `t_intro`), `peak_infected`, `pathogen_extinction` and `host_extinction` (times,
 or `NaN`).
 """
-struct StochasticNestedProblem{P<:SchmidtParameters}
+struct StochasticNestedProblem{P <: SchmidtParameters}
     model::NestedChytridProblem{P}
     area::Float64
     introduced::Int
     dt::Float64
     saveat::Float64
 end
-function StochasticNestedProblem(p::SchmidtParameters, biology::ChytridBiology,
+function StochasticNestedProblem(
+        p::SchmidtParameters, biology::ChytridBiology,
         treatment::MicrobiomeTreatment = MicrobiomeTreatment(); area = 20.0,
-        introduced::Integer = 1, dt = 1 / 1460, saveat = 1 / 52, kwargs...)
+        introduced::Integer = 1, dt = 1 / 1460, saveat = 1 / 52, kwargs...
+    )
     (area > 0 && introduced >= 0 && dt > 0 && saveat >= dt) ||
         throw(ArgumentError("need area > 0, introduced ≥ 0 and saveat ≥ dt > 0"))
     model = NestedChytridProblem(p, biology, treatment; kwargs...)
@@ -63,14 +65,14 @@ function CommonSolve.solve(prob::StochasticNestedProblem; rng::AbstractRNG = Ran
     susceptible_idx = [nested_index(s, τ, 1) for s in 1:2 for τ in 1:2]
     stages = m.treat === :adults ? (2,) : m.treat === :larvae ? (1,) : (1, 2)
 
-    events = Tuple{Float64,Symbol}[(t, :treat) for t in m.treat_times if t0 <= t < t1]
+    events = Tuple{Float64, Symbol}[(t, :treat) for t in m.treat_times if t0 <= t < t1]
     t0 <= m.t_intro < t1 && push!(events, (m.t_intro, :introduce))
     sort!(events; by = e -> (e[1], e[2] === :introduce))
 
     u = zeros(NESTED_Z)
     rates = [Float64[] for _ in 1:16]
     dests = [Int[] for _ in 1:16]
-    births = Tuple{Int,Float64}[]
+    births = Tuple{Int, Float64}[]
     Δ = zeros(Int, 16)
     ts, adults, infected = Float64[], Int[], Int[]
     pathogen_gone, host_gone = NaN, NaN
@@ -79,7 +81,8 @@ function CommonSolve.solve(prob::StochasticNestedProblem; rng::AbstractRNG = Ran
     adult_count() = sum(n[nested_index(2, τ, k)] for τ in 1:2, k in 1:4)
     infected_count() = sum(n[i] for i in infected_idx)
     function record!(t)
-        push!(ts, t); push!(adults, adult_count()); push!(infected, infected_count())
+        push!(ts, t); push!(adults, adult_count())
+        return push!(infected, infected_count())
     end
 
     t, next_save, e = t0, t0, 1
@@ -162,7 +165,9 @@ function CommonSolve.solve(prob::StochasticNestedProblem; rng::AbstractRNG = Ran
     record!(t)
     after = findall(>=(m.t_intro), ts)
     rel = adults[after] ./ max(adults0, 1)
-    return (t = ts, adults = adults, infected = infected,
+    return (
+        t = ts, adults = adults, infected = infected,
         mean_adults = sum(rel) / length(rel), final_adults = rel[end], peak_infected = peak,
-        pathogen_extinction = pathogen_gone, host_extinction = host_gone)
+        pathogen_extinction = pathogen_gone, host_extinction = host_gone,
+    )
 end

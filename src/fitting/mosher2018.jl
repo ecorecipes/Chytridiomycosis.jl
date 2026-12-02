@@ -31,32 +31,36 @@ site), `permanent` (1 permanent, 0 semi-permanent) and `region` (a label). `doy`
 of year of each survey (same shape as `toad`, `missing` allowed).
 """
 struct Mosher2018Data
-    toad::Array{Union{Missing,Int},3}
-    bd::Array{Union{Missing,Int},3}
+    toad::Array{Union{Missing, Int}, 3}
+    bd::Array{Union{Missing, Int}, 3}
     elevation::Vector{Float64}
-    doy::Array{Union{Missing,Float64},3}
+    doy::Array{Union{Missing, Float64}, 3}
     other_amphibians::Vector{Float64}
     permanent::Vector{Float64}
     region::Vector{String}
     sites::Vector{String}
 end
 
-function Mosher2018Data(; toad, bd, elevation = nothing, doy = missing,
-                        other_amphibians = nothing, permanent = nothing, region = nothing,
-                        sites = nothing)
+function Mosher2018Data(;
+        toad, bd, elevation = nothing, doy = missing,
+        other_amphibians = nothing, permanent = nothing, region = nothing,
+        sites = nothing
+    )
     size(toad) == size(bd) || throw(DimensionMismatch("toad and bd must have the same size"))
     n = size(toad, 1)
-    D = doy === missing ? fill!(Array{Union{Missing,Float64}}(undef, size(toad)), missing) :
-        convert(Array{Union{Missing,Float64},3}, doy)
+    D = doy === missing ? fill!(Array{Union{Missing, Float64}}(undef, size(toad)), missing) :
+        convert(Array{Union{Missing, Float64}, 3}, doy)
     size(D) == size(toad) || throw(DimensionMismatch("doy must have the size of toad"))
     vec_or(x, d) = x === nothing ? d : collect(x)
-    d = Mosher2018Data(convert(Array{Union{Missing,Int},3}, toad),
-                       convert(Array{Union{Missing,Int},3}, bd),
-                       float.(vec_or(elevation, zeros(n))), D,
-                       float.(vec_or(other_amphibians, zeros(n))),
-                       float.(vec_or(permanent, zeros(n))),
-                       string.(vec_or(region, fill("", n))),
-                       string.(vec_or(sites, string.(1:n))))
+    d = Mosher2018Data(
+        convert(Array{Union{Missing, Int}, 3}, toad),
+        convert(Array{Union{Missing, Int}, 3}, bd),
+        float.(vec_or(elevation, zeros(n))), D,
+        float.(vec_or(other_amphibians, zeros(n))),
+        float.(vec_or(permanent, zeros(n))),
+        string.(vec_or(region, fill("", n))),
+        string.(vec_or(sites, string.(1:n)))
+    )
     all(v -> length(v) == n, (d.elevation, d.other_amphibians, d.permanent, d.region, d.sites)) ||
         throw(DimensionMismatch("site covariates must have one entry per site"))
     return d
@@ -72,8 +76,11 @@ Directory holding the Mosher et al. (2018) Dryad files `boreal_toad_bd_histories
 """
 function mosher2018_path()
     p = _mosher2018_find()
-    p === nothing && throw(ArgumentError(
-        "Mosher et al. 2018 data not found in ENV[\"CHYTRIDIOMYCOSIS_MOSHER2018\"]"))
+    p === nothing && throw(
+        ArgumentError(
+            "Mosher et al. 2018 data not found in ENV[\"CHYTRIDIOMYCOSIS_MOSHER2018\"]"
+        )
+    )
     return p
 end
 
@@ -83,7 +90,7 @@ function _mosher2018_find()
     ok(d) = all(f -> isfile(joinpath(d, f)), MOSHER2018_FILES)
     e = get(ENV, "CHYTRIDIOMYCOSIS_MOSHER2018", "")
     isempty(e) || return isdir(e) && ok(e) ? e : nothing
-    d = joinpath(pkgdir(@__MODULE__), "data", "mosher2018")
+    d = joinpath(_pkgdir(), "data", "mosher2018")
     return ok(d) ? d : nothing
 end
 
@@ -115,10 +122,10 @@ function load_mosher2018(; dir::AbstractString = mosher2018_path(), drop_incompl
         throw(ArgumentError("the two files list different sites"))
     n = length(sites)
     rec(x) = x == "." ? missing : x == "1" ? 1 : x == "0" ? 0 :
-             throw(ArgumentError("unexpected record $x"))
-    toad = Array{Union{Missing,Int}}(undef, n, 10, 10)
+        throw(ArgumentError("unexpected record $x"))
+    toad = Array{Union{Missing, Int}}(undef, n, 10, 10)
     bd = similar(toad)
-    doy = Array{Union{Missing,Float64}}(missing, n, 10, 10)
+    doy = Array{Union{Missing, Float64}}(missing, n, 10, 10)
     for i in 1:n, y in 1:10, j in 1:10
         v = H[i + 2]
         toad[i, y, j] = rec(v[1 + 20(y - 1) + 2j - 1])
@@ -132,10 +139,12 @@ function load_mosher2018(; dir::AbstractString = mosher2018_path(), drop_incompl
     perm = [r[3] == "permanent" ? 1.0 : r[3] == "semi-permanent" ? 0.0 : NaN for r in Cv[2:end]]
     amph = [r[4] == "yes" ? 1.0 : r[4] == "no" ? 0.0 : NaN for r in Cv[2:end]]
     keep = drop_incomplete ? findall(i -> !isnan(perm[i]) && !isnan(amph[i]), 1:n) : collect(1:n)
-    return Mosher2018Data(; toad = toad[keep, :, :], bd = bd[keep, :, :],
+    return Mosher2018Data(;
+        toad = toad[keep, :, :], bd = bd[keep, :, :],
         elevation = [parse(Float64, Cv[i + 1][2]) for i in keep], doy = doy[keep, :, :],
         other_amphibians = amph[keep], permanent = perm[keep],
-        region = [Cv[i + 1][5] for i in keep], sites = sites[keep])
+        region = [Cv[i + 1][5] for i in keep], sites = sites[keep]
+    )
 end
 
 _m18_mean(x) = sum(x) / length(x)
@@ -171,20 +180,20 @@ Implements the `LogDensityProblems` interface (the log-likelihood on the logit s
 """
 struct Mosher2018Model
     data::Mosher2018Data
-    formulas::Dict{Symbol,Symbol}
-    intercept::Dict{Symbol,Int}
-    slopes::Dict{Symbol,Vector{Tuple{Int,Symbol}}}
+    formulas::Dict{Symbol, Symbol}
+    intercept::Dict{Symbol, Int}
+    slopes::Dict{Symbol, Vector{Tuple{Int, Symbol}}}
     names::Vector{String}
     elev::Vector{Float64}
     amph::Vector{Float64}
     perm::Vector{Float64}
-    region::Dict{Symbol,Vector{Float64}}
-    doy::Array{Float64,3}
-    codes::Array{Union{Missing,Int},3}
+    region::Dict{Symbol, Vector{Float64}}
+    doy::Array{Float64, 3}
+    codes::Array{Union{Missing, Int}, 3}
 end
 
 function Mosher2018Model(data::Mosher2018Data; additive::Bool = true, null::Bool = false, kw...)
-    f = Dict{Symbol,Symbol}(r => :const for r in MOSHER2018_RATES)
+    f = Dict{Symbol, Symbol}(r => :const for r in MOSHER2018_RATES)
     for (k, v) in kw
         k in MOSHER2018_RATES || throw(ArgumentError("unknown rate $k"))
         v in MOSHER2018_FORMULAS || throw(ArgumentError("unknown structure $v for $k"))
@@ -208,28 +217,30 @@ function Mosher2018Model(data::Mosher2018Data; additive::Bool = true, null::Bool
         [ismissing(x) ? 0.0 : (x - m) / s for x in data.doy]
     end
     names = ["ψA", "ψBA", "ψBa"]
-    intercept = Dict{Symbol,Int}()
-    slopes = Dict{Symbol,Vector{Tuple{Int,Symbol}}}()
+    intercept = Dict{Symbol, Int}()
+    slopes = Dict{Symbol, Vector{Tuple{Int, Symbol}}}()
     terms(form) = form === :const ? Symbol[] : form === :elev ? [:elev] :
-                  form === :elev2 ? [:elev, :elev2] : form === :doy ? [:doy] :
-                  form === :doy2 ? [:doy, :doy2] : form === :region ? sort(collect(keys(region))) :
-                  [form]
+        form === :elev2 ? [:elev, :elev2] : form === :doy ? [:doy] :
+        form === :doy2 ? [:doy, :doy2] : form === :region ? sort(collect(keys(region))) :
+        [form]
     pairof(r) = findfirst(pr -> r in pr, MOSHER2018_PAIRS)
     for r in MOSHER2018_RATES
         pi = pairof(r)
-        partner = pi === nothing ? nothing : (MOSHER2018_PAIRS[pi][1] === r ?
-                                               MOSHER2018_PAIRS[pi][2] : MOSHER2018_PAIRS[pi][1])
+        partner = pi === nothing ? nothing : (
+                MOSHER2018_PAIRS[pi][1] === r ?
+                MOSHER2018_PAIRS[pi][2] : MOSHER2018_PAIRS[pi][1]
+            )
         if null && r in vital && haskey(intercept, partner)
             intercept[r] = intercept[partner]
-            slopes[r] = Tuple{Int,Symbol}[]
+            slopes[r] = Tuple{Int, Symbol}[]
             names[intercept[r]] *= "=" * string(r)
             continue
         end
         push!(names, string(r))
         intercept[r] = length(names)
-        slopes[r] = Tuple{Int,Symbol}[]
+        slopes[r] = Tuple{Int, Symbol}[]
         share = additive && partner !== nothing && haskey(slopes, partner) &&
-                f[partner] === f[r] && f[r] !== :const
+            f[partner] === f[r] && f[r] !== :const
         for (k, term) in enumerate(terms(f[r]))
             if share
                 idx = slopes[partner][k][1]
@@ -242,8 +253,10 @@ function Mosher2018Model(data::Mosher2018Data; additive::Bool = true, null::Bool
         end
     end
     codes = [two_species_code(data.toad[i], data.bd[i]) for i in CartesianIndices(data.toad)]
-    return Mosher2018Model(data, f, intercept, slopes, names, elev, amph, perm, region, doy,
-                           codes)
+    return Mosher2018Model(
+        data, f, intercept, slopes, names, elev, amph, perm, region, doy,
+        codes
+    )
 end
 
 """
@@ -280,14 +293,18 @@ end
 The [`Mosher2018Parameters`](@ref) of one site at coefficients `θ` (detection at the
 covariates of the given survey).
 """
-function mosher2018_site_parameters(m::Mosher2018Model, θ::AbstractVector, i::Integer;
-                                    season::Integer = 1, survey::Integer = 1)
+function mosher2018_site_parameters(
+        m::Mosher2018Model, θ::AbstractVector, i::Integer;
+        season::Integer = 1, survey::Integer = 1
+    )
     rate(r) = _m18_rate(m, θ, r, i, season, survey)
     z = zero(rate(:pA))
-    return Mosher2018Parameters(; ψA = _expit(θ[1]), ψBA = _expit(θ[2]), ψBa = _expit(θ[3]),
+    return Mosher2018Parameters(;
+        ψA = _expit(θ[1]), ψBA = _expit(θ[2]), ψBa = _expit(θ[3]),
         γA = rate(:γA), γAB = rate(:γAB), γB = rate(:γB), γBA = rate(:γBA), εA = rate(:εA),
         εAB = rate(:εAB), εB = rate(:εB), εBA = rate(:εBA), pA = rate(:pA), rA = rate(:rA),
-        rBA = rate(:rBA), pB = z, rBa = z)
+        rBA = rate(:rBA), pB = z, rBa = z
+    )
 end
 
 """
@@ -299,16 +316,20 @@ original units (elevation in m, day of year), standardised as in the model. `reg
 region label (the first label alphabetically is the reference). Use it to draw the
 elevation curves of the paper's Fig. 5.
 """
-function mosher2018_parameters_at(m::Mosher2018Model, θ::AbstractVector; elevation::Real,
-                                  doy::Real = _m18_mean(collect(skipmissing(m.data.doy))),
-                                  other_amphibians::Real = 0, permanent::Real = 1,
-                                  region = nothing)
+function mosher2018_parameters_at(
+        m::Mosher2018Model, θ::AbstractVector; elevation::Real,
+        doy::Real = _m18_mean(collect(skipmissing(m.data.doy))),
+        other_amphibians::Real = 0, permanent::Real = 1,
+        region = nothing
+    )
     d = m.data
     zv(x, v) = (v - _m18_mean(x)) / _m18_sd(x)
     dv = collect(skipmissing(d.doy))
-    cov = Dict(:elev => zv(d.elevation, elevation), :amph => zv(d.other_amphibians, other_amphibians),
-               :perm => zv(d.permanent, permanent),
-               :doy => isempty(dv) ? 0.0 : zv(dv, doy))
+    cov = Dict(
+        :elev => zv(d.elevation, elevation), :amph => zv(d.other_amphibians, other_amphibians),
+        :perm => zv(d.permanent, permanent),
+        :doy => isempty(dv) ? 0.0 : zv(dv, doy)
+    )
     cov[:elev2] = cov[:elev]^2
     cov[:doy2] = cov[:doy]^2
     for k in keys(m.region)
@@ -322,10 +343,12 @@ function mosher2018_parameters_at(m::Mosher2018Model, θ::AbstractVector; elevat
         return _expit(η)
     end
     z = zero(rate(:pA))
-    return Mosher2018Parameters(; ψA = _expit(θ[1]), ψBA = _expit(θ[2]), ψBa = _expit(θ[3]),
+    return Mosher2018Parameters(;
+        ψA = _expit(θ[1]), ψBA = _expit(θ[2]), ψBa = _expit(θ[3]),
         γA = rate(:γA), γAB = rate(:γAB), γB = rate(:γB), γBA = rate(:γBA), εA = rate(:εA),
         εAB = rate(:εAB), εB = rate(:εB), εBA = rate(:εBA), pA = rate(:pA), rA = rate(:rA),
-        rBA = rate(:rBA), pB = z, rBa = z)
+        rBA = rate(:rBA), pB = z, rBa = z
+    )
 end
 
 """
@@ -339,15 +362,21 @@ function mosher2018_loglikelihood(m::Mosher2018Model, θ::AbstractVector)
     s = zero(eltype(φ0))
     for i in axes(m.codes, 1)
         rate(r) = _m18_rate(m, θ, r, i)
-        Φ = two_species_transition(; γA = rate(:γA), γAB = rate(:γAB), γB = rate(:γB),
-                                   γBA = rate(:γBA), εA = rate(:εA), εAB = rate(:εAB),
-                                   εB = rate(:εB), εBA = rate(:εBA))
+        Φ = two_species_transition(;
+            γA = rate(:γA), γAB = rate(:γAB), γB = rate(:γB),
+            γBA = rate(:γBA), εA = rate(:εA), εAB = rate(:εAB),
+            εB = rate(:εB), εBA = rate(:εBA)
+        )
         rBA = rate(:rBA)
         doy_dep = m.formulas[:pA] in (:doy, :doy2) || m.formulas[:rA] in (:doy, :doy2)
         D1 = two_species_detection(; pA = rate(:pA), rA = rate(:rA), rBA)
         emission = doy_dep ?
-            ((t, j) -> two_species_detection(; pA = _m18_rate(m, θ, :pA, i, t, j),
-                                             rA = _m18_rate(m, θ, :rA, i, t, j), rBA)) : D1
+            (
+                (t, j) -> two_species_detection(;
+                    pA = _m18_rate(m, θ, :pA, i, t, j),
+                    rA = _m18_rate(m, θ, :rA, i, t, j), rBA
+                )
+            ) : D1
         s += dynamic_occupancy_loglikelihood(φ0, Φ, emission, view(m.codes, i, :, :))
     end
     return s
@@ -362,20 +391,26 @@ boundary), `loglik`, `deviance` (`−2 loglik`), `k` (number of coefficients), `
 AICc sample size: site-years with at least one survey, our reading of Program MARK's
 default), `aicc` and `converged`.
 """
-function maximum_likelihood(m::Mosher2018Model; x0 = nothing, iters::Integer = 2000,
-                            gtol::Real = 1e-5)
+function maximum_likelihood(
+        m::Mosher2018Model; x0 = nothing, iters::Integer = 2000,
+        gtol::Real = 1.0e-5
+    )
     k = length(m.names)
     x = x0 === nothing ? zeros(k) : collect(float.(x0))
     nll(θ) = -mosher2018_loglikelihood(m, θ)
     r = _ms_bfgs(nll, x; iters, gtol)
     V, _ = _ms_vcov(-_ms_hessian(nll, r.x))
-    n = count(I -> any(!ismissing, view(m.codes, I[1], I[2], :)),
-              CartesianIndices((size(m.codes, 1), size(m.codes, 2))))
+    n = count(
+        I -> any(!ismissing, view(m.codes, I[1], I[2], :)),
+        CartesianIndices((size(m.codes, 1), size(m.codes, 2)))
+    )
     ll = -r.f
     aicc = -2ll + 2k + 2k * (k + 1) / (n - k - 1)
-    return (θ = r.x, names = m.names, se = [v >= 0 ? sqrt(v) : NaN for v in LinearAlgebra.diag(V)],
-            loglik = ll, deviance = -2ll, k = k, n = n, aicc = aicc,
-            converged = maximum(abs, r.gradient) < 10gtol)
+    return (
+        θ = r.x, names = m.names, se = [v >= 0 ? sqrt(v) : NaN for v in LinearAlgebra.diag(V)],
+        loglik = ll, deviance = -2ll, k = k, n = n, aicc = aicc,
+        converged = maximum(abs, r.gradient) < 10gtol,
+    )
 end
 
 # --- the published model set -----------------------------------------------------------------
@@ -394,18 +429,20 @@ day of year (shared slopes) and `rBA` linear in elevation.
 function mosher2018_models()
     e2 = (γAB = :elev2, γB = :elev2, γBA = :elev2, εAB = :elev2, εBA = :elev2)
     e1 = (γAB = :elev, γB = :elev, γBA = :elev, εAB = :elev, εBA = :elev)
-    return [(name = "γAB, γB, γBA, εAB, εBA (elev²)", rates = e2, null = false),
-            (name = "γAB, γB, γBA, εAB, εBA (elev)", rates = e1, null = false),
-            (name = "γB, γBA, εBA (elev²)", rates = (γB = :elev2, γBA = :elev2, εBA = :elev2), null = false),
-            (name = "γB, γBA, εBA (elev)", rates = (γB = :elev, γBA = :elev, εBA = :elev), null = false),
-            (name = "γB, γBA (elev)", rates = (γB = :elev, γBA = :elev), null = false),
-            (name = "εBA (elev)", rates = (εBA = :elev,), null = false),
-            (name = "γB, γBA, εBA (perm)", rates = (γB = :perm, γBA = :perm, εBA = :perm), null = false),
-            (name = "εBA (perm)", rates = (εBA = :perm,), null = false),
-            (name = "γAB (amph)", rates = (γAB = :amph,), null = false),
-            (name = "εBA (elev²)", rates = (εBA = :elev2,), null = false),
-            (name = "constant, state-dependent", rates = NamedTuple(), null = false),
-            (name = "null", rates = NamedTuple(), null = true)]
+    return [
+        (name = "γAB, γB, γBA, εAB, εBA (elev²)", rates = e2, null = false),
+        (name = "γAB, γB, γBA, εAB, εBA (elev)", rates = e1, null = false),
+        (name = "γB, γBA, εBA (elev²)", rates = (γB = :elev2, γBA = :elev2, εBA = :elev2), null = false),
+        (name = "γB, γBA, εBA (elev)", rates = (γB = :elev, γBA = :elev, εBA = :elev), null = false),
+        (name = "γB, γBA (elev)", rates = (γB = :elev, γBA = :elev), null = false),
+        (name = "εBA (elev)", rates = (εBA = :elev,), null = false),
+        (name = "γB, γBA, εBA (perm)", rates = (γB = :perm, γBA = :perm, εBA = :perm), null = false),
+        (name = "εBA (perm)", rates = (εBA = :perm,), null = false),
+        (name = "γAB (amph)", rates = (γAB = :amph,), null = false),
+        (name = "εBA (elev²)", rates = (εBA = :elev2,), null = false),
+        (name = "constant, state-dependent", rates = NamedTuple(), null = false),
+        (name = "null", rates = NamedTuple(), null = true),
+    ]
 end
 
 """
@@ -427,10 +464,16 @@ them sorted by AICc, each a `NamedTuple` with the fields of the fit plus `index`
 `Δaicc` and `weight` (Akaike weight within the set fitted). Keywords go to
 `maximum_likelihood`. Slow (minutes); `scripts/mosher2018_refit.jl` runs it.
 """
-function mosher2018_model_selection(data::Mosher2018Data = load_mosher2018();
-                                    models = 1:length(mosher2018_models()), kw...)
-    fits = [merge(maximum_likelihood(mosher2018_model(data, i); kw...),
-                  (index = i, name = mosher2018_models()[i].name)) for i in models]
+function mosher2018_model_selection(
+        data::Mosher2018Data = load_mosher2018();
+        models = 1:length(mosher2018_models()), kw...
+    )
+    fits = [
+        merge(
+            maximum_likelihood(mosher2018_model(data, i); kw...),
+            (index = i, name = mosher2018_models()[i].name)
+        ) for i in models
+    ]
     sort!(fits; by = f -> f.aicc)
     a0 = first(fits).aicc
     w = [exp(-(f.aicc - a0) / 2) for f in fits]
@@ -439,13 +482,17 @@ function mosher2018_model_selection(data::Mosher2018Data = load_mosher2018();
 end
 
 # Reference fits for the validation targets, cached for the session (each takes seconds).
-const _M18_CACHE = Dict{Any,Any}()
+const _M18_CACHE = Dict{Any, Any}()
 _mosher2018_reference_data() = get!(load_mosher2018, _M18_CACHE, :data)
 _mosher2018_reference_fit(i::Integer) =
     get!(() -> maximum_likelihood(mosher2018_model(_mosher2018_reference_data(), i)), _M18_CACHE, i)
 _mosher2018_constant_fit() =
-    get!(() -> (m = Mosher2018Model(_mosher2018_reference_data());
-                (model = m, fit = maximum_likelihood(m))), _M18_CACHE, :constant)
+    get!(
+    () -> (
+        m = Mosher2018Model(_mosher2018_reference_data());
+        (model = m, fit = maximum_likelihood(m))
+    ), _M18_CACHE, :constant
+)
 function _mosher2018_best_at(elevation::Real)
     m = mosher2018_model(_mosher2018_reference_data(), 1)
     return mosher2018_parameters_at(m, _mosher2018_reference_fit(1).θ; elevation)

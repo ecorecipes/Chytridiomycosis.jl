@@ -40,15 +40,19 @@ using LogDensityProblems
         @test !vr[("", :max_distance)] && !vr[("Lran_contemporary", :carrying_capacity)]
         @test vr[("Laur_historical", :adult_survival_printed)]
         # as printed (Results 3.1) versus as coded (simulation script)
-        @test HeardParameters(:heard2024; species = :aurea, epoch = :historical,
-            survival = :as_printed).adult_survival == 0.688
+        @test HeardParameters(
+            :heard2024; species = :aurea, epoch = :historical,
+            survival = :as_printed
+        ).adult_survival == 0.688
         @test HeardParameters(:heard2024; species = :aurea, epoch = :historical).adult_survival ==
-              0.673
+            0.673
         @test_throws ArgumentError HeardParameters(:heard2024; survival = :guessed)
         g = heard_scenario_grid()
         @test g.mets == 3:3:30 && length(g.mets_cv) == 10 && g.mortality_cv[end] ≈ 1.0
-        for (sp, ep, S) in ((:raniformis, :contemporary, "Lran_contemporary"),
-                            (:aurea, :historical, "Laur_historical"))
+        for (sp, ep, S) in (
+                (:raniformis, :contemporary, "Lran_contemporary"),
+                (:aurea, :historical, "Laur_historical"),
+            )
             p = HeardParameters(:heard2024; species = sp, epoch = ep)
             v = parameter_set(:heard2024; set = S)
             @test p.adult_survival == v.adult_survival == p.subadult_survival
@@ -66,13 +70,13 @@ using LogDensityProblems
         # with zero site effects the likelihood is a sum of geometric log pmfs
         Sf(i) = 1 / (1 + exp(-(θ[1] + θ[2] * m.species[i] + θ[3] * m.epoch[i])))
         ll = sum(logpdf(Geometric(1 - Sf(i)), m.age[i]) for i in eachindex(m.age))
-        @test heard_loglikelihood(m, θ) ≈ ll rtol = 1e-12
+        @test heard_loglikelihood(m, θ) ≈ ll rtol = 1.0e-12
         @test S.S_c_Lr ≈ 1 / (1 + exp(-(0.3 - 0.2 - 1.1)))
         # priors: Normal(0, 1/sqrt(0.001)) on α, β; σ uniform on (0, 10) through a logistic
         σ = 10 / (1 + exp(1.0))
         lp = sum(logpdf(Normal(0, 1 / sqrt(0.001)), x) for x in θ[1:3]) +
-             log(σ / 10 * (1 - σ / 10)) + 15 * logpdf(Normal(0, σ), 0.0)
-        @test LogDensityProblems.logdensity(m, θ) ≈ lp + ll rtol = 1e-10
+            log(σ / 10 * (1 - σ / 10)) + 15 * logpdf(Normal(0, σ), 0.0)
+        @test LogDensityProblems.logdensity(m, θ) ≈ lp + ll rtol = 1.0e-10
         @test_throws DimensionMismatch LogDensityProblems.logdensity(m, zeros(3))
         # one-group maximum likelihood is ā/(1 + ā): the geometric MLE
         a = m.age[(m.species .== 1) .& (m.epoch .== 1)]
@@ -82,16 +86,20 @@ using LogDensityProblems
         # a short posterior sample recovers the survivals the authors simulated with
         fit = solve(m; rng = Xoshiro(1), warmup = 2000, iterations = 8000, thin = 4)
         s = heard_survival_summary(fit)
-        for (k, set) in ((:S_c_Lr, "Lran_contemporary"), (:S_h_Lr, "Lran_historical"),
-                         (:S_c_La, "Laur_contemporary"), (:S_h_La, "Laur_historical"))
+        for (k, set) in (
+                (:S_c_Lr, "Lran_contemporary"), (:S_h_Lr, "Lran_historical"),
+                (:S_c_La, "Laur_contemporary"), (:S_h_La, "Laur_historical"),
+            )
             @test abs(s[k].mean - parameter_set(:heard2024; set).adult_survival) < 0.04
         end
         @test 0.4 < s.S_c_Lr.mean / s.S_h_Lr.mean < 0.6        # "a halving" (abstract)
     end
 
     @testset "Heard metapopulation" begin
-        p = HeardParameters(:heard2024; species = :raniformis, epoch = :contemporary,
-            mets = 24, mets_cv = 0.5, mortality_cv = 0.5)
+        p = HeardParameters(
+            :heard2024; species = :raniformis, epoch = :contemporary,
+            mets = 24, mets_cv = 0.5, mortality_cv = 0.5
+        )
         A = heard_projection_matrix(p)
         @test A ≈ [24 * 0.2 * 0.5 * 0.1 24 * 0.5 * 0.1; 0.319 0.319]
         @test heard_lambda(p) ≈ maximum(real, C.eigvals(A))
@@ -106,8 +114,10 @@ using LogDensityProblems
         H[3, 25] = H[4, 1] = H[3, 24] = true
         patches = [(r, c) for r in 1:25 for c in 1:25 if H[r, c]]
         for coded in (true, false)
-            dest = C._heard_destinations(HeardMetapopulationProblem(p, H; as_coded = coded),
-                patches)
+            dest = C._heard_destinations(
+                HeardMetapopulationProblem(p, H; as_coded = coded),
+                patches
+            )
             @test all(d -> sum(d[2]) ≈ 1, dest)
             i = findfirst(==((3, 25)), patches)
             j = findfirst(==((4, 1)), patches)
@@ -134,12 +144,16 @@ using LogDensityProblems
         @test size(sol1.adults, 2) == 1
         # pre-Bd survival persists far more often than post-Bd (abstract; archived outputs)
         rng = Xoshiro(5)
-        hist = heard_persistence_grid(; species = :raniformis, epoch = :historical,
+        hist = heard_persistence_grid(;
+            species = :raniformis, epoch = :historical,
             mets = [12], mets_cv = [0.3, 0.6], mortality_cv = [0.3, 0.6], landscapes = 15:20,
-            rng)
-        cont = heard_persistence_grid(; species = :raniformis, epoch = :contemporary,
+            rng
+        )
+        cont = heard_persistence_grid(;
+            species = :raniformis, epoch = :contemporary,
             mets = [12], mets_cv = [0.3, 0.6], mortality_cv = [0.3, 0.6], landscapes = 15:20,
-            rng)
+            rng
+        )
         @test hist > 0.8 && cont < 0.1
         @test 0 <= heard_persistence(p; landscapes = 18:20, rng) <= 1
         @test 0 <= heard_persistence(p; landscapes = 18:20, as_coded = false, rng) <= 1

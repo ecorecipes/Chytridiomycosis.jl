@@ -40,12 +40,12 @@ using Random: Xoshiro
     for ind in prob.inds[[1, 50, 300, 500, end]]
         tot = 0.0
         sexes = ind.sex === missing ? ((1, prob.female_fraction), (0, 1 - prob.female_fraction)) :
-                ((ind.sex, 1.0),)
+            ((ind.sex, 1.0),)
         for (a, u) in enumerate(gh.individual[1]), (b, e) in enumerate(gh.detection[1]),
-            (sx, ps) in sexes
+                (sx, ps) in sexes
             init, Ps, L = Chytridiomycosis._h23_hmm(prob, θ, ind, u, exp(θ[26]) * e, sx)
             tot += gh.individual[2][a] * gh.detection[2][b] * ps *
-                   exp(hmm_loglikelihood(init, Ps, L))
+                exp(hmm_loglikelihood(init, Ps, L))
         end
         @test Chytridiomycosis._h23_loglik(prob, θ, ind, gh) ≈ log(tot)
     end
@@ -72,8 +72,8 @@ using Random: Xoshiro
         @test isfile(hollanders2023_refit_path())
         f = hollanders2023_fit()
         @test f.problem.names == CTMultistateProblem().names
-        @test LogDensityProblems.logdensity(f.problem, f.θ) ≈ f.loglik atol = 1e-6
-        @test maximum(abs, f.gradient) < 1e-2
+        @test LogDensityProblems.logdensity(f.problem, f.θ) ≈ f.loglik atol = 1.0e-6
+        @test maximum(abs, f.gradient) < 1.0e-2
         @test all(isfinite, f.vcov) && all(>(0), [f.vcov[j, j] for j in axes(f.vcov, 1)])
     end
 end

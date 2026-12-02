@@ -22,12 +22,14 @@ q = parameter_set(:drawert2017)
 strategies = drawert_interventions()
 sample_ids, _, group_of = stratified_sample(pts, BASELINE_SIZES)
 pick(g, n) = filter(id -> group_of[id] === g, sample_ids)[1:n]
-sample_points = vcat(pick(:B, 6), pick(:C, 20), pick(:D, 40),
-                     [round(Int, parameter_set(:drawert2017; set = "groupA").point_id)])
+sample_points = vcat(
+    pick(:B, 6), pick(:C, 20), pick(:D, 40),
+    [round(Int, parameter_set(:drawert2017; set = "groupA").point_id)]
+)
 grid_points = [round(Int, parameter_set(:drawert2017; set = s).point_id) for s in ("groupC", "groupD")]
 
 # (id, set, strategy index (0 = none, -1 = placebo), as_coded)
-jobs = Tuple{Int,String,Int,Bool}[]
+jobs = Tuple{Int, String, Int, Bool}[]
 for id in grid_points
     push!(jobs, (id, "grid", 0, false))
     for k in eachindex(strategies)
@@ -46,15 +48,19 @@ for id in sample_points
     push!(jobs, (id, "sample", -1, false))
 end
 path = joinpath(OUTDIR, "interventions_sample.csv")
-done = Set((parse(Int, r["id"]), r["set"], parse(Int, r["strategy"]), parsebool(r["as_coded"]))
-           for r in read_rows(path))
+done = Set(
+    (parse(Int, r["id"]), r["set"], parse(Int, r["strategy"]), parsebool(r["as_coded"]))
+        for r in read_rows(path)
+)
 filter!(j -> !(j in done), jobs)
 sort!(jobs; by = j -> -pts[j[1]].simulation_time)
 println(length(jobs), " ensembles to run on ", Threads.nthreads(), " threads")
 
-header = ["id", "authors_group", "set", "strategy", "kind", "day", "fraction", "as_coded",
-          "mean_surviving", "std_surviving", "frac_frogs_extinct", "frac_fungus_extinct",
-          "frac_persistence", "seconds"]
+header = [
+    "id", "authors_group", "set", "strategy", "kind", "day", "fraction", "as_coded",
+    "mean_surviving", "std_surviving", "frac_frogs_extinct", "frac_fungus_extinct",
+    "frac_persistence", "seconds",
+]
 lk = ReentrantLock()
 Threads.@threads :dynamic for (id, set, k, coded) in jobs
     p = DrawertParameters(:drawert2017; point = id)
@@ -63,9 +69,15 @@ Threads.@threads :dynamic for (id, set, k, coded) in jobs
     prob = DrawertIBMProblem(p; intervention = iv, as_coded = coded)
     t = @elapsed s = drawert_summary(prob; rng = point_rng(id, arm))
     kind = k == -1 ? "placebo" : k == 0 ? "none" : string(iv.kind)
-    append_row(path, header, fmt.([id, group_of[id], set, k, kind, k > 0 ? iv.day : 0,
-        k > 0 ? iv.fraction : 0, coded, s.mean_surviving, s.std_surviving,
-        s.frac_frogs_extinct, s.frac_fungus_extinct, s.frac_persistence, t]), lk)
+    append_row(
+        path, header, fmt.(
+            [
+                id, group_of[id], set, k, kind, k > 0 ? iv.day : 0,
+                k > 0 ? iv.fraction : 0, coded, s.mean_surviving, s.std_surviving,
+                s.frac_frogs_extinct, s.frac_fungus_extinct, s.frac_persistence, t,
+            ]
+        ), lk
+    )
     @printf("point %4d %-6s %-17s %s: %.1f s\n", id, set, kind, coded ? "coded" : "", t)
     flush(stdout)
 end

@@ -269,17 +269,21 @@ in yr⁻¹). With `tf = DensityDependent(p.β)` the problem is the same as
 newts in 1-m² tanks over days; their values are not on the scale of this model and are not
 transferred to it here.
 """
-struct TransmissionSLIProblem{P<:SchmidtParameters,F<:TransmissionFunction}
+struct TransmissionSLIProblem{P <: SchmidtParameters, F <: TransmissionFunction}
     p::P
     tf::F
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function TransmissionSLIProblem(p::SchmidtParameters, tf::TransmissionFunction;
-        u0 = [p.K, zero(p.K), 0.01], tspan = (0.0, 1.0))
+function TransmissionSLIProblem(
+        p::SchmidtParameters, tf::TransmissionFunction;
+        u0 = [p.K, zero(p.K), 0.01], tspan = (0.0, 1.0)
+    )
     length(u0) == 3 || throw(ArgumentError("u0 must be [S, L, I]"))
-    return TransmissionSLIProblem(p, tf, collect(float.(u0)),
-        (Float64(tspan[1]), Float64(tspan[2])))
+    return TransmissionSLIProblem(
+        p, tf, collect(float.(u0)),
+        (Float64(tspan[1]), Float64(tspan[2]))
+    )
 end
 
 function transmission_sli_rhs!(du, u, q, t)
@@ -320,14 +324,16 @@ dp_S/dt = φ(S+1, N−S−1, N) p_{S+1} − φ(S, N−S, N) p_S,     p_{S0}(0) =
 at one time from the matrix exponential, which is what the likelihood uses. The time unit
 is that of `tf` (days for Tompros et al.).
 """
-struct SusceptibleChainProblem{F<:TransmissionFunction}
+struct SusceptibleChainProblem{F <: TransmissionFunction}
     tf::F
     S0::Int
     I0::Int
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function SusceptibleChainProblem(tf::TransmissionFunction, S0::Integer, I0::Integer;
-        tspan = (0.0, 5.0))
+function SusceptibleChainProblem(
+        tf::TransmissionFunction, S0::Integer, I0::Integer;
+        tspan = (0.0, 5.0)
+    )
     S0 >= 0 && I0 >= 0 || throw(ArgumentError("S0 and I0 must be non-negative"))
     return SusceptibleChainProblem(tf, Int(S0), Int(I0), (Float64(tspan[1]), Float64(tspan[2])))
 end
@@ -382,8 +388,10 @@ closed population that starts with `S0` susceptible and `I0` infected hosts
 
 The two agree to about `10⁻¹²`; the authors integrated the master equation with `lsoda`.
 """
-function susceptible_distribution(tf::TransmissionFunction, S0::Integer, I0::Integer, t::Real;
-        method::Symbol = :auto)
+function susceptible_distribution(
+        tf::TransmissionFunction, S0::Integer, I0::Integer, t::Real;
+        method::Symbol = :auto
+    )
     method in (:auto, :exp, :uniformization) ||
         throw(ArgumentError("method must be :auto, :exp or :uniformization"))
     S0 == 0 && return [1.0]
@@ -407,7 +415,7 @@ function _uniformized(r::Vector{Float64}, q::Float64, t::Float64)
     cum = weight
     k = 0
     kmax = ceil(Int, qt + 12sqrt(qt) + 40)
-    while k < kmax && 1 - cum > 1e-16
+    while k < kmax && 1 - cum > 1.0e-16
         # v ← P v with P = I + A/q (A bidiagonal: diagonal −r, superdiagonal r[i+1])
         for i in 1:n
             w[i] = (1 - r[i] / q) * v[i] + (i < n ? r[i + 1] / q * v[i + 1] : 0.0)
@@ -475,8 +483,10 @@ time_unit(::Type{<:MalagonParameters}) = :day
 
 const MALAGON_HABITATS = (simple = "simple", complex = "complex")
 
-function MalagonParameters(key::Symbol; habitat::Symbol = :simple, disease_state::Integer = 12,
-        cohabitation::Integer = 10, mortality::Symbol = :published)
+function MalagonParameters(
+        key::Symbol; habitat::Symbol = :simple, disease_state::Integer = 12,
+        cohabitation::Integer = 10, mortality::Symbol = :published
+    )
     haskey(MALAGON_HABITATS, habitat) ||
         throw(ArgumentError("habitat must be :simple or :complex; got :$habitat"))
     disease_state in (12, 18, 24) || throw(ArgumentError("disease_state must be 12, 18 or 24"))
@@ -493,8 +503,10 @@ function MalagonParameters(key::Symbol; habitat::Symbol = :simple, disease_state
     row = "$(h)_day$(disease_state)_$(cohabitation)min"
     d = mortality === :published ? rec(:d, "").value :
         1 / in_time_unit(rec(:death_time_code, ""), :day)
-    return MalagonParameters(; β = rec(:β, row).value, c = rec(:c, h).value,
-        K = rec(:K, h).value, γ = rec(:γ, row).value, d = d)
+    return MalagonParameters(;
+        β = rec(:β, row).value, c = rec(:c, h).value,
+        K = rec(:K, h).value, γ = rec(:γ, row).value, d = d
+    )
 end
 
 HollingContact(p::MalagonParameters) = HollingContact(p.β, p.c, p.K)
@@ -506,7 +518,7 @@ Contacts per newt per unit time at density `N` under the Holling type II functio
 `f(N) = c N / (K + N)` of Malagon et al. (2020). `p` is a [`MalagonParameters`](@ref)
 (contacts newt⁻¹ day⁻¹) or a [`HollingContact`](@ref).
 """
-contact_rate(p::Union{MalagonParameters,HollingContact}, N) = p.c * N / (p.K + N)
+contact_rate(p::Union{MalagonParameters, HollingContact}, N) = p.c * N / (p.K + N)
 
 """
     CohabitationProblem(p::MalagonParameters; N = 133, introduced = N/2,
@@ -543,22 +555,26 @@ introduction of *one* infected newt. The code instead simulates this cohabitatio
 experiment, with 66.5 infected newts per 66.5 susceptibles for 10 minutes, and no
 transmission afterwards.
 """
-struct CohabitationProblem{F<:TransmissionFunction}
+struct CohabitationProblem{F <: TransmissionFunction}
     p::MalagonParameters
     tf::F
     introduced::Float64
     duration::Float64
     u0::Vector{Float64}
-    tspan::Tuple{Float64,Float64}
+    tspan::Tuple{Float64, Float64}
 end
-function CohabitationProblem(p::MalagonParameters; N::Real = 133.0, introduced::Real = N / 2,
+function CohabitationProblem(
+        p::MalagonParameters; N::Real = 133.0, introduced::Real = N / 2,
         duration::Real = 10 / 1440, tspan = (0.0, 100.0),
-        transmission::TransmissionFunction = HollingContact(p))
+        transmission::TransmissionFunction = HollingContact(p)
+    )
     0 <= introduced <= N || throw(ArgumentError("need 0 ≤ introduced ≤ N"))
     duration >= 0 || throw(ArgumentError("duration must be non-negative"))
     u0 = [N - introduced, 0.0, 0.0, 0.0, 0.0]
-    return CohabitationProblem(p, transmission, float(introduced), float(duration), u0,
-        (Float64(tspan[1]), Float64(tspan[2])))
+    return CohabitationProblem(
+        p, transmission, float(introduced), float(duration), u0,
+        (Float64(tspan[1]), Float64(tspan[2]))
+    )
 end
 
 function cohabitation_rhs!(du, u, prob, t)
@@ -612,15 +628,21 @@ function cohabitation_curve(prob::CohabitationProblem, t)
         C = 1 - S - E
         return (infectious = C, dead = C - I)
     end
-    return t isa Real ? at(t) : (r = at.(t); (infectious = getfield.(r, :infectious),
-        dead = getfield.(r, :dead)))
+    return t isa Real ? at(t) : (
+            r = at.(t); (
+                infectious = getfield.(r, :infectious),
+                dead = getfield.(r, :dead),
+            )
+        )
 end
 
 # E(t) with S(0) = 1, E(0) = 0, dE = λ e^{-λt} − γE
-_sei_E(λ, γ, t) = λ == 0 ? 0.0 : (abs(γ - λ) < 1e-12 ? λ * t * exp(-λ * t) :
-    λ * (exp(-λ * t) - exp(-γ * t)) / (γ - λ))
+_sei_E(λ, γ, t) = λ == 0 ? 0.0 : (
+        abs(γ - λ) < 1.0e-12 ? λ * t * exp(-λ * t) :
+        λ * (exp(-λ * t) - exp(-γ * t)) / (γ - λ)
+    )
 # ∫₀ˢ γ e^{-γu} e^{-d(s-u)} du: infectious from one exposed after time s
-_decay_transfer(γ, d, s) = abs(γ - d) < 1e-12 ? γ * s * exp(-γ * s) :
+_decay_transfer(γ, d, s) = abs(γ - d) < 1.0e-12 ? γ * s * exp(-γ * s) :
     γ * (exp(-d * s) - exp(-γ * s)) / (γ - d)
 # I(t) with S(0) = 1: I(t) = λγ Σᵢ e^{−rᵢt} / Πⱼ≠ᵢ (rⱼ − rᵢ), r = (λ, γ, d). Repeated rates
 # are separated by a relative 1e-7, which changes I by far less than the grid resolution.
@@ -628,7 +650,7 @@ function _sei_I(λ, γ, d, t)
     (λ == 0 || γ == 0) && return 0.0
     r = [λ, γ, d]
     for i in 2:3, j in 1:(i - 1)
-        abs(r[i] - r[j]) < 1e-9 * max(r[j], 1e-12) && (r[i] *= 1 + 1e-7 * i)
+        abs(r[i] - r[j]) < 1.0e-9 * max(r[j], 1.0e-12) && (r[i] *= 1 + 1.0e-7 * i)
     end
     s = 0.0
     for i in 1:3
@@ -681,8 +703,10 @@ function TomprosParameters(key::Symbol)
         i === nothing && throw(ArgumentError("$key has no $sym"))
         return recs[i]
     end
-    return TomprosParameters(; β = rec(:β).value, μ = rec(:μ).value,
-        σ = 1 / in_time_unit(rec(:recovery_time), :day))
+    return TomprosParameters(;
+        β = rec(:β).value, μ = rec(:μ).value,
+        σ = 1 / in_time_unit(rec(:recovery_time), :day)
+    )
 end
 
 FrequencyDependent(p::TomprosParameters) = FrequencyDependent(p.β)

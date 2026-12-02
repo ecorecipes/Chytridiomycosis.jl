@@ -22,17 +22,23 @@ data = load_gajewski2021().constant
 Threads.@threads for form in forms
     m = GajewskiModel(; form, data)
     fit = posterior_mode(m)
-    Σ0 = Matrix(C.Diagonal((1e-3 .* max.(abs.(fit.x), 1e-3)) .^ 2))
-    res = C._w22_metropolis(x -> LogDensityProblems.logdensity(m, x), fit.x, Σ0,
-        Random.Xoshiro(2021); chains = 4, warmup = 20_000, iterations = 40_000, thin = 20)
+    Σ0 = Matrix(C.Diagonal((1.0e-3 .* max.(abs.(fit.x), 1.0e-3)) .^ 2))
+    res = C._w22_metropolis(
+        x -> LogDensityProblems.logdensity(m, x), fit.x, Σ0,
+        Random.Xoshiro(2021); chains = 4, warmup = 20_000, iterations = 40_000, thin = 20
+    )
     D = res.draws
     io = IOBuffer()
-    println(io, "== $form: acceptance ", round.(res.acceptance; digits = 2),
-        ", max R-hat ", round(maximum(res.rhat); digits = 3))
+    println(
+        io, "== $form: acceptance ", round.(res.acceptance; digits = 2),
+        ", max R-hat ", round(maximum(res.rhat); digits = 3)
+    )
     for (j, n) in enumerate(parameter_names(m))
         lo, hi = C._hdi(D[:, j])
-        println(io, rpad(n, 6), " median ", round(median(D[:, j]); sigdigits = 5),
-            "  HDI (", round(lo; sigdigits = 5), ", ", round(hi; sigdigits = 5), ")")
+        println(
+            io, rpad(n, 6), " median ", round(median(D[:, j]); sigdigits = 5),
+            "  HDI (", round(lo; sigdigits = 5), ", ", round(hi; sigdigits = 5), ")"
+        )
     end
     idx = round.(Int, range(1, size(D, 1); length = 1000))
     S = map(idx) do i

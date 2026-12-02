@@ -46,8 +46,10 @@
 # docstring for exactly what is kept and what is dropped.
 
 const HOLLANDERS2023_SITES = ["Brindle", "Tuntable", "Bat Cave"]
-const HOLLANDERS2023_DRAWS = joinpath("hollanders2023_si", "repo_mfleayi-adults",
-                                      "mcmc-samples", "m2-draws.csv")
+const HOLLANDERS2023_DRAWS = joinpath(
+    "hollanders2023_si", "repo_mfleayi-adults",
+    "mcmc-samples", "m2-draws.csv"
+)
 
 """
     hollanders2023_path() -> String
@@ -93,17 +95,17 @@ secondary survey (3), site (3: Brindle, Tuntable, Bat Cave Creeks). Fields:
 struct Hollanders2023Data
     sites::Vector{String}
     nind::Vector{Int}
-    ch::Array{Union{Missing,Int},4}
-    loads::Array{Union{Missing,ITS1CopiesPerSwab},3}
+    ch::Array{Union{Missing, Int}, 4}
+    loads::Array{Union{Missing, ITS1CopiesPerSwab}, 3}
     intervals::Matrix{Float64}
     dates::Matrix{Date}
     temperature::Matrix{Float64}
     rainfall::Matrix{Float64}
-    survey_temperature::Array{Float64,3}
-    survey_rainfall::Array{Float64,3}
-    sex::Matrix{Union{Missing,Int}}
-    mass::Array{Union{Missing,Float64},3}
-    length::Array{Union{Missing,Float64},3}
+    survey_temperature::Array{Float64, 3}
+    survey_rainfall::Array{Float64, 3}
+    sex::Matrix{Union{Missing, Int}}
+    mass::Array{Union{Missing, Float64}, 3}
+    length::Array{Union{Missing, Float64}, 3}
 end
 
 """
@@ -116,7 +118,7 @@ function load_hollanders2023(; path::AbstractString = hollanders2023_path())
     nind = [462, 136, 88]
     I, T, J, M = 462, 23, 3, 3
     rd(f) = _h23_rows(joinpath(path, f))
-    ch = Array{Union{Missing,Int},4}(missing, I, T, J, M)
+    ch = Array{Union{Missing, Int}, 4}(missing, I, T, J, M)
     rows = rd("ch.csv")
     length(rows) == I && all(r -> length(r) == T * J * M, rows) ||
         throw(ArgumentError("ch.csv is not $I × $(T * J * M)"))
@@ -126,42 +128,45 @@ function load_hollanders2023(; path::AbstractString = hollanders2023_path())
     end
     function grid(f)
         r = rd(f)
-        A = Array{Union{Missing,Float64},3}(missing, I, T, M)
+        A = Array{Union{Missing, Float64}, 3}(missing, I, T, M)
         for i in 1:I, m in 1:M, t in 1:T
             A[i, t, m] = _h23num(r[i][t + T * (m - 1)])
         end
         return A
     end
     raw = grid("loads.csv")
-    loads = Array{Union{Missing,ITS1CopiesPerSwab},3}(missing, I, T, M)
+    loads = Array{Union{Missing, ITS1CopiesPerSwab}, 3}(missing, I, T, M)
     for k in eachindex(raw)
-        raw[k] === missing || (loads[k] = ITS1CopiesPerSwab(raw[k]))
+        v = raw[k]
+        v === missing || (loads[k] = ITS1CopiesPerSwab(v))
     end
     ints = rd("ints.csv")
-    intervals = [parse(Float64, ints[t+1][m]) for t in 1:T-1, m in 1:M]
+    intervals = [parse(Float64, ints[t + 1][m]) for t in 1:(T - 1), m in 1:M]
     dr = rd("dates.csv")
     pd(s) = (p = parse.(Int, split(s, '/')); Date(2000 + p[3], p[2], p[1]))
-    dates = [pd(dr[t+1][m]) for t in 1:T, m in 1:M]
+    dates = [pd(dr[t + 1][m]) for t in 1:T, m in 1:M]
     ci = rd("covs-int.csv")
     ci[1] == ["temp.max", "temp.min", "rain"] || throw(ArgumentError("unexpected covs-int.csv"))
     cv(r, k) = parse(Float64, r[k])
-    temperature = [(cv(ci[1+t+T*(m-1)], 1) + cv(ci[1+t+T*(m-1)], 2)) / 2 for t in 1:T, m in 1:M]
-    rainfall = [cv(ci[1+t+T*(m-1)], 3) for t in 1:T, m in 1:M]
+    temperature = [(cv(ci[1 + t + T * (m - 1)], 1) + cv(ci[1 + t + T * (m - 1)], 2)) / 2 for t in 1:T, m in 1:M]
+    rainfall = [cv(ci[1 + t + T * (m - 1)], 3) for t in 1:T, m in 1:M]
     cs = rd("covs-surv.csv")
     cs[1] == ["temp.max", "temp.min", "vp", "dailyrain"] ||
         throw(ArgumentError("unexpected covs-surv.csv"))
-    r3(t, j, m) = cs[1+t+T*(j-1)+T*J*(m-1)]
+    r3(t, j, m) = cs[1 + t + T * (j - 1) + T * J * (m - 1)]
     stemp = [(cv(r3(t, j, m), 1) + cv(r3(t, j, m), 2)) / 2 for t in 1:T, j in 1:J, m in 1:M]
     srain = [cv(r3(t, j, m), 4) for t in 1:T, j in 1:J, m in 1:M]
     sx = rd("sex.csv")
-    sex = Matrix{Union{Missing,Int}}(missing, I, M)
+    sex = Matrix{Union{Missing, Int}}(missing, I, M)
     for i in 1:I, m in 1:M
-        v = _h23num(sx[i+1][m])
+        v = _h23num(sx[i + 1][m])
         sex[i, m] = v === missing ? missing : Int(v)
     end
-    return Hollanders2023Data(copy(HOLLANDERS2023_SITES), nind, ch, loads, intervals, dates,
-                              temperature, rainfall, stemp, srain, sex, grid("bw.csv"),
-                              grid("length.csv"))
+    return Hollanders2023Data(
+        copy(HOLLANDERS2023_SITES), nind, ch, loads, intervals, dates,
+        temperature, rainfall, stemp, srain, sex, grid("bw.csv"),
+        grid("length.csv")
+    )
 end
 
 # the primary-level observed state of m2-cmr.qmd (z.primary): 0 not captured, else the
@@ -203,16 +208,18 @@ function hollanders2023_summary_data(d::Hollanders2023Data = load_hollanders2023
             det += count(j -> coalesce(d.ch[i, t, j, m], 0) > 0, axes(d.ch, 3))
             push!(seq, z)
         end
-        for k in 1:length(seq)-1
-            gains += seq[k] == 1 && seq[k+1] == 2
-            clears += seq[k] == 2 && seq[k+1] == 1
+        for k in 1:(length(seq) - 1)
+            gains += seq[k] == 1 && seq[k + 1] == 2
+            clears += seq[k] == 2 && seq[k + 1] == 1
         end
     end
     L = [x.log10value for x in skipmissing(d.loads)]
     μ = mean(L)
-    return (individuals = copy(d.nind), primary_detections = prim, detections = det,
-            infected_detections = inf, loads = L, mean = μ, sd = sqrt(var(L)),
-            minimum = minimum(L), maximum = maximum(L), gains = gains, clearances = clears)
+    return (
+        individuals = copy(d.nind), primary_detections = prim, detections = det,
+        infected_detections = inf, loads = L, mean = μ, sd = sqrt(var(L)),
+        minimum = minimum(L), maximum = maximum(L), gains = gains, clearances = clears,
+    )
 end
 
 # centre and divide by two standard deviations (the `scl` of m2-cmr.qmd)
@@ -247,16 +254,19 @@ ancestor of the package directory that has it. Throws an `ArgumentError` if neit
 """
 function hollanders2023_draws_path()
     p = _hollanders2023_draws_find()
-    p === nothing && throw(ArgumentError(
-        "Hollanders et al. 2023 posterior draws not found: download mcmc-samples/m2-draws.csv " *
-        "from mhollanders/mfleayi-adults and set ENV[\"CHYTRIDIOMYCOSIS_HOLLANDERS2023_DRAWS\"]"))
+    p === nothing && throw(
+        ArgumentError(
+            "Hollanders et al. 2023 posterior draws not found: download mcmc-samples/m2-draws.csv " *
+                "from mhollanders/mfleayi-adults and set ENV[\"CHYTRIDIOMYCOSIS_HOLLANDERS2023_DRAWS\"]"
+        )
+    )
     return p
 end
 
 function _hollanders2023_draws_find()
     e = get(ENV, "CHYTRIDIOMYCOSIS_HOLLANDERS2023_DRAWS", "")
     isempty(e) || return isfile(e) ? e : nothing
-    d = pkgdir(@__MODULE__)
+    d = _pkgdir()
     while true
         c = joinpath(d, "papers", HOLLANDERS2023_DRAWS)
         isfile(c) && return c
@@ -264,16 +274,18 @@ function _hollanders2023_draws_find()
         parent == d && return nothing
         d = parent
     end
+    return
 end
 
-const _H23_DRAWS = Ref{Union{Nothing,Dict{String,Vector{Float64}}}}(nothing)
+const _H23_DRAWS = Ref{Union{Nothing, Dict{String, Vector{Float64}}}}(nothing)
 
 function _h23_draws()
-    _H23_DRAWS[] === nothing || return _H23_DRAWS[]
+    cached = _H23_DRAWS[]
+    cached === nothing || return cached
     path = hollanders2023_draws_path()
     lines = readlines(path)
     # quoted header names contain commas ("eps.site[1, 1]")
-    hdr = [m.captures[1] for m in eachmatch(r"\"([^\"]*)\"", lines[1])]
+    hdr = [something(m.captures[1]) for m in eachmatch(r"\"([^\"]*)\"", lines[1])]
     want = [k for (k, h) in enumerate(hdr) if occursin(r"^(phi|psi12|psi21|p|load)\.(alpha|beta|w)|^eps\.site|^sigma\.survey|^p\.sigma", h)]
     cols = Dict(hdr[k] => Vector{Float64}(undef, length(lines) - 1) for k in want)
     for (r, l) in enumerate(lines[2:end])
@@ -291,9 +303,9 @@ function _hdi(v::AbstractVector; mass::Real = 0.95)
     s = sort(v)
     n = length(s)
     k = floor(Int, mass * n)
-    w = [s[i+k] - s[i] for i in 1:n-k]
+    w = [s[i + k] - s[i] for i in 1:(n - k)]
     i = argmin(w)
-    return s[i], s[i+k]
+    return s[i], s[i + k]
 end
 
 function _h23_sum(v)
@@ -327,13 +339,15 @@ reproduces the paper's reporting from its posterior; it is not a refit. Fields (
 function hollanders2023_posterior(; draws = nothing)
     c = draws === nothing ? _h23_draws() : draws
     cond(b, w) = _h23_sum(c[b][c[w] .== 1])
-    sl = (phi_condition = ("phi.beta[1]", "phi.w[1]"), phi_temperature = ("phi.beta[2]", "phi.w[2]"),
-          phi_status = ("phi.beta[4]", "phi.w[4]"), phi_load = ("phi.beta[5]", "phi.w[5]"),
-          gain_temperature = ("psi12.beta[1]", "psi12.w[1]"), gain_rain = ("psi12.beta[2]", "psi12.w[2]"),
-          gain_condition = ("psi12.beta[4]", "psi12.w[4]"),
-          clear_temperature = ("psi21.beta[1]", "psi21.w[1]"), clear_rain = ("psi21.beta[2]", "psi21.w[2]"),
-          clear_condition = ("psi21.beta[4]", "psi21.w[4]"), clear_load = ("psi21.beta[5]", "psi21.w[5]"),
-          p_status = ("p.beta[6]", "p.w[6]"))
+    sl = (
+        phi_condition = ("phi.beta[1]", "phi.w[1]"), phi_temperature = ("phi.beta[2]", "phi.w[2]"),
+        phi_status = ("phi.beta[4]", "phi.w[4]"), phi_load = ("phi.beta[5]", "phi.w[5]"),
+        gain_temperature = ("psi12.beta[1]", "psi12.w[1]"), gain_rain = ("psi12.beta[2]", "psi12.w[2]"),
+        gain_condition = ("psi12.beta[4]", "psi12.w[4]"),
+        clear_temperature = ("psi21.beta[1]", "psi21.w[1]"), clear_rain = ("psi21.beta[2]", "psi21.w[2]"),
+        clear_condition = ("psi21.beta[4]", "psi21.w[4]"), clear_load = ("psi21.beta[5]", "psi21.w[5]"),
+        p_status = ("p.beta[6]", "p.w[6]"),
+    )
     slopes = map(x -> cond(x...), sl)
     inclusion = map(x -> mean(c[x[2]]), sl)
     n = length(c["phi.alpha"])
@@ -343,35 +357,51 @@ function hollanders2023_posterior(; draws = nothing)
     rec = [_logistic((3lg(c["p.alpha"][r]) + sum(c["eps.site[4, $m]"][r] for m in 1:3)) / 3) for r in 1:n]
     site(a, k, m) = median(exp.(log.(c[a]) .+ c["eps.site[$k, $m]"]))
     s = hollanders2023_summary_data()
-    hr = [(lg10, _h23_sum([load_hazard_ratio(lg10; status = c["phi.beta[4]"][r],
-                                              load = c["phi.beta[5]"][r], mean = s.mean, sd = s.sd)
-                           for r in 1:n])) for lg10 in (3.17, 5.0, 6.0)]
+    hr = [
+        (
+            lg10, _h23_sum(
+                [
+                    load_hazard_ratio(
+                        lg10; status = c["phi.beta[4]"][r],
+                        load = c["phi.beta[5]"][r], mean = s.mean, sd = s.sd
+                    )
+                        for r in 1:n
+                ]
+            ),
+        ) for lg10 in (3.17, 5.0, 6.0)
+    ]
     annual = phi .* (52 / 6)
-    return merge(slopes, (inclusion = inclusion, mortality = _h23_sum(phi), gain = _h23_sum(gain),
-        clearance = _h23_sum(clear), recapture = _h23_sum(rec), annual_hazard = _h23_sum(annual),
-        annual_survival = _h23_sum(exp.(-annual)), gain_probability = _h23_sum(1 .- exp.(-gain)),
-        clearance_probability = _h23_sum(1 .- exp.(-clear)),
-        mortality_sites = [site("phi.alpha", 1, m) for m in 1:3],
-        gain_sites = [site("psi12.alpha", 2, m) for m in 1:3],
-        clearance_sites = [site("psi21.alpha", 3, m) for m in 1:3],
-        survey_sd = [median(c["sigma.survey[$k]"]) for k in 1:3], hazard_ratio = hr))
+    return merge(
+        slopes, (
+            inclusion = inclusion, mortality = _h23_sum(phi), gain = _h23_sum(gain),
+            clearance = _h23_sum(clear), recapture = _h23_sum(rec), annual_hazard = _h23_sum(annual),
+            annual_survival = _h23_sum(exp.(-annual)), gain_probability = _h23_sum(1 .- exp.(-gain)),
+            clearance_probability = _h23_sum(1 .- exp.(-clear)),
+            mortality_sites = [site("phi.alpha", 1, m) for m in 1:3],
+            gain_sites = [site("psi12.alpha", 2, m) for m in 1:3],
+            clearance_sites = [site("psi21.alpha", 3, m) for m in 1:3],
+            survey_sd = [median(c["sigma.survey[$k]"]) for k in 1:3], hazard_ratio = hr,
+        )
+    )
 end
 
 # --- the reduced refit -----------------------------------------------------------------------------
 
-const CTMS_NAMES = [:log_mortality_1, :log_mortality_2, :log_mortality_3, :mortality_temperature,
+const CTMS_NAMES = [
+    :log_mortality_1, :log_mortality_2, :log_mortality_3, :mortality_temperature,
     :mortality_status, :mortality_load, :log_gain_1, :log_gain_2, :log_gain_3, :gain_temperature,
     :gain_rain, :log_clear_1, :log_clear_2, :log_clear_3, :clear_temperature, :clear_rain,
     :clear_load, :logit_p_1, :logit_p_2, :logit_p_3, :p_female, :p_temperature, :p_rain,
-    :p_status, :p_load, :log_sd_individual]
+    :p_status, :p_load, :log_sd_individual,
+]
 
 struct _H23Ind
     site::Int
     first::Int
     zfirst::Int
-    codes::Matrix{Union{Missing,Int}}    # T × J, 1 seen Bd−, 2 seen Bd+, 3 not seen
-    x::Vector{Union{Missing,Float64}}    # scaled log10 load per primary
-    sex::Union{Missing,Int}
+    codes::Matrix{Union{Missing, Int}}    # T × J, 1 seen Bd−, 2 seen Bd+, 3 not seen
+    x::Vector{Union{Missing, Float64}}    # scaled log10 load per primary
+    sex::Union{Missing, Int}
     umean::Float64                       # individual load effect | observed loads
     usd::Float64
 end
@@ -415,7 +445,7 @@ struct CTMultistateProblem
     inds::Vector{_H23Ind}
     temperature::Matrix{Float64}          # scaled, [t, m] for the interval ending at t
     rainfall::Matrix{Float64}             # scaled and divided by the interval length
-    survey_temperature::Array{Float64,3}  # scaled, [t, j, m]
+    survey_temperature::Array{Float64, 3}  # scaled, [t, j, m]
     load_mean::Float64
     load_sd::Float64
     load_model::NamedTuple
@@ -428,7 +458,7 @@ end
 # Gauss–Hermite nodes and weights for E[f(Z)], Z ~ Normal(0, 1) (Golub–Welsch).
 function _gauss_hermite(n::Integer)
     n == 1 && return [0.0], [1.0]
-    J = LinearAlgebra.SymTridiagonal(zeros(n), [sqrt(k / 1) for k in 1:n-1])
+    J = LinearAlgebra.SymTridiagonal(zeros(n), [sqrt(k / 1) for k in 1:(n - 1)])
     F = eigen(J)
     return F.values, F.vectors[1, :] .^ 2
 end
@@ -448,12 +478,16 @@ function hollanders2023_load_model(d::Hollanders2023Data = load_hollanders2023()
     tsc, = _h23_scl(d.temperature)
     rsc = _h23_rain(d)
     lx, = _h23_scl(map(x -> x === missing ? missing : x.log10value, d.loads))
-    groups = Vector{Tuple{Vector{Float64},Matrix{Float64}}}()
+    groups = Vector{Tuple{Vector{Float64}, Matrix{Float64}}}()
     for m in eachindex(d.nind), i in 1:d.nind[m]
         ts = [t for t in axes(lx, 2) if lx[i, t, m] !== missing]
         isempty(ts) && continue
-        push!(groups, (Float64[lx[i, t, m] for t in ts],
-                       hcat(Float64[tsc[t, m] for t in ts], Float64[rsc[t, m] for t in ts])))
+        push!(
+            groups, (
+                Float64[lx[i, t, m] for t in ts],
+                hcat(Float64[tsc[t, m] for t in ts], Float64[rsc[t, m] for t in ts]),
+            )
+        )
     end
     function nll(θ)
         β = θ[1:2]
@@ -463,14 +497,18 @@ function hollanders2023_load_model(d::Hollanders2023Data = load_hollanders2023()
             r = x .- X * β
             n = length(r)
             a = u2 / (s2 + n * u2)
-            ll -= 0.5 * (n * log(2π) + (n - 1) * log(s2) + log(s2 + n * u2) +
-                         (sum(abs2, r) - a * sum(r)^2) / s2)
+            ll -= 0.5 * (
+                n * log(2π) + (n - 1) * log(s2) + log(s2 + n * u2) +
+                    (sum(abs2, r) - a * sum(r)^2) / s2
+            )
         end
         return -ll
     end
-    r = _ms_bfgs(nll, [0.0, 0.0, log(0.4), log(0.2)]; gtol = 1e-7)
-    return (temperature = r.x[1], rain = r.x[2], sd = exp(r.x[3]), sd_individual = exp(r.x[4]),
-            loglik = -r.f)
+    r = _ms_bfgs(nll, [0.0, 0.0, log(0.4), log(0.2)]; gtol = 1.0e-7)
+    return (
+        temperature = r.x[1], rain = r.x[2], sd = exp(r.x[3]), sd_individual = exp(r.x[4]),
+        loglik = -r.f,
+    )
 end
 
 # rain.int.scl of m2-cmr.qmd: scl(rain) reshaped to [t, m], divided by the length of the
@@ -478,12 +516,14 @@ end
 function _h23_rain(d::Hollanders2023Data)
     r, = _h23_scl(d.rainfall)
     T = size(r, 1)
-    return [r[t, m] / (t == 1 ? 1.0 : d.intervals[t-1, m]) for t in 1:T, m in axes(r, 2)]
+    return [r[t, m] / (t == 1 ? 1.0 : d.intervals[t - 1, m]) for t in 1:T, m in axes(r, 2)]
 end
 
-function CTMultistateProblem(d::Hollanders2023Data = load_hollanders2023();
-                             nodes::NamedTuple = (load = 5, individual = 3, detection = 7),
-                             swab_final::Bool = false)
+function CTMultistateProblem(
+        d::Hollanders2023Data = load_hollanders2023();
+        nodes::NamedTuple = (load = 5, individual = 3, detection = 7),
+        swab_final::Bool = false
+    )
     T, J = size(d.ch, 2), size(d.ch, 3)
     tsc, = _h23_scl(d.temperature)
     rsc = _h23_rain(d)
@@ -497,20 +537,26 @@ function CTMultistateProblem(d::Hollanders2023Data = load_hollanders2023();
         zp = [_h23_zprimary(d, i, t, m) for t in 1:T]
         f = findfirst(>(0), zp)
         (f === nothing || f == T) && continue
-        codes = Matrix{Union{Missing,Int}}(missing, T, J)
+        codes = Matrix{Union{Missing, Int}}(missing, T, J)
         for t in 1:T, j in 1:J
             c = d.ch[i, t, j, m]
             codes[t, j] = c === missing ? missing : (c == 0 ? 3 : c)
         end
-        x = Union{Missing,Float64}[lx[i, t, m] for t in 1:T]
+        x = Union{Missing, Float64}[lx[i, t, m] for t in 1:T]
         obs = [t for t in 1:T if x[t] !== missing]
         r = [x[t] - lm.temperature * tsc[t, m] - lm.rain * rsc[t, m] for t in obs]
         v = 1 / (1 / lm.sd_individual^2 + length(obs) / lm.sd^2)
-        push!(inds, _H23Ind(m, f, zp[f], codes, x, d.sex[i, m], v * sum(r; init = 0.0) / lm.sd^2,
-                            sqrt(v)))
+        push!(
+            inds, _H23Ind(
+                m, f, zp[f], codes, x, d.sex[i, m], v * sum(r; init = 0.0) / lm.sd^2,
+                sqrt(v)
+            )
+        )
     end
-    return CTMultistateProblem(d, inds, Float64.(tsc), rsc, Float64.(ssc), lμ, lsd, lm, fem,
-                               nodes, swab_final, copy(CTMS_NAMES))
+    return CTMultistateProblem(
+        d, inds, Float64.(tsc), rsc, Float64.(ssc), lμ, lsd, lm, fem,
+        nodes, swab_final, copy(CTMS_NAMES)
+    )
 end
 
 LogDensityProblems.dimension(p::CTMultistateProblem) = length(p.names)
@@ -523,8 +569,8 @@ LogDensityProblems.capabilities(::Type{<:CTMultistateProblem}) = LogDensityProbl
     for j in axes(ind.codes, 2)
         c = ind.codes[t, j]
         c === missing && continue
-        η1 = θ[17+m] + θ[21] * sex + θ[22] * prob.survey_temperature[t, j, m] +
-             θ[23] * prob.rainfall[t, m] + ε
+        η1 = θ[17 + m] + θ[21] * sex + θ[22] * prob.survey_temperature[t, j, m] +
+            θ[23] * prob.rainfall[t, m] + ε
         p1 = _logistic(η1)
         p2 = _logistic(η1 + θ[24] + θ[25] * xI)
         if c == 3
@@ -547,11 +593,11 @@ end
 # Transition rows from primary t (load x at t) to t + 1.
 @inline function _h23_trans(prob, θ, ind::_H23Ind, t, x)
     m = ind.site
-    tt, rr = prob.temperature[t+1, m], prob.rainfall[t+1, m]
+    tt, rr = prob.temperature[t + 1, m], prob.rainfall[t + 1, m]
     φ1 = exp(θ[m] + θ[4] * tt)
     φ2 = φ1 * exp(θ[5] + θ[6] * x)
-    g = exp(θ[6+m] + θ[10] * tt + θ[11] * rr)
-    c = exp(θ[11+m] + θ[15] * tt + θ[16] * rr + θ[17] * x)
+    g = exp(θ[6 + m] + θ[10] * tt + θ[11] * rr)
+    c = exp(θ[11 + m] + θ[15] * tt + θ[16] * rr + θ[17] * x)
     a11, a12, a21, a22 = -(g + φ1), g, c, -(c + φ2)
     P = _ctmc_absorbing2(a11, a12, a21, a22, prob.data.intervals[t, m])
     return P
@@ -567,7 +613,7 @@ function _h23_loglik(prob::CTMultistateProblem, θ::AbstractVector, ind::_H23Ind
     σε = exp(θ[26])
     lm = prob.load_model
     sexes = ind.sex === missing ? ((1, prob.female_fraction), (0, 1 - prob.female_fraction)) :
-            ((ind.sex, 1.0),)
+        ((ind.sex, 1.0),)
     K = length(zl)
     xs = zeros(T, K)
     total = 0.0
@@ -589,7 +635,7 @@ function _h23_loglik(prob::CTMultistateProblem, θ::AbstractVector, ind::_H23Ind
         # transition rows per occasion and node (independent of the recapture effect)
         PU = zeros(T, 3)          # Σ_k w_k P_k[1, :]
         PI = zeros(T, K, 3)       # P_k[2, :]
-        for t in ind.first:T-1
+        for t in ind.first:(T - 1)
             for k in 1:K
                 P = _h23_trans(prob, θ, ind, t, xs[t, k])
                 for c in 1:3
@@ -608,14 +654,14 @@ function _h23_loglik(prob::CTMultistateProblem, θ::AbstractVector, ind::_H23Ind
             end
             aD = 0.0
             ll = 0.0
-            for t in ind.first+1:T
-                mU = aU * PU[t-1, 1]
-                mI = aU * PU[t-1, 2]
-                mD = aU * PU[t-1, 3] + aD
+            for t in (ind.first + 1):T
+                mU = aU * PU[t - 1, 1]
+                mI = aU * PU[t - 1, 2]
+                mD = aU * PU[t - 1, 3] + aD
                 for k in 1:K
-                    mU += αI[k] * PI[t-1, k, 1]
-                    mI += αI[k] * PI[t-1, k, 2]
-                    mD += αI[k] * PI[t-1, k, 3]
+                    mU += αI[k] * PI[t - 1, k, 1]
+                    mI += αI[k] * PI[t - 1, k, 2]
+                    mD += αI[k] * PI[t - 1, k, 3]
                 end
                 swabbed = prob.swab_final || t < T
                 eU, _, seen = _h23_emit(prob, θ, ind, t, sx, ε, 0.0, swabbed)
@@ -642,8 +688,10 @@ function _h23_loglik(prob::CTMultistateProblem, θ::AbstractVector, ind::_H23Ind
 end
 
 function _h23_nodes(prob::CTMultistateProblem)
-    return (load = _gauss_hermite(prob.nodes.load), individual = _gauss_hermite(prob.nodes.individual),
-            detection = _gauss_hermite(prob.nodes.detection))
+    return (
+        load = _gauss_hermite(prob.nodes.load), individual = _gauss_hermite(prob.nodes.individual),
+        detection = _gauss_hermite(prob.nodes.detection),
+    )
 end
 
 """
@@ -657,11 +705,13 @@ function pointwise_loglikelihood(prob::CTMultistateProblem, θ::AbstractVector)
     nt = Threads.nthreads()
     if nt > 1
         chunks = collect(Iterators.partition(eachindex(prob.inds), cld(length(prob.inds), nt)))
-        tasks = [Threads.@spawn begin
-                     for i in ch
-                         out[i] = _h23_loglik(prob, θ, prob.inds[i], gh)
-                     end
-                 end for ch in chunks]
+        tasks = [
+            Threads.@spawn begin
+                for i in ch
+                    out[i] = _h23_loglik(prob, θ, prob.inds[i], gh)
+                end
+            end for ch in chunks
+        ]
         foreach(wait, tasks)
     else
         for i in eachindex(prob.inds)
@@ -684,35 +734,37 @@ function _h23_hmm(prob::CTMultistateProblem, θ, ind::_H23Ind, u, ε, sex)
     zl, wl = _gauss_hermite(prob.nodes.load)
     K = length(zl)
     lm = prob.load_model
-    xs = [ind.x[t] === missing ?
-          lm.temperature * prob.temperature[t, ind.site] + lm.rain * prob.rainfall[t, ind.site] +
-          ind.umean + ind.usd * u + lm.sd * zl[k] : Float64(ind.x[t]) for t in 1:T, k in 1:K]
+    xs = [
+        ind.x[t] === missing ?
+            lm.temperature * prob.temperature[t, ind.site] + lm.rain * prob.rainfall[t, ind.site] +
+            ind.umean + ind.usd * u + lm.sd * zl[k] : Float64(ind.x[t]) for t in 1:T, k in 1:K
+    ]
     n = K + 2
     init = zeros(n)
-    ind.zfirst == 1 ? (init[1] = 1.0) : (init[2:K+1] .= wl)
+    ind.zfirst == 1 ? (init[1] = 1.0) : (init[2:(K + 1)] .= wl)
     Ps = Matrix{Float64}[]
     L = ones(T - ind.first + 1, n)
-    for t in ind.first:T-1
+    for t in ind.first:(T - 1)
         P = zeros(n, n)
         for k in 1:K
             Pk = _h23_trans(prob, θ, ind, t, xs[t, k])
             P[1, 1] += wl[k] * Pk[1, 1]
-            P[1, 2:K+1] .+= wl[k] * Pk[1, 2] .* wl
+            P[1, 2:(K + 1)] .+= wl[k] * Pk[1, 2] .* wl
             P[1, n] += wl[k] * Pk[1, 3]
-            P[1+k, 1] = Pk[2, 1]
-            P[1+k, 2:K+1] .= Pk[2, 2] .* wl
-            P[1+k, n] = Pk[2, 3]
+            P[1 + k, 1] = Pk[2, 1]
+            P[1 + k, 2:(K + 1)] .= Pk[2, 2] .* wl
+            P[1 + k, n] = Pk[2, 3]
         end
         P[n, n] = 1.0
         push!(Ps, P)
         s = t + 1
         swabbed = prob.swab_final || s < T
         eU, _, seen = _h23_emit(prob, θ, ind, s, sex, ε, 0.0, swabbed)
-        L[s-ind.first+1, 1] = eU
+        L[s - ind.first + 1, 1] = eU
         for k in 1:K
-            L[s-ind.first+1, 1+k] = _h23_emit(prob, θ, ind, s, sex, ε, xs[s, k], swabbed)[2]
+            L[s - ind.first + 1, 1 + k] = _h23_emit(prob, θ, ind, s, sex, ε, xs[s, k], swabbed)[2]
         end
-        L[s-ind.first+1, n] = seen ? 0.0 : 1.0
+        L[s - ind.first + 1, n] = seen ? 0.0 : 1.0
     end
     return init, Ps, L
 end
@@ -741,14 +793,18 @@ A neutral starting point for `solve(::CTMultistateProblem)`: six-weekly hazards 
 (mortality), 0.3 (gaining) and 1 (clearing), recapture probability 0.3, individual sd 1 and
 all slopes 0. These are round numbers, not the published estimates.
 """
-hollanders2023_start() = vcat(fill(log(0.1), 3), 0.0, 0.0, 0.0, fill(log(0.3), 3), 0.0, 0.0,
-                              fill(0.0, 3), 0.0, 0.0, 0.0, fill(log(0.3 / 0.7), 3),
-                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+hollanders2023_start() = vcat(
+    fill(log(0.1), 3), 0.0, 0.0, 0.0, fill(log(0.3), 3), 0.0, 0.0,
+    fill(0.0, 3), 0.0, 0.0, 0.0, fill(log(0.3 / 0.7), 3),
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+)
 
 # solve(prob::CTMultistateProblem; x0 = hollanders2023_start(), iters = 500, hessian = true)
 # Documented in CTMultistateProblem.
-function CommonSolve.solve(prob::CTMultistateProblem; x0::AbstractVector = hollanders2023_start(),
-                           iters::Integer = 500, hessian::Bool = true, gtol::Real = 1e-3)
+function CommonSolve.solve(
+        prob::CTMultistateProblem; x0::AbstractVector = hollanders2023_start(),
+        iters::Integer = 500, hessian::Bool = true, gtol::Real = 1.0e-3
+    )
     f(θ) = -LogDensityProblems.logdensity(prob, θ)
     r = _ms_bfgs(f, x0; iters, gtol)
     V = hessian ? first(_ms_vcov(-_ms_hessian(f, r.x))) : fill(NaN, length(r.x), length(r.x))
@@ -771,8 +827,10 @@ the mean site intercept); `mortality_sites`, `gain_sites`, `clearance_sites` (ve
 estimates); `hazard_ratio` at `10^5` and `10^6` ITS1 copies per swab
 ([`load_hazard_ratio`](@ref)); and the fitted `load_model`.
 """
-function hollanders2023_summary(fit::CTMultistateFit; draws::Integer = 4000,
-                                rng::AbstractRNG = Random.Xoshiro(2023))
+function hollanders2023_summary(
+        fit::CTMultistateFit; draws::Integer = 4000,
+        rng::AbstractRNG = Random.Xoshiro(2023)
+    )
     θ = fit.θ
     ok = all(isfinite, fit.vcov)
     Θ = if ok
@@ -782,21 +840,25 @@ function hollanders2023_summary(fit::CTMultistateFit; draws::Integer = 4000,
         [θ]
     end
     p = fit.problem
-    q(g) = (v = [g(t) for t in Θ];
-            (estimate = g(θ), lower = ok ? quantile(v, 0.025) : NaN, upper = ok ? quantile(v, 0.975) : NaN))
+    q(g) = (
+        v = [g(t) for t in Θ];
+        (estimate = g(θ), lower = ok ? quantile(v, 0.025) : NaN, upper = ok ? quantile(v, 0.975) : NaN)
+    )
     sl(j) = q(t -> t[j])
     gm(r) = t -> exp(sum(t[r]) / 3)
     hr(lg) = q(t -> load_hazard_ratio(lg; status = t[5], load = t[6], mean = p.load_mean, sd = p.load_sd))
-    return (phi_temperature = sl(4), phi_status = sl(5), phi_load = sl(6), gain_temperature = sl(10),
-            gain_rain = sl(11), clear_temperature = sl(15), clear_rain = sl(16), clear_load = sl(17),
-            p_female = sl(21), p_status = sl(24), p_load = sl(25),
-            mortality = q(gm(1:3)), gain = q(gm(7:9)), clearance = q(gm(12:14)),
-            annual_hazard = q(t -> gm(1:3)(t) * 52 / 6),
-            annual_survival = q(t -> exp(-gm(1:3)(t) * 52 / 6)),
-            gain_probability = q(t -> 1 - exp(-gm(7:9)(t))),
-            clearance_probability = q(t -> 1 - exp(-gm(12:14)(t))),
-            recapture = q(t -> _logistic(sum(t[18:20]) / 3)),
-            mortality_sites = exp.(θ[1:3]), gain_sites = exp.(θ[7:9]), clearance_sites = exp.(θ[12:14]),
-            individual_sd = q(t -> exp(t[26])),
-            hazard_ratio = [(5.0, hr(5.0)), (6.0, hr(6.0))], load_model = p.load_model)
+    return (
+        phi_temperature = sl(4), phi_status = sl(5), phi_load = sl(6), gain_temperature = sl(10),
+        gain_rain = sl(11), clear_temperature = sl(15), clear_rain = sl(16), clear_load = sl(17),
+        p_female = sl(21), p_status = sl(24), p_load = sl(25),
+        mortality = q(gm(1:3)), gain = q(gm(7:9)), clearance = q(gm(12:14)),
+        annual_hazard = q(t -> gm(1:3)(t) * 52 / 6),
+        annual_survival = q(t -> exp(-gm(1:3)(t) * 52 / 6)),
+        gain_probability = q(t -> 1 - exp(-gm(7:9)(t))),
+        clearance_probability = q(t -> 1 - exp(-gm(12:14)(t))),
+        recapture = q(t -> _logistic(sum(t[18:20]) / 3)),
+        mortality_sites = exp.(θ[1:3]), gain_sites = exp.(θ[7:9]), clearance_sites = exp.(θ[12:14]),
+        individual_sd = q(t -> exp(t[26])),
+        hazard_ratio = [(5.0, hr(5.0)), (6.0, hr(6.0))], load_model = p.load_model,
+    )
 end

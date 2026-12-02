@@ -21,7 +21,7 @@ Life-history parameters of Bd in culture (Woodhams et al. 2008, Table 2):
 The compendium holds Table 2 as two sets, `"10C"` and `"23C"`. See
 [`intrinsic_growth_rate`](@ref).
 """
-Base.@kwdef struct WoodhamsParameters{T<:Real}
+Base.@kwdef struct WoodhamsParameters{T <: Real}
     F::T
     s::T
     dZ::T
@@ -54,7 +54,7 @@ function intrinsic_growth_rate(p::WoodhamsParameters)
     for _ in 1:200
         mid = (lo + hi) / 2
         g(mid) > 0 ? (lo = mid) : (hi = mid)
-        hi - lo < 1e-12 * max(1, abs(mid)) && break
+        hi - lo < 1.0e-12 * max(1, abs(mid)) && break
     end
     λ = (lo + hi) / 2
     for _ in 1:3                              # Newton polish; g' = −s F mZ e^{−λs} − 1

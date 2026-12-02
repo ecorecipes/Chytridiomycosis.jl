@@ -28,7 +28,7 @@ end
 Path of the bundled viability data of Sheets et al. (2021) (figshare
 doi:10.6084/m9.figshare.14714841, CC BY 4.0; see `data/sheets2021/README.md`).
 """
-sheets2021_path() = joinpath(pkgdir(@__MODULE__), "data", "sheets2021", "mtt_od.csv")
+sheets2021_path() = joinpath(_pkgdir(), "data", "sheets2021", "mtt_od.csv")
 
 """
     load_sheets2021(; path = sheets2021_path()) -> Vector{SheetsReading}
@@ -42,9 +42,11 @@ function load_sheets2021(; path::AbstractString = sheets2021_path())
     col(n) = findfirst(==(n), hdr)
     id, ii, iT, im = col("Day"), col("Isolate"), col("Temp"), col("MTTn")
     num(s) = s == "NA" ? NaN : parse(Float64, s)
-    return [let r = split(l, ',')
-                SheetsReading(String(r[ii]), num(r[iT]), num(r[id]), num(r[im]))
-            end for l in lines[2:end]]
+    return [
+        let r = split(l, ',')
+            SheetsReading(String(r[ii]), num(r[iT]), num(r[id]), num(r[im]))
+        end for l in lines[2:end]
+    ]
 end
 
 """
@@ -67,8 +69,10 @@ end
 function SheetsGrowthModel(isolate::AbstractString, T::Real; data = load_sheets2021())
     rows = [d for d in data if d.isolate == isolate && d.T == T && !isnan(d.mttn)]
     isempty(rows) && throw(ArgumentError("no readings for isolate \"$isolate\" at $T °C"))
-    return SheetsGrowthModel(String(isolate), Float64(T), [d.day for d in rows],
-        [d.mttn for d in rows])
+    return SheetsGrowthModel(
+        String(isolate), Float64(T), [d.day for d in rows],
+        [d.mttn for d in rows]
+    )
 end
 
 parameter_names(::SheetsGrowthModel) = (:x0, :r, :K, :b0, :b1)
@@ -83,7 +87,7 @@ function LogDensityProblems.logdensity(m::SheetsGrowthModel, x::AbstractVector)
     ll = 0.0
     for i in eachindex(m.y)
         μ = delayed_logistic(m.t[i], x0, K, r)
-        sd = b0 + 1e-4 + b1 * μ
+        sd = b0 + 1.0e-4 + b1 * μ
         isfinite(μ) && isfinite(sd) || return -Inf
         ll += logpdf(Normal(μ, sd), m.y[i])
     end
@@ -101,8 +105,10 @@ Nelder–Mead from their start and from `starts − 1` points with each paramete
 `U(0.5, 1.5)`, keeping the best. Returns a `NamedTuple` with `model`, `x` (log parameters),
 `estimates` (natural scale, by name), `loglik` and `nobs`.
 """
-function maximum_likelihood(m::SheetsGrowthModel; starts::Integer = 30, iters::Integer = 3000,
-        rng::AbstractRNG = Random.Xoshiro(2021))
+function maximum_likelihood(
+        m::SheetsGrowthModel; starts::Integer = 30, iters::Integer = 3000,
+        rng::AbstractRNG = Random.Xoshiro(2021)
+    )
     f(x) = -LogDensityProblems.logdensity(m, x)
     p0 = collect(values(SHEETS_START))
     best, bestf = log.(p0), Inf
@@ -127,17 +133,23 @@ function sheets_fits(; data = load_sheets2021(), kwargs...)
     out = NamedTuple[]
     for iso in SHEETS_ISOLATES, T in SHEETS_TEMPERATURES
         fit = maximum_likelihood(SheetsGrowthModel(iso, T; data); kwargs...)
-        push!(out, merge((isolate = iso, T = T), fit.estimates,
-            (loglik = fit.loglik, nobs = fit.nobs)))
+        push!(
+            out, merge(
+                (isolate = iso, T = T), fit.estimates,
+                (loglik = fit.loglik, nobs = fit.nobs)
+            )
+        )
     end
     return out
 end
 
 # One fit per isolate and temperature per session, for the validation registry
-const _SHEETS_REFERENCE = Dict{Tuple{String,Float64},Any}()
+const _SHEETS_REFERENCE = Dict{Tuple{String, Float64}, Any}()
 _sheets_reference_fit(isolate::AbstractString, T::Real) =
-    get!(() -> maximum_likelihood(SheetsGrowthModel(isolate, T)), _SHEETS_REFERENCE,
-        (String(isolate), Float64(T)))
+    get!(
+    () -> maximum_likelihood(SheetsGrowthModel(isolate, T)), _SHEETS_REFERENCE,
+    (String(isolate), Float64(T))
+)
 
 """
     sheets_profile_interval(fit, name::Symbol; level = 0.95, maxfactor = 20.0, iters = 1500)
@@ -152,8 +164,10 @@ crossing by bisection on `log(name)` between the estimate and `maxfactor` times 
 `1/maxfactor` of) it. When no crossing is found in that range the bound is returned with
 `found_* = false` (an unidentified bound, plotted dotted in the paper).
 """
-function sheets_profile_interval(fit::NamedTuple, name::Symbol; level::Real = 0.95,
-        maxfactor::Real = 20.0, iters::Integer = 1500)
+function sheets_profile_interval(
+        fit::NamedTuple, name::Symbol; level::Real = 0.95,
+        maxfactor::Real = 20.0, iters::Integer = 1500
+    )
     m = fit.model
     m isa SheetsGrowthModel || throw(ArgumentError("fit must be of a SheetsGrowthModel"))
     j = findfirst(==(name), parameter_names(m))
@@ -161,8 +175,10 @@ function sheets_profile_interval(fit::NamedTuple, name::Symbol; level::Real = 0.
     crit = quantile(Chisq(1), level)
     others = setdiff(1:5, j)
     function lr(v)               # likelihood ratio statistic at log value v
-        g(y) = (x = similar(fit.x); x[j] = v; x[others] = y;
-                -LogDensityProblems.logdensity(m, x))
+        g(y) = (
+            x = similar(fit.x); x[j] = v; x[others] = y;
+            -LogDensityProblems.logdensity(m, x)
+        )
         y, fy = nelder_mead(g, fit.x[others]; iters, step = 0.3)
         y, fy = nelder_mead(g, y; iters = iters ÷ 2, step = 0.03)
         return 2 * (fit.loglik + fy)
@@ -181,7 +197,9 @@ function sheets_profile_interval(fit::NamedTuple, name::Symbol; level::Real = 0.
     return (lower = lo, upper = hi, found_lower = flo, found_upper = fhi)
 end
 
-const _SHEETS_INTERVALS = Dict{Tuple{String,Float64,Symbol},Any}()
+const _SHEETS_INTERVALS = Dict{Tuple{String, Float64, Symbol}, Any}()
 _sheets_reference_interval(isolate::AbstractString, T::Real, name::Symbol) =
-    get!(() -> sheets_profile_interval(_sheets_reference_fit(isolate, T), name),
-        _SHEETS_INTERVALS, (String(isolate), Float64(T), name))
+    get!(
+    () -> sheets_profile_interval(_sheets_reference_fit(isolate, T), name),
+    _SHEETS_INTERVALS, (String(isolate), Float64(T), name)
+)

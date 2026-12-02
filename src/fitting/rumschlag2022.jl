@@ -38,8 +38,10 @@ struct RumschlagTadpole
     infected::Bool
 end
 
-const RUMSCHLAG_CODES = Dict("ASW" => :ASW, "A" => :TroutCreek, "B" => :Flatwoods,
-    "C" => :GreenSwamp)
+const RUMSCHLAG_CODES = Dict(
+    "ASW" => :ASW, "A" => :TroutCreek, "B" => :Flatwoods,
+    "C" => :GreenSwamp
+)
 
 """
     rumschlag2022_path(assay::Symbol)
@@ -50,7 +52,7 @@ Path of the bundled data of Rumschlag et al. (2022) for `assay` `:survival` or `
 function rumschlag2022_path(assay::Symbol)
     assay in (:survival, :infection) ||
         throw(ArgumentError("assay must be :survival or :infection; got :$assay"))
-    return joinpath(pkgdir(@__MODULE__), "data", "rumschlag2022", string(assay) * ".csv")
+    return joinpath(_pkgdir(), "data", "rumschlag2022", string(assay) * ".csv")
 end
 
 function _read_rows(path)
@@ -79,12 +81,20 @@ function load_rumschlag2022(; time::Symbol = :exact)
     rows, col = _read_rows(rumschlag2022_path(:survival))
     iw, it = col("water.trt"), col(time === :nominal ? "time.point" : "time.hrs")
     il, id = col("live.cells.ul"), col("dead.cells.ul")
-    survival = [RumschlagCount(RUMSCHLAG_CODES[r[iw]], parse(Float64, r[it]) / 24,
-        parse(Float64, r[il]), parse(Float64, r[id])) for r in rows]
+    survival = [
+        RumschlagCount(
+            RUMSCHLAG_CODES[r[iw]], parse(Float64, r[it]) / 24,
+            parse(Float64, r[il]), parse(Float64, r[id])
+        ) for r in rows
+    ]
     rows, col = _read_rows(rumschlag2022_path(:infection))
     iw, it, ii = col("water.trt"), col("time.trt"), col("infect.TM")
-    infection = [RumschlagTadpole(RUMSCHLAG_CODES[r[iw]], parse(Float64, r[it]) / 24,
-        r[ii] == "1") for r in rows]
+    infection = [
+        RumschlagTadpole(
+            RUMSCHLAG_CODES[r[iw]], parse(Float64, r[it]) / 24,
+            r[ii] == "1"
+        ) for r in rows
+    ]
     return (survival = survival, infection = infection)
 end
 
@@ -115,14 +125,18 @@ log-likelihood, with a flat prior on the log parameters. Fit it with
 struct RumschlagModel
     survival::Vector{RumschlagCount}
     infection::Vector{RumschlagTadpole}
-    k::NamedTuple{(:m, :d, :β),NTuple{3,Int}}
+    k::NamedTuple{(:m, :d, :β), NTuple{3, Int}}
     τ::Float64
 end
-function RumschlagModel(; m::Integer = 4, d::Integer = 1, β::Integer = 1,
-        data = load_rumschlag2022(), τ::Real = 1.0)
+function RumschlagModel(;
+        m::Integer = 4, d::Integer = 1, β::Integer = 1,
+        data = load_rumschlag2022(), τ::Real = 1.0
+    )
     all(in((1, 2, 4)), (m, d, β)) || throw(ArgumentError("m, d and β must each be 1, 2 or 4"))
-    return RumschlagModel(collect(data.survival), collect(data.infection),
-        (m = Int(m), d = Int(d), β = Int(β)), float(τ))
+    return RumschlagModel(
+        collect(data.survival), collect(data.infection),
+        (m = Int(m), d = Int(d), β = Int(β)), float(τ)
+    )
 end
 
 _rumschlag_labels(k) = k == 1 ? ("",) : k == 2 ? ("_ASW", "_pond") :
@@ -130,9 +144,12 @@ _rumschlag_labels(k) = k == 1 ? ("",) : k == 2 ? ("_ASW", "_pond") :
 _rumschlag_group(k, water::Symbol) =
     k == 1 ? 1 : k == 2 ? (water === :ASW ? 1 : 2) : findfirst(==(water), RUMSCHLAG_WATERS)
 
-parameter_names(model::RumschlagModel) = Tuple(vcat(
-    [Symbol(string(p) * l) for p in (:m, :d, :β) for l in _rumschlag_labels(model.k[p])],
-    [:ZL0, :SD_L, :SD_D]))
+parameter_names(model::RumschlagModel) = Tuple(
+    vcat(
+        [Symbol(string(p) * l) for p in (:m, :d, :β) for l in _rumschlag_labels(model.k[p])],
+        [:ZL0, :SD_L, :SD_D]
+    )
+)
 
 LogDensityProblems.dimension(model::RumschlagModel) = sum(model.k) + 3
 LogDensityProblems.capabilities(::Type{RumschlagModel}) = LogDensityProblems.LogDensityOrder{0}()
@@ -149,8 +166,10 @@ nobs(model::RumschlagModel) = 2 * length(model.survival) + length(model.infectio
 function _rumschlag_unpack(model::RumschlagModel, x)
     km, kd, kβ = model.k
     v = exp.(x)
-    return (m = v[1:km], d = v[(km + 1):(km + kd)], β = v[(km + kd + 1):(km + kd + kβ)],
-        ZL0 = v[end - 2], SD_L = v[end - 1], SD_D = v[end])
+    return (
+        m = v[1:km], d = v[(km + 1):(km + kd)], β = v[(km + kd + 1):(km + kd + kβ)],
+        ZL0 = v[end - 2], SD_L = v[end - 1], SD_D = v[end],
+    )
 end
 
 """
@@ -185,12 +204,16 @@ function LogDensityProblems.logdensity(model::RumschlagModel, x::AbstractVector)
     return isfinite(ll) ? ll : -Inf
 end
 
-const RUMSCHLAG_START = (m = 1.8, d = 1.1, β = 5e-3, ZL0 = 145.0, SD_L = 0.5, SD_D = 0.5)
+const RUMSCHLAG_START = (m = 1.8, d = 1.1, β = 5.0e-3, ZL0 = 145.0, SD_L = 0.5, SD_D = 0.5)
 
 function _rumschlag_start(model::RumschlagModel)
     s = RUMSCHLAG_START
-    return log.(vcat(fill(s.m, model.k.m), fill(s.d, model.k.d), fill(s.β, model.k.β),
-        s.ZL0, s.SD_L, s.SD_D))
+    return log.(
+        vcat(
+            fill(s.m, model.k.m), fill(s.d, model.k.d), fill(s.β, model.k.β),
+            s.ZL0, s.SD_L, s.SD_D
+        )
+    )
 end
 
 """
@@ -211,8 +234,10 @@ Returns a `NamedTuple`:
 The lifespans of the paper are `24/m` hours ([`zoospore_lifespan`](@ref)). Use
 [`rumschlag_parameters`](@ref) to get each water's parameters.
 """
-function maximum_likelihood(model::RumschlagModel; starts::Integer = 4, iters::Integer = 3000,
-        spread::Real = 0.3, rng::AbstractRNG = Random.Xoshiro(1))
+function maximum_likelihood(
+        model::RumschlagModel; starts::Integer = 4, iters::Integer = 3000,
+        spread::Real = 0.3, rng::AbstractRNG = Random.Xoshiro(1)
+    )
     f(x) = -LogDensityProblems.logdensity(model, x)
     x0 = _rumschlag_start(model)
     best, bestf = x0, Inf
@@ -227,8 +252,10 @@ function maximum_likelihood(model::RumschlagModel; starts::Integer = 4, iters::I
     k, n = length(best), nobs(model)
     aicc = 2bestf + 2k + 2k * (k + 1) / (n - k - 1)
     est = NamedTuple{parameter_names(model)}(Tuple(exp.(best)))
-    return (model = model, x = best, estimates = est, loglik = -bestf, df = k, aicc = aicc,
-        logliks = logliks)
+    return (
+        model = model, x = best, estimates = est, loglik = -bestf, df = k, aicc = aicc,
+        logliks = logliks,
+    )
 end
 
 """
@@ -243,21 +270,25 @@ Each entry has the fields of the fit, plus `k` (estimates of `m`, `d` and `β`),
 `weight` (the Akaike weight). Entries are sorted by AICc.
 """
 function rumschlag_model_selection(; data = load_rumschlag2022(), kwargs...)
-    designs = NamedTuple{(:m, :d, :β),NTuple{3,Int}}[]
+    designs = NamedTuple{(:m, :d, :β), NTuple{3, Int}}[]
     for vary in Iterators.product((false, true), (false, true), (false, true))
         ks = any(vary) ? (2, 4) : (1,)
         for k in ks
             push!(designs, NamedTuple{(:m, :d, :β)}(Tuple(v ? k : 1 for v in vary)))
         end
     end
-    fits = [maximum_likelihood(RumschlagModel(; m = k.m, d = k.d, β = k.β, data); kwargs...)
-            for k in designs]
+    fits = [
+        maximum_likelihood(RumschlagModel(; m = k.m, d = k.d, β = k.β, data); kwargs...)
+            for k in designs
+    ]
     sort!(fits; by = f -> f.aicc)
     a0 = first(fits).aicc
     w = [exp(-(f.aicc - a0) / 2) for f in fits]
     w ./= sum(w)
-    return [merge(f, (k = f.model.k, Δaicc = f.aicc - a0, weight = w[i]))
-            for (i, f) in enumerate(fits)]
+    return [
+        merge(f, (k = f.model.k, Δaicc = f.aicc - a0, weight = w[i]))
+            for (i, f) in enumerate(fits)
+    ]
 end
 
 
@@ -269,7 +300,7 @@ fit of a [`RumschlagModel`](@ref), in the order of [`parameter_names`](@ref). It
 inverse of minus a central finite-difference Hessian of the log-likelihood, with step `h` on
 the log scale.
 """
-function rumschlag_covariance(fit::NamedTuple; h::Real = 1e-4)
+function rumschlag_covariance(fit::NamedTuple; h::Real = 1.0e-4)
     f(x) = LogDensityProblems.logdensity(fit.model, x)
     x, n = fit.x, length(fit.x)
     H = zeros(n, n)
@@ -277,7 +308,7 @@ function rumschlag_covariance(fit::NamedTuple; h::Real = 1e-4)
         ei, ej = zeros(n), zeros(n)
         ei[i] = h; ej[j] = h
         H[i, j] = H[j, i] = (f(x + ei + ej) - f(x + ei - ej) - f(x - ei + ej) + f(x - ei - ej)) /
-                            (4h^2)
+            (4h^2)
     end
     return Matrix(inv(Symmetric(-H)))
 end
@@ -310,7 +341,7 @@ by 10⁵ to two figures. So the paper appears to have used a fixed initial conce
 (units unstated) in eq. 10 for the infection assay. `ZL0_infection = 1e5` is that inferred
 convention, not a value printed in the paper.
 """
-function rumschlag_summary(fit::NamedTuple; ZL0_infection::Real = 1e5)
+function rumschlag_summary(fit::NamedTuple; ZL0_infection::Real = 1.0e5)
     model = fit.model
     names = parameter_names(model)
     V = rumschlag_covariance(fit)
@@ -321,23 +352,33 @@ function rumschlag_summary(fit::NamedTuple; ZL0_infection::Real = 1e5)
         r = fit.estimates[s]
         return r, r * sqrt(V[idx(s), idx(s)])
     end
-    duration(p) = NamedTuple{RUMSCHLAG_WATERS}(Tuple(begin
-        r, se = rate(p, w)
-        (24 / r, _paper_halfwidth(r, se))
-    end for w in RUMSCHLAG_WATERS))
-    βs = NamedTuple{RUMSCHLAG_WATERS}(Tuple(begin
-        k = model.k.β
-        s = Symbol("β" * _rumschlag_labels(k)[_rumschlag_group(k, w)])
-        i, j = idx(s), idx(:ZL0)
-        b = fit.estimates[s] * fit.estimates.ZL0 / ZL0_infection
-        (b, 1.96 * b * sqrt(V[i, i] + V[j, j] + 2V[i, j]))
-    end for w in RUMSCHLAG_WATERS))
+    duration(p) = NamedTuple{RUMSCHLAG_WATERS}(
+        Tuple(
+            begin
+                r, se = rate(p, w)
+                (24 / r, _paper_halfwidth(r, se))
+            end for w in RUMSCHLAG_WATERS
+        )
+    )
+    βs = NamedTuple{RUMSCHLAG_WATERS}(
+        Tuple(
+            begin
+                k = model.k.β
+                s = Symbol("β" * _rumschlag_labels(k)[_rumschlag_group(k, w)])
+                i, j = idx(s), idx(:ZL0)
+                b = fit.estimates[s] * fit.estimates.ZL0 / ZL0_infection
+                (b, 1.96 * b * sqrt(V[i, i] + V[j, j] + 2V[i, j]))
+            end for w in RUMSCHLAG_WATERS
+        )
+    )
     return (lifespan = duration(:m), persistence = duration(:d), β = βs)
 end
 
 # One fit per model design per session, for the validation registry
 # (data/validation/targets.toml), whose calls would otherwise refit for every target.
-const _RUMSCHLAG_REFERENCE = Dict{NamedTuple,Any}()
+const _RUMSCHLAG_REFERENCE = Dict{NamedTuple, Any}()
 _rumschlag_reference_fit(; m = 4, d = 1, β = 1) =
-    get!(() -> maximum_likelihood(RumschlagModel(; m, d, β); starts = 2),
-        _RUMSCHLAG_REFERENCE, (m = m, d = d, β = β))
+    get!(
+    () -> maximum_likelihood(RumschlagModel(; m, d, β); starts = 2),
+    _RUMSCHLAG_REFERENCE, (m = m, d = d, β = β)
+)

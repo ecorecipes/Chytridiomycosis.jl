@@ -26,9 +26,11 @@ Threads.@threads for i in eachindex(cs)
     end
 end
 
-header = ["id", "lambda", "lambda_authors", "det_outcome", "det_first_death", "det_last_death",
-          "nu12_outcome", "nu2_outcome", "sigma12_outcome", "sigma2_outcome",
-          "nu12_printed_Sstar", "nu2_printed_Sstar", "c1", "c2", "c3", "c4", "nn", "nn_printed"]
+header = [
+    "id", "lambda", "lambda_authors", "det_outcome", "det_first_death", "det_last_death",
+    "nu12_outcome", "nu2_outcome", "sigma12_outcome", "sigma2_outcome",
+    "nu12_printed_Sstar", "nu2_printed_Sstar", "c1", "c2", "c3", "c4", "nn", "nn_printed",
+]
 rows = Vector{Vector{String}}(undef, length(pts))
 Threads.@threads for i in eachindex(pts)
     r = pts[i]
@@ -40,12 +42,18 @@ Threads.@threads for i in eachindex(pts)
         pv = drawert_variant(p, v; S_star = S)
         push!(outs, string(solve(DrawertODEProblem(pv)).outcome))
     end
-    pr = [equilibrium_load_ratio(drawert_variant(p, :nu; S_star = S, as_printed = true))
-          for S in (q.S_star_low, q.S_star_high)]
+    pr = [
+        equilibrium_load_ratio(drawert_variant(p, :nu; S_star = S, as_printed = true))
+            for S in (q.S_star_low, q.S_star_high)
+    ]
     c = cs[i]
-    rows[i] = fmt.([r.id, load_growth_rate(p), r.λ, string(s.outcome),
-                    isempty(dt) ? NaN : minimum(dt), isempty(dt) ? NaN : maximum(dt),
-                    outs..., pr..., c.c1, c.c2, c.c3, c.c4, nn[i], nnp[i]])
+    rows[i] = fmt.(
+        [
+            r.id, load_growth_rate(p), r.λ, string(s.outcome),
+            isempty(dt) ? NaN : minimum(dt), isempty(dt) ? NaN : maximum(dt),
+            outs..., pr..., c.c1, c.c2, c.c3, c.c4, nn[i], nnp[i],
+        ]
+    )
 end
 path = joinpath(OUTDIR, "deterministic.csv")
 open(path, "w") do io
@@ -56,19 +64,27 @@ end
 d = read_rows(path)
 num(k) = [parse(Float64, x[k]) for x in d]
 λ, λa = num("lambda"), num("lambda_authors")
-@printf("max |λ − λ_authors| = %.2e (max relative %.2e)\n", maximum(abs.(λ .- λa)),
-        maximum(abs.(λ .- λa) ./ λa))
+@printf(
+    "max |λ − λ_authors| = %.2e (max relative %.2e)\n", maximum(abs.(λ .- λa)),
+    maximum(abs.(λ .- λa) ./ λa)
+)
 @printf("λ range %.4f–%.4f\n", minimum(λ), maximum(λ))
 for k in ("det_outcome", "nu12_outcome", "nu2_outcome", "sigma12_outcome", "sigma2_outcome")
     println(k, ": ", Dict(o => count(x -> x[k] == o, d) for o in unique(x[k] for x in d)))
 end
 ld = num("det_last_death")
-@printf("deterministic last death: %.1f–%.1f days; outside 14–275: %d\n", minimum(ld),
-        maximum(ld), count(t -> !(q.t_death_min <= t <= q.t_death_max), ld))
+@printf(
+    "deterministic last death: %.1f–%.1f days; outside 14–275: %d\n", minimum(ld),
+    maximum(ld), count(t -> !(q.t_death_min <= t <= q.t_death_max), ld)
+)
 for k in ("nu12_printed_Sstar", "nu2_printed_Sstar")
     v = num(k)
-    @printf("%s: S* < 1 for %d of %d points; median S* %.3g\n", k, count(<(1), v), length(v),
-            median(v))
+    @printf(
+        "%s: S* < 1 for %d of %d points; median S* %.3g\n", k, count(<(1), v), length(v),
+        median(v)
+    )
 end
-@printf("nearest-neighbour distance: range of log c %.4f (median %.4f); as printed %.4f (median %.4f)\n",
-        minimum(num("nn")), median(num("nn")), minimum(num("nn_printed")), median(num("nn_printed")))
+@printf(
+    "nearest-neighbour distance: range of log c %.4f (median %.4f); as printed %.4f (median %.4f)\n",
+    minimum(num("nn")), median(num("nn")), minimum(num("nn_printed")), median(num("nn_printed"))
+)

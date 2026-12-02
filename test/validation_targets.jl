@@ -18,10 +18,12 @@
     # Barnett 2026 targets that read the authors' field data (not bundled)
     b26 = Chytridiomycosis._barnett2026_find() !== nothing
     b26data(t) = occursin("_barnett_baci", t.call)
-    @testset "$(t.id)" for t in filter(t -> t.status !== :pending &&
-                                             (w22 || t.source !== :wilber2022) &&
-                                             (h23 || !h23draws(t)) &&
-                                             (b26 || !b26data(t)), ts)
+    @testset "$(t.id)" for t in filter(
+            t -> t.status !== :pending &&
+                (w22 || t.source !== :wilber2022) &&
+                (h23 || !h23draws(t)) &&
+                (b26 || !b26data(t)), ts
+        )
         r = check_target(t)
         if t.status === :discrepant
             @test_broken r.published

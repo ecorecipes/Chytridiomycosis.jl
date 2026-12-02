@@ -34,13 +34,13 @@ struct ValidationTarget
     quantity::String
     published::Any
     call::String
-    tolerance::Dict{String,Any}
+    tolerance::Dict{String, Any}
     status::Symbol
-    regression::Union{Nothing,Dict{String,Any}}
+    regression::Union{Nothing, Dict{String, Any}}
     notes::String
 end
 
-function _target(d::Dict{String,Any})
+function _target(d::Dict{String, Any})
     st = Symbol(d["status"])
     st in TARGET_STATUSES ||
         throw(ArgumentError("target $(d["id"]): status $st not in $TARGET_STATUSES"))
@@ -51,9 +51,11 @@ function _target(d::Dict{String,Any})
     st === :discrepant && reg === nothing &&
         throw(ArgumentError("target $(d["id"]): a discrepant target needs a regression value"))
     src = d["source"]
-    return ValidationTarget(d["id"], get(d, "model", ""), Symbol(src["ref"]),
+    return ValidationTarget(
+        d["id"], get(d, "model", ""), Symbol(src["ref"]),
         get(src, "location", ""), d["quantity"], get(d, "published", nothing), call,
-        get(d, "tolerance", Dict{String,Any}()), st, reg, get(d, "notes", ""))
+        get(d, "tolerance", Dict{String, Any}()), st, reg, get(d, "notes", "")
+    )
 end
 
 """
@@ -62,8 +64,10 @@ end
 All registered reproduction targets, or those with the given `status` (for example
 `:discrepant`) or `source` key (for example `:schmidt2017`).
 """
-function validation_targets(; status::Union{Nothing,Symbol} = nothing,
-                            source::Union{Nothing,Symbol} = nothing)
+function validation_targets(;
+        status::Union{Nothing, Symbol} = nothing,
+        source::Union{Nothing, Symbol} = nothing
+    )
     ts = [_target(d) for d in TOML.parsefile(VALIDATION_FILE)["target"]]
     allunique(t.id for t in ts) || throw(ArgumentError("duplicate target ids in $VALIDATION_FILE"))
     status === nothing || filter!(t -> t.status === status, ts)
@@ -116,7 +120,7 @@ function check_target(t::ValidationTarget)
     v = reproduce(t)
     pub = _within(v, t.published, t.tolerance)
     reg = t.regression === nothing ? nothing :
-          _within(v, t.regression["value"], filter(p -> p.first != "value", t.regression))
+        _within(v, t.regression["value"], filter(p -> p.first != "value", t.regression))
     return (; value = v, published = pub, regression = reg)
 end
 
@@ -127,15 +131,21 @@ function _target_verification(t::ValidationTarget)
 end
 
 function ResilienceCore.derivation_events(t::ValidationTarget)
-    witness = Dict{Symbol,Any}(:id => t.id, :model => t.model, :status => t.status,
-                               :location => t.location, :published => t.published)
+    witness = Dict{Symbol, Any}(
+        :id => t.id, :model => t.model, :status => t.status,
+        :location => t.location, :published => t.published
+    )
     note = "$(t.quantity) ($(t.status); $(t.location))"
-    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:validate,
-                                                                         Symbol(t.id);
-                                                                         inputs = [t.source],
-                                                                         witness = witness,
-                                                                         verification = _target_verification(t),
-                                                                         note = note)]
+    return ResilienceCore.DerivationEvent[
+        ResilienceCore.DerivationEvent(
+            :validate,
+            Symbol(t.id);
+            inputs = [t.source],
+            witness = witness,
+            verification = _target_verification(t),
+            note = note
+        ),
+    ]
 end
 
 function ResilienceCore.derivation_events(targets::AbstractVector{ValidationTarget})
@@ -146,8 +156,10 @@ function ResilienceCore.derivation_events(targets::AbstractVector{ValidationTarg
     return evs
 end
 
-function ResilienceCore.derivation_ledger(targets::AbstractVector{ValidationTarget};
-                                          model_name::Symbol = :validation_targets)
-    meta = Dict{Symbol,Any}(:ntargets => length(targets))
+function ResilienceCore.derivation_ledger(
+        targets::AbstractVector{ValidationTarget};
+        model_name::Symbol = :validation_targets
+    )
+    meta = Dict{Symbol, Any}(:ntargets => length(targets))
     return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(targets), meta)
 end
