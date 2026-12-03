@@ -1,6 +1,6 @@
 name = "Chytridiomycosis"
 uuid = "225de920-55da-40a7-8ddb-3f32ee84be8d"
-version = "0.2.0"
+version = "0.2.1"
 authors = ["Simon Frost <sdwfrost@users.noreply.github.com>"]
 
 [deps]
