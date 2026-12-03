@@ -27,8 +27,8 @@ at the boundaries:
 - **Declare the model's time unit.** Use `Chytridiomycosis.time_unit(::Type{<:MyParameters}) = :day`.
   The published models declare theirs.
 - **Read published values into that unit.** Use
-  `in_time_unit(record, time_unit(MyParameters))` instead of hand-written factors of 365 or
-  24. State `days_per_year` where the paper's year is not 365 days (Schmidt et al. 2017 use
+  `in_time_unit(record, time_unit(MyParameters))` instead of hand-written factors of 365
+  or 24. State `days_per_year` where the paper's year is not 365 days (Schmidt et al. 2017 use
   52 weeks).
 - **Type every load a model exposes.** Return loads as [`SporangiaPerHost`](@ref),
   [`ZEPerSwab`](@ref) and so on, and compare model loads with field data only after an

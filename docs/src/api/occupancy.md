@@ -23,8 +23,8 @@ This page has a reusable occupancy layer and two published Bd applications:
       `data/mosher2018`).
       - The fits reproduce the AICc of 10 of the 12 models in Table 3, to 0.01, and the
         estimates quoted in the text.
-      - The deposit has 83 sites; dropping Site 33, which has no covariates, gives the paper's
-        82.
+      - The deposit has 83 sites; dropping Site 33, which has no covariates, gives the
+        paper's 82.
       - The transition and detection matrices are written out only in the first author's
         dissertation (Mosher 2017, Ch. 1). The article describes them in words.
     - **Adams et al. 2010.** Checked against the published article. No detection histories
