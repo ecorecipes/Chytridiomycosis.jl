@@ -10,7 +10,7 @@ Every model belongs to one of three categories. They differ in what a result fro
 1. **Published models** reimplement a paper's equations. The only departures are documented
    choices where the paper is silent, and switches between what was printed and what the
    authors coded (`as_printed`, `as_coded`). Their results are checked against the papers
-   by 352 validation targets (`data/validation/targets.toml`). Some are not reproduced, and
+   by 688 validation targets (`data/validation/targets.toml`: 403 reproduced, 124 qualitative, 128 discrepant, 33 pending). Discrepant targets are documented openly, and
    those are recorded as discrepant.
 2. **Modified published models** add structure the paper did not have: a term, a stage, a
    stochastic version, a geometry. **Their results are not published results.**
