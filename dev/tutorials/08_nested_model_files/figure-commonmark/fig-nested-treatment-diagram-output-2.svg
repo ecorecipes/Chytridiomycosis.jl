@@ -1,0 +1,108 @@
+<svg width="449pt" height="182pt"
+ viewBox="0.00 0.00 449.00 182.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 178)">
+<g id="clust1" class="cluster">
+<title>cluster_larvae</title>
+<path fill="transparent" stroke="#999999" d="M20,-8C20,-8 103,-8 103,-8 109,-8 115,-14 115,-20 115,-20 115,-154 115,-154 115,-160 109,-166 103,-166 103,-166 20,-166 20,-166 14,-166 8,-160 8,-154 8,-154 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="middle" x="61.5" y="-153.2" font-family="Helvetica,sans-Serif" font-size="11.00">larvae</text>
+</g>
+<!-- Xwu -->
+<g id="node1" class="node">
+<title>Xwu</title>
+<path fill="#f2f2f2" stroke="#555555" d="M95,-52C95,-52 28,-52 28,-52 22,-52 16,-46 16,-40 16,-40 16,-28 16,-28 16,-22 22,-16 28,-16 28,-16 95,-16 95,-16 101,-16 107,-22 107,-28 107,-28 107,-40 107,-40 107,-46 101,-52 95,-52"/>
+<text text-anchor="start" x="51" y="-37.2" font-family="Helvetica,sans-Serif" font-size="11.00">X</text>
+<text text-anchor="start" x="59" y="-37.2" font-family="Helvetica,sans-Serif" baseline-shift="super" font-size="11.00">w</text>
+<text text-anchor="start" x="66" y="-37.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">u</text>
+<text text-anchor="start" x="25" y="-26.2" font-family="Helvetica,sans-Serif" font-size="11.00">untreated larva</text>
+</g>
+<!-- Xwt -->
+<g id="node2" class="node">
+<title>Xwt</title>
+<path fill="#cfe2f3" stroke="#555555" d="M89,-138C89,-138 34,-138 34,-138 28,-138 22,-132 22,-126 22,-126 22,-114 22,-114 22,-108 28,-102 34,-102 34,-102 89,-102 89,-102 95,-102 101,-108 101,-114 101,-114 101,-126 101,-126 101,-132 95,-138 89,-138"/>
+<text text-anchor="start" x="52.5" y="-123.2" font-family="Helvetica,sans-Serif" font-size="11.00">X</text>
+<text text-anchor="start" x="60.5" y="-123.2" font-family="Helvetica,sans-Serif" baseline-shift="super" font-size="11.00">w</text>
+<text text-anchor="start" x="67.5" y="-123.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">t</text>
+<text text-anchor="start" x="31" y="-112.2" font-family="Helvetica,sans-Serif" font-size="11.00">treated larva</text>
+</g>
+<!-- Xwu&#45;&gt;Xwt -->
+<g id="edge4" class="edge">
+<title>Xwu&#45;&gt;Xwt</title>
+<path fill="none" stroke="#444444" d="M61.5,-52.24C61.5,-64.55 61.5,-80.98 61.5,-94.57"/>
+<polygon fill="#444444" stroke="#444444" points="59.05,-94.79 61.5,-101.79 63.95,-94.79 59.05,-94.79"/>
+<text text-anchor="start" x="44" y="-75.8" font-family="Helvetica,sans-Serif" font-size="9.00">δ F</text>
+<text text-anchor="start" x="57" y="-75.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">w</text>
+</g>
+<!-- Xu -->
+<g id="node3" class="node">
+<title>Xu</title>
+<path fill="#f2f2f2" stroke="#555555" d="M252,-52C252,-52 185,-52 185,-52 179,-52 173,-46 173,-40 173,-40 173,-28 173,-28 173,-22 179,-16 185,-16 185,-16 252,-16 252,-16 258,-16 264,-22 264,-28 264,-28 264,-40 264,-40 264,-46 258,-52 252,-52"/>
+<text text-anchor="start" x="211.5" y="-37.2" font-family="Helvetica,sans-Serif" font-size="11.00">X</text>
+<text text-anchor="start" x="219.5" y="-37.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">u</text>
+<text text-anchor="start" x="182" y="-26.2" font-family="Helvetica,sans-Serif" font-size="11.00">untreated adult</text>
+</g>
+<!-- Xwu&#45;&gt;Xu -->
+<g id="edge1" class="edge">
+<title>Xwu&#45;&gt;Xu</title>
+<path fill="none" stroke="#444444" d="M107.33,-34C125.49,-34 146.57,-34 165.4,-34"/>
+<polygon fill="#444444" stroke="#444444" points="165.77,-36.45 172.77,-34 165.77,-31.55 165.77,-36.45"/>
+<text text-anchor="middle" x="140" y="-36.8" font-family="Helvetica,sans-Serif" font-size="9.00">m</text>
+</g>
+<!-- Xwt&#45;&gt;Xwu -->
+<g id="edge5" class="edge">
+<title>Xwt&#45;&gt;Xwu</title>
+<path fill="none" stroke="#444444" d="M70.46,-101.66C73.6,-93.19 76.01,-82.94 74.5,-73.5 73.73,-68.71 72.47,-63.71 71.03,-58.95"/>
+<polygon fill="#444444" stroke="#444444" points="73.32,-58.08 68.83,-52.19 68.67,-59.6 73.32,-58.08"/>
+<text text-anchor="middle" x="69.5" y="-74.8" font-family="Helvetica,sans-Serif" font-size="9.00">ω</text>
+</g>
+<!-- Xwt&#45;&gt;Xu -->
+<g id="edge3" class="edge">
+<title>Xwt&#45;&gt;Xu</title>
+<path fill="none" stroke="#444444" d="M94.99,-101.97C119.38,-88.44 152.87,-69.86 178.67,-55.55"/>
+<polygon fill="#444444" stroke="#444444" points="180.12,-57.54 185.05,-52 177.74,-53.26 180.12,-57.54"/>
+<text text-anchor="middle" x="140" y="-87.8" font-family="Helvetica,sans-Serif" font-size="9.00">(1−r) m</text>
+</g>
+<!-- Xt -->
+<g id="node4" class="node">
+<title>Xt</title>
+<path fill="#cfe2f3" stroke="#555555" d="M246,-138C246,-138 191,-138 191,-138 185,-138 179,-132 179,-126 179,-126 179,-114 179,-114 179,-108 185,-102 191,-102 191,-102 246,-102 246,-102 252,-102 258,-108 258,-114 258,-114 258,-126 258,-126 258,-132 252,-138 246,-138"/>
+<text text-anchor="start" x="213" y="-123.2" font-family="Helvetica,sans-Serif" font-size="11.00">X</text>
+<text text-anchor="start" x="221" y="-123.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">t</text>
+<text text-anchor="start" x="188" y="-112.2" font-family="Helvetica,sans-Serif" font-size="11.00">treated adult</text>
+</g>
+<!-- Xwt&#45;&gt;Xt -->
+<g id="edge2" class="edge">
+<title>Xwt&#45;&gt;Xt</title>
+<path fill="none" stroke="#444444" d="M101.21,-120C122.57,-120 149.23,-120 171.63,-120"/>
+<polygon fill="#444444" stroke="#444444" points="171.74,-122.45 178.74,-120 171.74,-117.55 171.74,-122.45"/>
+<text text-anchor="middle" x="140" y="-122.8" font-family="Helvetica,sans-Serif" font-size="9.00">r m</text>
+</g>
+<!-- Xu&#45;&gt;Xt -->
+<g id="edge6" class="edge">
+<title>Xu&#45;&gt;Xt</title>
+<path fill="none" stroke="#444444" d="M218.5,-52.24C218.5,-64.55 218.5,-80.98 218.5,-94.57"/>
+<polygon fill="#444444" stroke="#444444" points="216.05,-94.79 218.5,-101.79 220.95,-94.79 216.05,-94.79"/>
+<text text-anchor="start" x="201" y="-75.8" font-family="Helvetica,sans-Serif" font-size="9.00">δ F</text>
+<text text-anchor="start" x="214" y="-75.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">A</text>
+</g>
+<!-- Xt&#45;&gt;Xu -->
+<g id="edge7" class="edge">
+<title>Xt&#45;&gt;Xu</title>
+<path fill="none" stroke="#444444" d="M227.46,-101.66C230.6,-93.19 233.01,-82.94 231.5,-73.5 230.73,-68.71 229.47,-63.71 228.03,-58.95"/>
+<polygon fill="#444444" stroke="#444444" points="230.32,-58.08 225.83,-52.19 225.67,-59.6 230.32,-58.08"/>
+<text text-anchor="middle" x="226.5" y="-74.8" font-family="Helvetica,sans-Serif" font-size="9.00">ω</text>
+</g>
+<!-- note -->
+<g id="node5" class="node">
+<title>note</title>
+<text text-anchor="start" x="310" y="-135.2" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#666666">treated animals:</text>
+<text text-anchor="start" x="310" y="-123.2" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#666666">infection × (1 − g ε)</text>
+<text text-anchor="start" x="310" y="-111.2" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#666666">disease death × (1 − g θ)</text>
+<text text-anchor="start" x="310" y="-99.2" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#666666">shedding × (1 − g ζ)</text>
+</g>
+<!-- Xt&#45;&gt;note -->
+<g id="edge8" class="edge">
+<title>Xt&#45;&gt;note</title>
+<path fill="none" stroke="#999999" stroke-dasharray="5,2" d="M258.26,-120C271.23,-120 286.12,-120 300.71,-120"/>
+</g>
+</g>
+</svg>

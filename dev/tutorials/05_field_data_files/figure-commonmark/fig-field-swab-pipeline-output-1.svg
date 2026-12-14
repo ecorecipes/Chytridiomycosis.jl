@@ -1,0 +1,82 @@
+<svg width="971pt" height="105pt"
+ viewBox="0.00 0.00 971.00 105.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 101)">
+<!-- swab -->
+<g id="node1" class="node">
+<title>swab</title>
+<path fill="#f2f2f2" stroke="#555555" d="M106,-56C106,-56 12,-56 12,-56 6,-56 0,-50 0,-44 0,-44 0,-32 0,-32 0,-26 6,-20 12,-20 12,-20 106,-20 106,-20 112,-20 118,-26 118,-32 118,-32 118,-44 118,-44 118,-50 112,-56 106,-56"/>
+<text text-anchor="middle" x="59" y="-41.2" font-family="Helvetica,sans-Serif" font-size="11.00">swab</text>
+<text text-anchor="middle" x="59" y="-29.2" font-family="Helvetica,sans-Serif" font-size="11.00">(part of the infection)</text>
+</g>
+<!-- ct -->
+<g id="node2" class="node">
+<title>ct</title>
+<path fill="#f2f2f2" stroke="#555555" d="M309,-56C309,-56 236,-56 236,-56 230,-56 224,-50 224,-44 224,-44 224,-32 224,-32 224,-26 230,-20 236,-20 236,-20 309,-20 309,-20 315,-20 321,-26 321,-32 321,-32 321,-44 321,-44 321,-50 315,-56 309,-56"/>
+<text text-anchor="middle" x="272.5" y="-41.2" font-family="Helvetica,sans-Serif" font-size="11.00">Ct</text>
+<text text-anchor="middle" x="272.5" y="-29.2" font-family="Helvetica,sans-Serif" font-size="11.00">(cycle threshold)</text>
+</g>
+<!-- swab&#45;&gt;ct -->
+<g id="edge1" class="edge">
+<title>swab&#45;&gt;ct</title>
+<path fill="none" stroke="#444444" d="M118.07,-38C148.87,-38 186.48,-38 216.76,-38"/>
+<polygon fill="#444444" stroke="#444444" points="216.9,-40.45 223.9,-38 216.9,-35.55 216.9,-40.45"/>
+<text text-anchor="middle" x="171" y="-40.8" font-family="Helvetica,sans-Serif" font-size="9.00">extraction, qPCR</text>
+</g>
+<!-- ze -->
+<g id="node3" class="node">
+<title>ze</title>
+<path fill="#f4c7c3" stroke="#555555" d="M517,-56C517,-56 430,-56 430,-56 424,-56 418,-50 418,-44 418,-44 418,-32 418,-32 418,-26 424,-20 430,-20 430,-20 517,-20 517,-20 523,-20 529,-26 529,-32 529,-32 529,-44 529,-44 529,-50 523,-56 517,-56"/>
+<text text-anchor="middle" x="473.5" y="-41.2" font-family="Helvetica,sans-Serif" font-size="11.00">ZE per swab</text>
+<text text-anchor="middle" x="473.5" y="-29.2" font-family="Helvetica,sans-Serif" font-size="11.00">(strain s standards)</text>
+</g>
+<!-- ct&#45;&gt;ze -->
+<g id="edge2" class="edge">
+<title>ct&#45;&gt;ze</title>
+<path fill="none" stroke="#444444" d="M321.17,-38C347.98,-38 381.77,-38 410.62,-38"/>
+<polygon fill="#444444" stroke="#444444" points="410.84,-40.45 417.84,-38 410.84,-35.55 410.84,-40.45"/>
+<text text-anchor="middle" x="369.5" y="-40.8" font-family="Helvetica,sans-Serif" font-size="9.00">standard curve</text>
+</g>
+<!-- its -->
+<g id="node4" class="node">
+<title>its</title>
+<path fill="#f4c7c3" stroke="#555555" d="M757.5,-97C757.5,-97 705.5,-97 705.5,-97 699.5,-97 693.5,-91 693.5,-85 693.5,-85 693.5,-73 693.5,-73 693.5,-67 699.5,-61 705.5,-61 705.5,-61 757.5,-61 757.5,-61 763.5,-61 769.5,-67 769.5,-73 769.5,-73 769.5,-85 769.5,-85 769.5,-91 763.5,-97 757.5,-97"/>
+<text text-anchor="middle" x="731.5" y="-82.2" font-family="Helvetica,sans-Serif" font-size="11.00">ITS1 copies</text>
+<text text-anchor="middle" x="731.5" y="-70.2" font-family="Helvetica,sans-Serif" font-size="11.00">per swab</text>
+</g>
+<!-- ze&#45;&gt;its -->
+<g id="edge3" class="edge">
+<title>ze&#45;&gt;its</title>
+<path fill="none" stroke="#444444" d="M529.1,-46.75C575.98,-54.25 642.69,-64.94 686.29,-71.92"/>
+<polygon fill="#444444" stroke="#444444" points="686.04,-74.36 693.34,-73.05 686.82,-69.52 686.04,-74.36"/>
+<text text-anchor="middle" x="597.5" y="-68.8" font-family="Helvetica,sans-Serif" font-size="9.00">× n_s</text>
+</g>
+<!-- host -->
+<g id="node6" class="node">
+<title>host</title>
+<path fill="#e2efda" stroke="#555555" d="M785,-36C785,-36 678,-36 678,-36 672,-36 666,-30 666,-24 666,-24 666,-12 666,-12 666,-6 672,0 678,0 678,0 785,0 785,0 791,0 797,-6 797,-12 797,-12 797,-24 797,-24 797,-30 791,-36 785,-36"/>
+<text text-anchor="middle" x="731.5" y="-21.2" font-family="Helvetica,sans-Serif" font-size="11.00">zoospores or sporangia</text>
+<text text-anchor="middle" x="731.5" y="-9.2" font-family="Helvetica,sans-Serif" font-size="11.00">on the host</text>
+</g>
+<!-- ze&#45;&gt;host -->
+<g id="edge5" class="edge">
+<title>ze&#45;&gt;host</title>
+<path fill="none" stroke="#444444" stroke-dasharray="5,2" d="M529.06,-29.12C535.1,-28.31 541.17,-27.58 547,-27 583.74,-23.32 624.78,-21.13 658.71,-19.83"/>
+<polygon fill="#444444" stroke="#444444" points="658.94,-22.28 665.84,-19.57 658.75,-17.38 658.94,-22.28"/>
+<text text-anchor="middle" x="597.5" y="-29.8" font-family="Helvetica,sans-Serif" font-size="9.00">no published conversion</text>
+</g>
+<!-- ze2 -->
+<g id="node5" class="node">
+<title>ze2</title>
+<path fill="#f4c7c3" stroke="#555555" d="M951,-97C951,-97 866,-97 866,-97 860,-97 854,-91 854,-85 854,-85 854,-73 854,-73 854,-67 860,-61 866,-61 866,-61 951,-61 951,-61 957,-61 963,-67 963,-73 963,-73 963,-85 963,-85 963,-91 957,-97 951,-97"/>
+<text text-anchor="middle" x="908.5" y="-82.2" font-family="Helvetica,sans-Serif" font-size="11.00">ZE per swab</text>
+<text text-anchor="middle" x="908.5" y="-70.2" font-family="Helvetica,sans-Serif" font-size="11.00">(strain t standards)</text>
+</g>
+<!-- its&#45;&gt;ze2 -->
+<g id="edge4" class="edge">
+<title>its&#45;&gt;ze2</title>
+<path fill="none" stroke="#444444" d="M769.61,-79C791.99,-79 821.04,-79 846.7,-79"/>
+<polygon fill="#444444" stroke="#444444" points="846.83,-81.45 853.83,-79 846.83,-76.55 846.83,-81.45"/>
+<text text-anchor="middle" x="825.5" y="-81.8" font-family="Helvetica,sans-Serif" font-size="9.00">÷ n_t</text>
+</g>
+</g>
+</svg>

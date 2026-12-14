@@ -1,0 +1,67 @@
+<svg width="374pt" height="113pt"
+ viewBox="0.00 0.00 374.00 113.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 109)">
+<!-- ZL -->
+<g id="node1" class="node">
+<title>ZL</title>
+<path fill="#e2efda" stroke="#555555" d="M75,-72C75,-72 12,-72 12,-72 6,-72 0,-66 0,-60 0,-60 0,-48 0,-48 0,-42 6,-36 12,-36 12,-36 75,-36 75,-36 81,-36 87,-42 87,-48 87,-48 87,-60 87,-60 87,-66 81,-72 75,-72"/>
+<text text-anchor="middle" x="43.5" y="-57.2" font-family="Helvetica,sans-Serif" font-size="11.00">Z_L</text>
+<text text-anchor="middle" x="43.5" y="-45.2" font-family="Helvetica,sans-Serif" font-size="11.00">live zoospores</text>
+</g>
+<!-- ZD -->
+<g id="node2" class="node">
+<title>ZD</title>
+<path fill="#eeeeee" stroke="#555555" d="M214,-105C214,-105 143,-105 143,-105 137,-105 131,-99 131,-93 131,-93 131,-81 131,-81 131,-75 137,-69 143,-69 143,-69 214,-69 214,-69 220,-69 226,-75 226,-81 226,-81 226,-93 226,-93 226,-99 220,-105 214,-105"/>
+<text text-anchor="middle" x="178.5" y="-90.2" font-family="Helvetica,sans-Serif" font-size="11.00">Z_D</text>
+<text text-anchor="middle" x="178.5" y="-78.2" font-family="Helvetica,sans-Serif" font-size="11.00">dead zoospores</text>
+</g>
+<!-- ZL&#45;&gt;ZD -->
+<g id="edge1" class="edge">
+<title>ZL&#45;&gt;ZD</title>
+<path fill="none" stroke="#444444" d="M87.31,-64.62C98.87,-67.49 111.52,-70.63 123.59,-73.62"/>
+<polygon fill="#444444" stroke="#444444" points="123.24,-76.06 130.62,-75.37 124.42,-71.31 123.24,-76.06"/>
+<text text-anchor="middle" x="109" y="-72.8" font-family="Helvetica,sans-Serif" font-size="9.00">m</text>
+</g>
+<!-- S -->
+<g id="node4" class="node">
+<title>S</title>
+<path fill="#cfe2f3" stroke="#555555" d="M202.5,-44C202.5,-44 154.5,-44 154.5,-44 148.5,-44 142.5,-38 142.5,-32 142.5,-32 142.5,-12 142.5,-12 142.5,-6 148.5,0 154.5,0 154.5,0 202.5,0 202.5,0 208.5,0 214.5,-6 214.5,-12 214.5,-12 214.5,-32 214.5,-32 214.5,-38 208.5,-44 202.5,-44"/>
+<text text-anchor="middle" x="178.5" y="-31.2" font-family="Helvetica,sans-Serif" font-size="11.00">S</text>
+<text text-anchor="middle" x="178.5" y="-19.2" font-family="Helvetica,sans-Serif" font-size="11.00">susceptible</text>
+<text text-anchor="middle" x="178.5" y="-7.2" font-family="Helvetica,sans-Serif" font-size="11.00">tadpoles</text>
+</g>
+<!-- ZL&#45;&gt;S -->
+<g id="edge4" class="edge">
+<title>ZL&#45;&gt;S</title>
+<path fill="none" stroke="#444444" stroke-dasharray="5,2" d="M87.31,-43.7C105.08,-39.42 125.45,-34.52 142.32,-30.46"/>
+</g>
+<!-- gone -->
+<g id="node3" class="node">
+<title>gone</title>
+<path fill="transparent" stroke="transparent" d="M354,-105C354,-105 298,-105 298,-105 292,-105 286,-99 286,-93 286,-93 286,-81 286,-81 286,-75 292,-69 298,-69 298,-69 354,-69 354,-69 360,-69 366,-75 366,-81 366,-81 366,-93 366,-93 366,-99 360,-105 354,-105"/>
+<text text-anchor="middle" x="326" y="-84.2" font-family="Helvetica,sans-Serif" font-size="11.00">decomposed</text>
+</g>
+<!-- ZD&#45;&gt;gone -->
+<g id="edge2" class="edge">
+<title>ZD&#45;&gt;gone</title>
+<path fill="none" stroke="#444444" d="M226.34,-87C243.06,-87 261.88,-87 278.56,-87"/>
+<polygon fill="#444444" stroke="#444444" points="278.57,-89.45 285.57,-87 278.57,-84.55 278.57,-89.45"/>
+<text text-anchor="middle" x="256" y="-89.8" font-family="Helvetica,sans-Serif" font-size="9.00">d</text>
+</g>
+<!-- I -->
+<g id="node5" class="node">
+<title>I</title>
+<path fill="#f4c7c3" stroke="#555555" d="M343.5,-44C343.5,-44 308.5,-44 308.5,-44 302.5,-44 296.5,-38 296.5,-32 296.5,-32 296.5,-12 296.5,-12 296.5,-6 302.5,0 308.5,0 308.5,0 343.5,0 343.5,0 349.5,0 355.5,-6 355.5,-12 355.5,-12 355.5,-32 355.5,-32 355.5,-38 349.5,-44 343.5,-44"/>
+<text text-anchor="middle" x="326" y="-31.2" font-family="Helvetica,sans-Serif" font-size="11.00">I</text>
+<text text-anchor="middle" x="326" y="-19.2" font-family="Helvetica,sans-Serif" font-size="11.00">infected</text>
+<text text-anchor="middle" x="326" y="-7.2" font-family="Helvetica,sans-Serif" font-size="11.00">tadpoles</text>
+</g>
+<!-- S&#45;&gt;I -->
+<g id="edge3" class="edge">
+<title>S&#45;&gt;I</title>
+<path fill="none" stroke="#444444" d="M214.72,-22C237.34,-22 266.62,-22 289.32,-22"/>
+<polygon fill="#444444" stroke="#444444" points="289.44,-24.45 296.44,-22 289.44,-19.55 289.44,-24.45"/>
+<text text-anchor="middle" x="256" y="-24.8" font-family="Helvetica,sans-Serif" font-size="9.00">β Z_L</text>
+</g>
+</g>
+</svg>

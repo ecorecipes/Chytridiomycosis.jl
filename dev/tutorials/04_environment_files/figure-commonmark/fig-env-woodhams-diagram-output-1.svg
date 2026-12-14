@@ -1,0 +1,46 @@
+<svg width="280pt" height="120pt"
+ viewBox="0.00 0.00 280.00 120.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 116)">
+<!-- Z -->
+<g id="node1" class="node">
+<title>Z</title>
+<path fill="#e2efda" stroke="#555555" d="M78,-76C78,-76 12,-76 12,-76 6,-76 0,-70 0,-64 0,-64 0,-52 0,-52 0,-46 6,-40 12,-40 12,-40 78,-40 78,-40 84,-40 90,-46 90,-52 90,-52 90,-64 90,-64 90,-70 84,-76 78,-76"/>
+<text text-anchor="middle" x="45" y="-55.2" font-family="Helvetica,sans-Serif" font-size="11.00">free zoospores</text>
+</g>
+<!-- Sp -->
+<g id="node2" class="node">
+<title>Sp</title>
+<path fill="#f4c7c3" stroke="#555555" d="M260,-112C260,-112 189,-112 189,-112 183,-112 177,-106 177,-100 177,-100 177,-80 177,-80 177,-74 183,-68 189,-68 189,-68 260,-68 260,-68 266,-68 272,-74 272,-80 272,-80 272,-100 272,-100 272,-106 266,-112 260,-112"/>
+<text text-anchor="middle" x="224.5" y="-99.2" font-family="Helvetica,sans-Serif" font-size="11.00">encysted thallus</text>
+<text text-anchor="middle" x="224.5" y="-87.2" font-family="Helvetica,sans-Serif" font-size="11.00">→ sporangium</text>
+<text text-anchor="middle" x="224.5" y="-75.2" font-family="Helvetica,sans-Serif" font-size="11.00">(s hours)</text>
+</g>
+<!-- Z&#45;&gt;Sp -->
+<g id="edge1" class="edge">
+<title>Z&#45;&gt;Sp</title>
+<path fill="none" stroke="#444444" d="M90.33,-65.99C114.45,-70.34 144.48,-75.75 169.9,-80.34"/>
+<polygon fill="#444444" stroke="#444444" points="169.62,-82.78 176.94,-81.61 170.49,-77.95 169.62,-82.78"/>
+<text text-anchor="middle" x="133.5" y="-79.8" font-family="Helvetica,sans-Serif" font-size="9.00">m_Z</text>
+</g>
+<!-- dead -->
+<g id="node3" class="node">
+<title>dead</title>
+<path fill="transparent" stroke="transparent" d="M239.5,-36C239.5,-36 209.5,-36 209.5,-36 203.5,-36 197.5,-30 197.5,-24 197.5,-24 197.5,-12 197.5,-12 197.5,-6 203.5,0 209.5,0 209.5,0 239.5,0 239.5,0 245.5,0 251.5,-6 251.5,-12 251.5,-12 251.5,-24 251.5,-24 251.5,-30 245.5,-36 239.5,-36"/>
+<text text-anchor="middle" x="224.5" y="-15.2" font-family="Helvetica,sans-Serif" font-size="11.00">dead</text>
+</g>
+<!-- Z&#45;&gt;dead -->
+<g id="edge2" class="edge">
+<title>Z&#45;&gt;dead</title>
+<path fill="none" stroke="#444444" d="M90.06,-41.24C96.04,-39.3 102.13,-37.48 108,-36 135.16,-29.13 166.62,-24.43 189.84,-21.57"/>
+<polygon fill="#444444" stroke="#444444" points="190.41,-23.96 197.07,-20.7 189.83,-19.1 190.41,-23.96"/>
+<text text-anchor="middle" x="133.5" y="-38.8" font-family="Helvetica,sans-Serif" font-size="9.00">d_Z</text>
+</g>
+<!-- Sp&#45;&gt;Z -->
+<g id="edge3" class="edge">
+<title>Sp&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M186.05,-67.84C177.44,-63.77 168.13,-60.14 159,-58 139.1,-53.33 116.67,-52.47 97.08,-53.08"/>
+<polygon fill="#444444" stroke="#444444" points="96.89,-50.63 90,-53.37 97.09,-55.53 96.89,-50.63"/>
+<text text-anchor="middle" x="133.5" y="-60.8" font-family="Helvetica,sans-Serif" font-size="9.00">F zoospores</text>
+</g>
+</g>
+</svg>
