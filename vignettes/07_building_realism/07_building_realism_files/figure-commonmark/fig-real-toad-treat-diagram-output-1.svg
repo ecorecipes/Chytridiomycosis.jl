@@ -1,0 +1,220 @@
+<svg width="644pt" height="236pt"
+ viewBox="0.00 0.00 643.81 235.84" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 231.84)">
+<g id="clust1" class="cluster">
+<title>cluster_pond</title>
+<path fill="transparent" stroke="#999999" d="M121,-61.84C121,-61.84 374,-61.84 374,-61.84 380,-61.84 386,-67.84 386,-73.84 386,-73.84 386,-207.84 386,-207.84 386,-213.84 380,-219.84 374,-219.84 374,-219.84 121,-219.84 121,-219.84 115,-219.84 109,-213.84 109,-207.84 109,-207.84 109,-73.84 109,-73.84 109,-67.84 115,-61.84 121,-61.84"/>
+<text text-anchor="middle" x="247.5" y="-207.04" font-family="Helvetica,sans-Serif" font-size="11.00">tadpoles in the pond, day 60 to 155</text>
+</g>
+<!-- hatch -->
+<g id="node1" class="node">
+<title>hatch</title>
+<text text-anchor="start" x="13.5" y="-177.04" font-family="Helvetica,sans-Serif" font-size="11.00">hatchlings</text>
+<text text-anchor="start" x="9" y="-165.04" font-family="Helvetica,sans-Serif" font-size="11.00">ιψA, day 60</text>
+</g>
+<!-- PXU -->
+<g id="node2" class="node">
+<title>PXU</title>
+<path fill="#f2f2f2" stroke="#555555" d="M200,-191.84C200,-191.84 129,-191.84 129,-191.84 123,-191.84 117,-185.84 117,-179.84 117,-179.84 117,-167.84 117,-167.84 117,-161.84 123,-155.84 129,-155.84 129,-155.84 200,-155.84 200,-155.84 206,-155.84 212,-161.84 212,-167.84 212,-167.84 212,-179.84 212,-179.84 212,-185.84 206,-191.84 200,-191.84"/>
+<text text-anchor="start" x="126" y="-177.04" font-family="Helvetica,sans-Serif" font-size="11.00">P</text>
+<text text-anchor="start" x="134" y="-177.04" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">XU</text>
+<text text-anchor="start" x="147" y="-177.04" font-family="Helvetica,sans-Serif" font-size="11.00"> uninfected,</text>
+<text text-anchor="start" x="141.5" y="-166.04" font-family="Helvetica,sans-Serif" font-size="11.00">untreated</text>
+</g>
+<!-- hatch&#45;&gt;PXU -->
+<g id="edge1" class="edge">
+<title>hatch&#45;&gt;PXU</title>
+<path fill="none" stroke="#444444" d="M76.02,-173.84C86.58,-173.84 98.32,-173.84 109.67,-173.84"/>
+<polygon fill="#444444" stroke="#444444" points="109.67,-176.29 116.67,-173.84 109.67,-171.39 109.67,-176.29"/>
+</g>
+<!-- PXT -->
+<g id="node3" class="node">
+<title>PXT</title>
+<path fill="#cfe2f3" stroke="#555555" d="M199.5,-105.84C199.5,-105.84 129.5,-105.84 129.5,-105.84 123.5,-105.84 117.5,-99.84 117.5,-93.84 117.5,-93.84 117.5,-81.84 117.5,-81.84 117.5,-75.84 123.5,-69.84 129.5,-69.84 129.5,-69.84 199.5,-69.84 199.5,-69.84 205.5,-69.84 211.5,-75.84 211.5,-81.84 211.5,-81.84 211.5,-93.84 211.5,-93.84 211.5,-99.84 205.5,-105.84 199.5,-105.84"/>
+<text text-anchor="start" x="126.5" y="-91.04" font-family="Helvetica,sans-Serif" font-size="11.00">P</text>
+<text text-anchor="start" x="134.5" y="-91.04" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">XT</text>
+<text text-anchor="start" x="146.5" y="-91.04" font-family="Helvetica,sans-Serif" font-size="11.00"> uninfected,</text>
+<text text-anchor="start" x="147.5" y="-80.04" font-family="Helvetica,sans-Serif" font-size="11.00">treated</text>
+</g>
+<!-- PXU&#45;&gt;PXT -->
+<g id="edge2" class="edge">
+<title>PXU&#45;&gt;PXT</title>
+<path fill="none" stroke="#444444" d="M187.86,-155.81C201.95,-141.02 203.52,-126.22 192.57,-111.43"/>
+<polygon fill="#444444" stroke="#444444" points="194.36,-109.75 187.97,-105.98 190.61,-112.91 194.36,-109.75"/>
+<text text-anchor="start" x="167.75" y="-123.65" font-family="Helvetica,sans-Serif" font-size="9.00">dose: c </text>
+</g>
+<!-- PYU -->
+<g id="node4" class="node">
+<title>PYU</title>
+<path fill="#f4c7c3" stroke="#555555" d="M366,-191.84C366,-191.84 307,-191.84 307,-191.84 301,-191.84 295,-185.84 295,-179.84 295,-179.84 295,-167.84 295,-167.84 295,-161.84 301,-155.84 307,-155.84 307,-155.84 366,-155.84 366,-155.84 372,-155.84 378,-161.84 378,-167.84 378,-167.84 378,-179.84 378,-179.84 378,-185.84 372,-191.84 366,-191.84"/>
+<text text-anchor="start" x="304" y="-177.04" font-family="Helvetica,sans-Serif" font-size="11.00">P</text>
+<text text-anchor="start" x="312" y="-177.04" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">YU</text>
+<text text-anchor="start" x="325" y="-177.04" font-family="Helvetica,sans-Serif" font-size="11.00"> infected,</text>
+<text text-anchor="start" x="313.5" y="-166.04" font-family="Helvetica,sans-Serif" font-size="11.00">untreated</text>
+</g>
+<!-- PXU&#45;&gt;PYU -->
+<g id="edge6" class="edge">
+<title>PXU&#45;&gt;PYU</title>
+<path fill="none" stroke="#444444" d="M212.4,-173.84C235.83,-173.84 264.12,-173.84 287.67,-173.84"/>
+<polygon fill="#444444" stroke="#444444" points="287.82,-176.29 294.82,-173.84 287.82,-171.39 287.82,-176.29"/>
+<text text-anchor="start" x="248" y="-176.64" font-family="Helvetica,sans-Serif" font-size="9.00">νZ</text>
+</g>
+<!-- dXU -->
+<g id="node8" class="node">
+<title>dXU</title>
+<ellipse fill="#888888" stroke="#888888" cx="336.5" cy="-42.84" rx="2.16" ry="2.16"/>
+</g>
+<!-- PXU&#45;&gt;dXU -->
+<g id="edge9" class="edge">
+<title>PXU&#45;&gt;dXU</title>
+<path fill="none" stroke="#444444" d="M183.35,-155.58C192.7,-145.36 203.87,-132.04 212,-118.84 223.91,-99.51 214.95,-86.82 232,-71.84 260.17,-47.09 307.9,-43.32 327.11,-42.85"/>
+<polygon fill="#444444" stroke="#444444" points="327.32,-45.3 334.31,-42.81 327.3,-40.4 327.32,-45.3"/>
+<text text-anchor="start" x="247.5" y="-75.64" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="253.5" y="-75.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+</g>
+<!-- PXT&#45;&gt;PXU -->
+<g id="edge3" class="edge">
+<title>PXT&#45;&gt;PXU</title>
+<path fill="none" stroke="#444444" d="M141.03,-105.98C127.01,-120.77 125.5,-135.57 136.52,-150.36"/>
+<polygon fill="#444444" stroke="#444444" points="134.74,-152.06 141.14,-155.81 138.48,-148.89 134.74,-152.06"/>
+<text text-anchor="start" x="121.25" y="-123.74" font-family="Helvetica,sans-Serif" font-size="9.00"> λ</text>
+</g>
+<!-- PYT -->
+<g id="node5" class="node">
+<title>PYT</title>
+<defs>
+<linearGradient id="l_0" gradientUnits="userSpaceOnUse" x1="295.5" y1="-87.84" x2="377.5" y2="-87.84" >
+<stop offset="0" style="stop-color:#f4c7c3;stop-opacity:1.;"/>
+<stop offset="1" style="stop-color:#cfe2f3;stop-opacity:1.;"/>
+</linearGradient>
+</defs>
+<path fill="url(#l_0)" stroke="#555555" d="M365.5,-105.84C365.5,-105.84 307.5,-105.84 307.5,-105.84 301.5,-105.84 295.5,-99.84 295.5,-93.84 295.5,-93.84 295.5,-81.84 295.5,-81.84 295.5,-75.84 301.5,-69.84 307.5,-69.84 307.5,-69.84 365.5,-69.84 365.5,-69.84 371.5,-69.84 377.5,-75.84 377.5,-81.84 377.5,-81.84 377.5,-93.84 377.5,-93.84 377.5,-99.84 371.5,-105.84 365.5,-105.84"/>
+<text text-anchor="start" x="304.5" y="-91.04" font-family="Helvetica,sans-Serif" font-size="11.00">P</text>
+<text text-anchor="start" x="312.5" y="-91.04" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">YT</text>
+<text text-anchor="start" x="324.5" y="-91.04" font-family="Helvetica,sans-Serif" font-size="11.00"> infected,</text>
+<text text-anchor="start" x="319.5" y="-80.04" font-family="Helvetica,sans-Serif" font-size="11.00">treated</text>
+</g>
+<!-- PXT&#45;&gt;PYT -->
+<g id="edge7" class="edge">
+<title>PXT&#45;&gt;PYT</title>
+<path fill="none" stroke="#444444" d="M211.5,-87.84C235.21,-87.84 264.08,-87.84 288,-87.84"/>
+<polygon fill="#444444" stroke="#444444" points="288.25,-90.29 295.25,-87.84 288.25,-85.39 288.25,-90.29"/>
+<text text-anchor="start" x="232" y="-90.64" font-family="Helvetica,sans-Serif" font-size="9.00">(1 − gη)νZ</text>
+</g>
+<!-- dXT -->
+<g id="node9" class="node">
+<title>dXT</title>
+<ellipse fill="#888888" stroke="#888888" cx="336.5" cy="-8.84" rx="2.16" ry="2.16"/>
+</g>
+<!-- PXT&#45;&gt;dXT -->
+<g id="edge10" class="edge">
+<title>PXT&#45;&gt;dXT</title>
+<path fill="none" stroke="#444444" d="M174.57,-69.72C185.31,-50.53 205.18,-21.32 232,-8.84 264.33,6.21 308.74,-2.08 327.07,-6.56"/>
+<polygon fill="#444444" stroke="#444444" points="326.54,-8.95 333.94,-8.37 327.8,-4.22 326.54,-8.95"/>
+<text text-anchor="start" x="247.5" y="-12.64" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="253.5" y="-12.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+</g>
+<!-- PYU&#45;&gt;PYT -->
+<g id="edge4" class="edge">
+<title>PYU&#45;&gt;PYT</title>
+<path fill="none" stroke="#444444" d="M356.88,-155.81C369.06,-141.15 370.51,-126.48 361.23,-111.82"/>
+<polygon fill="#444444" stroke="#444444" points="363.08,-110.19 356.97,-105.98 359.12,-113.08 363.08,-110.19"/>
+<text text-anchor="start" x="327.25" y="-123.18" font-family="Helvetica,sans-Serif" font-size="9.00">redose: c </text>
+</g>
+<!-- Z -->
+<g id="node6" class="node">
+<title>Z</title>
+<ellipse fill="#e2efda" stroke="#555555" cx="588.9" cy="-147.84" rx="46.81" ry="18"/>
+<text text-anchor="start" x="558.9" y="-145.04" font-family="Helvetica,sans-Serif" font-size="11.00">Z zoospores</text>
+</g>
+<!-- PYU&#45;&gt;Z -->
+<g id="edge13" class="edge">
+<title>PYU&#45;&gt;Z</title>
+<path fill="none" stroke="#999999" stroke-dasharray="5,2" d="M378.01,-169.63C421.06,-165.16 489.27,-158.08 536.18,-153.21"/>
+<polygon fill="#999999" stroke="#999999" points="536.52,-155.64 543.23,-152.48 536.01,-150.76 536.52,-155.64"/>
+<text text-anchor="start" x="457" y="-169.64" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666">ρ</text>
+</g>
+<!-- dYU -->
+<g id="node10" class="node">
+<title>dYU</title>
+<ellipse fill="#888888" stroke="#888888" cx="588.9" cy="-207.84" rx="2.16" ry="2.16"/>
+</g>
+<!-- PYU&#45;&gt;dYU -->
+<g id="edge11" class="edge">
+<title>PYU&#45;&gt;dYU</title>
+<path fill="none" stroke="#444444" d="M378.01,-179.34C438.22,-187.51 547.63,-202.37 579.18,-206.65"/>
+<polygon fill="#444444" stroke="#444444" points="579.06,-209.11 586.33,-207.62 579.72,-204.25 579.06,-209.11"/>
+<text text-anchor="start" x="443" y="-201.64" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="449" y="-201.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+<text text-anchor="start" x="455" y="-201.64" font-family="Helvetica,sans-Serif" font-size="9.00"> + α</text>
+<text text-anchor="start" x="471" y="-201.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+</g>
+<!-- PYT&#45;&gt;PYU -->
+<g id="edge5" class="edge">
+<title>PYT&#45;&gt;PYU</title>
+<path fill="none" stroke="#444444" d="M316.03,-105.98C303.9,-120.64 302.51,-135.31 311.84,-149.97"/>
+<polygon fill="#444444" stroke="#444444" points="310.01,-151.62 316.12,-155.81 313.96,-148.72 310.01,-151.62"/>
+<text text-anchor="start" x="297.76" y="-124.21" font-family="Helvetica,sans-Serif" font-size="9.00"> λ</text>
+</g>
+<!-- PYT&#45;&gt;Z -->
+<g id="edge14" class="edge">
+<title>PYT&#45;&gt;Z</title>
+<path fill="none" stroke="#999999" stroke-dasharray="5,2" d="M377.73,-97.48C422.44,-108.19 494.52,-125.46 541.56,-136.73"/>
+<polygon fill="#999999" stroke="#999999" points="541.22,-139.17 548.6,-138.42 542.36,-134.41 541.22,-139.17"/>
+<text text-anchor="start" x="441.5" y="-133.64" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666">(1 − gκ)ρ</text>
+</g>
+<!-- J -->
+<g id="node7" class="node">
+<title>J</title>
+<path fill="#f2f2f2" stroke="#555555" d="M615.9,-48.84C615.9,-48.84 561.9,-48.84 561.9,-48.84 555.9,-48.84 549.9,-42.84 549.9,-36.84 549.9,-36.84 549.9,-24.84 549.9,-24.84 549.9,-18.84 555.9,-12.84 561.9,-12.84 561.9,-12.84 615.9,-12.84 615.9,-12.84 621.9,-12.84 627.9,-18.84 627.9,-24.84 627.9,-24.84 627.9,-36.84 627.9,-36.84 627.9,-42.84 621.9,-48.84 615.9,-48.84"/>
+<text text-anchor="start" x="558.9" y="-34.04" font-family="Helvetica,sans-Serif" font-size="11.00">J</text>
+<text text-anchor="start" x="564.9" y="-34.04" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">0</text>
+<text text-anchor="start" x="570.9" y="-34.04" font-family="Helvetica,sans-Serif" font-size="11.00"> juveniles,</text>
+<text text-anchor="start" x="565.9" y="-23.04" font-family="Helvetica,sans-Serif" font-size="11.00">untreated</text>
+</g>
+<!-- PYT&#45;&gt;J -->
+<g id="edge8" class="edge">
+<title>PYT&#45;&gt;J</title>
+<path fill="none" stroke="#444444" d="M380.61,-61.84C386.32,-59.14 392.2,-56.71 398,-54.84 445.93,-39.35 503.67,-33.79 542.81,-31.83"/>
+<polygon fill="#444444" stroke="#444444" points="543.01,-34.27 549.89,-31.5 542.79,-29.38 543.01,-34.27"/>
+<text text-anchor="start" x="417" y="-75.64" font-family="Helvetica,sans-Serif" font-size="9.00">day 155: survive with</text>
+<text text-anchor="start" x="398" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00">1 − q</text>
+<text text-anchor="start" x="419" y="-66.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">U</text>
+<text text-anchor="start" x="425" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00"> + q</text>
+<text text-anchor="start" x="441" y="-66.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">U</text>
+<text text-anchor="start" x="447" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00">s</text>
+<text text-anchor="start" x="452" y="-66.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">U</text>
+<text text-anchor="start" x="458" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00">, 1 − q</text>
+<text text-anchor="start" x="483" y="-66.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">T</text>
+<text text-anchor="start" x="488" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00"> + q</text>
+<text text-anchor="start" x="504" y="-66.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">T</text>
+<text text-anchor="start" x="509" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00">s</text>
+<text text-anchor="start" x="514" y="-66.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">T</text>
+<text text-anchor="start" x="519" y="-66.64" font-family="Helvetica,sans-Serif" font-size="9.00">,</text>
+<text text-anchor="start" x="412" y="-57.64" font-family="Helvetica,sans-Serif" font-size="9.00">s</text>
+<text text-anchor="start" x="417" y="-57.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">U</text>
+<text text-anchor="start" x="423" y="-57.64" font-family="Helvetica,sans-Serif" font-size="9.00">, s</text>
+<text text-anchor="start" x="433" y="-57.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">T</text>
+<text text-anchor="start" x="438" y="-57.64" font-family="Helvetica,sans-Serif" font-size="9.00"> = s</text>
+<text text-anchor="start" x="453" y="-57.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+<text text-anchor="start" x="457" y="-57.64" font-family="Helvetica,sans-Serif" font-size="9.00"> + gτ(1 − s</text>
+<text text-anchor="start" x="500" y="-57.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+<text text-anchor="start" x="504" y="-57.64" font-family="Helvetica,sans-Serif" font-size="9.00">)</text>
+</g>
+<!-- dYT -->
+<g id="node11" class="node">
+<title>dYT</title>
+<ellipse fill="#888888" stroke="#888888" cx="588.9" cy="-87.84" rx="2.16" ry="2.16"/>
+</g>
+<!-- PYT&#45;&gt;dYT -->
+<g id="edge12" class="edge">
+<title>PYT&#45;&gt;dYT</title>
+<path fill="none" stroke="#444444" d="M377.73,-87.84C437.87,-87.84 547.53,-87.84 579.15,-87.84"/>
+<polygon fill="#444444" stroke="#444444" points="579.32,-90.29 586.32,-87.84 579.32,-85.39 579.32,-90.29"/>
+<text text-anchor="start" x="428" y="-91.64" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="434" y="-91.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+<text text-anchor="start" x="440" y="-91.64" font-family="Helvetica,sans-Serif" font-size="9.00"> + (1 − gτ)α</text>
+<text text-anchor="start" x="486" y="-91.64" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+</g>
+</g>
+</svg>

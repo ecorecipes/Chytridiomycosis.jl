@@ -54,8 +54,10 @@ the bacteria or not, so there are four classes; the pond holds zoospores $Z$. On
 days, as in Wilber et al. (2016).
 
 ```{julia}
+#| label: fig-bact-ipm-diagram
 #| echo: false
 #| fig-cap: "The two-trait model. Frogs move between four classes; the classes with bacteria have a distribution over the bacterial load y, and the infected classes over the Bd load x. Dashed arrows show how the bacteria act on Bd."
+#| fig-alt: "Four-class compartmental diagram linking S0, S(y), I0(x), and I(x, y) with bath colonisation, loss below detection, Bd infection, clearance, shedding into pond zoospores Z, and dashed protection links h(y)."
 diagram("""
 digraph {
   S0 [label = "S0\nuninfected,\nno bacteria", fillcolor = "#e2efda"];
@@ -147,6 +149,9 @@ group-marked frogs, a slower decline with less noise and a faster one with more 
 the same cross-sections. The model follows the share of frogs still carrying them:
 
 ```{julia}
+#| label: fig-bact-ipm-carrying
+#| fig-cap: "Fitted fraction of treated frogs still carrying J. lividum over time after a probiotic bath (blue curve) compared with Knapp et al. (2022) swab proportions (black dots)."
+#| fig-alt: "Line plot of fraction of frogs carrying J. lividum declining over days after the bath in close agreement with observed black swab points."
 _, sol = C._knapp_joint_solve(m, fit.x)
 s = bacteria_ipm_summary(sol)
 obs = Dict{Float64,Tuple{Int,Int}}()
@@ -179,6 +184,9 @@ with frogs that all carry the same load, for thresholds $y_{50}$ below, at and a
 typical load just after a bath (ln GE 6.5):
 
 ```{julia}
+#| label: fig-bact-ipm-threshold
+#| fig-cap: "Frogs alive on day 120 across bacterial protection threshold y50 comparing fitted load heterogeneity (solid blue) against uniform bacterial loads (dashed vermillion), no bacteria (dotted grey), and typical post-bath load (vertical dotted black)."
+#| fig-alt: "Line plot of surviving frogs versus protection threshold y50 showing smoother survival decline with spread-out bacterial loads (solid blue) than the sharper drop-off when every frog carries the same load (dashed vermillion)."
 p = BacteriaIPMParameters()
 baths = [(day = d, coverage = 1.0) for d in 0:15:105]
 left(q, b = baths) = bacteria_ipm_summary(solve(BacteriaIPMProblem(q; temperature = 15.0,
@@ -187,9 +195,9 @@ none = left(C.with(p; κ_survival = 0.0, κ_growth = 0.0), ())
 y50s = 2.0:0.5:11.0
 spread = [left(C.with(p; y50)) for y50 in y50s]
 same = [left(C.with(p; y50, bath_sd = 0.05, σy = 0.05)) for y50 in y50s]
-plot(y50s, spread; label = "loads spread out (fitted)", color = :steelblue,
+plot(y50s, spread; label = "loads spread out (fitted)", color = "#0072B2", linestyle = :solid,
     xlabel = "protection threshold y50 (ln GE per swab)", ylabel = "frogs alive on day 120")
-plot!(y50s, same; label = "every frog the same load", color = :firebrick, linestyle = :dash)
+plot!(y50s, same; label = "every frog the same load", color = "#D55E00", linestyle = :dash)
 hline!([none]; label = "no bacteria", color = :gray, linestyle = :dot)
 vline!([p.bath_mean]; label = "typical load after a bath", color = :black, linestyle = :dot)
 ```

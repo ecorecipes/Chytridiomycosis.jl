@@ -133,7 +133,19 @@ end
 plot(data_panel.(groups)...; layout = (1, 3), size = (900, 330))
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-4-output-1.svg)
+```@raw html
+<div id="fig-knapp-swabs">
+```
+
+![Three side-by-side jittered scatter plots showing persistently suppressed Bd swab loads in treated frogs compared with consistently high loads in wild and control frogs.](09_knapp_fit_files/figure-commonmark/fig-knapp-swabs-output-1.svg)
+
+Figure 1: Observed frog swab Bd loads (log10(1 + Bd copies)) over days
+−7 to 56 across treated, wild, and control groups in Knapp et
+al. (2022).
+
+```@raw html
+</div>
+```
 
 ## The model
 
@@ -155,9 +167,19 @@ with a time scale of ``1/|r_0| \approx 6`` days. That is the problem: on
 its own the equation would return treated frogs to the wild level within
 two weeks of release.
 
-![The fitted model for one group of frogs. Solid arrows are flows of Bd
-load; dashed arrows show what sets the extra clearance under each
-mechanism.](09_knapp_fit_files/figure-commonmark/cell-5-output-1.svg)
+```@raw html
+<div id="fig-knapp-model-diagram">
+```
+
+![Flow diagram showing pond zoospores feeding median Bd load L at rate iota, background loss -r0 L, and saturating extra clearance s(t) L/(h + L) controlled either by decaying itraconazole or J. lividum abundance J.](09_knapp_fit_files/figure-commonmark/fig-knapp-model-diagram-output-1.svg)
+
+Figure 2: The fitted model for one group of frogs. Solid arrows are
+flows of Bd load; dashed arrows show what sets the extra clearance under
+each mechanism.
+
+```@raw html
+</div>
+```
 
 The four mechanisms differ only in the extra clearance ``s_g(t)`` of group
 ``g`` (treated ``T``, wild ``W`` or control ``C``), with time ``t`` in days from
@@ -249,7 +271,18 @@ nothing
 fit_panels(:none)
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-8-output-1.svg)
+```@raw html
+<div id="fig-knapp-fit-none">
+```
+
+![Three side-by-side scatter plots with fitted vermillion median curves showing rapid rebound to high Bd loads in the treated group when extra clearance is absent.](09_knapp_fit_files/figure-commonmark/fig-knapp-fit-none-output-1.svg)
+
+Figure 3: Step 1 fit with no extra clearance overlaid on treated, wild,
+and control swab observations from Knapp et al. (2022).
+
+```@raw html
+</div>
+```
 
 Treated frogs return to the common level by day 12 and stay there. The
 fit compromises: it sets that level between treated and untreated frogs,
@@ -265,7 +298,18 @@ frogs get none.
 fit_panels(:decay)
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-9-output-1.svg)
+```@raw html
+<div id="fig-knapp-fit-decay">
+```
+
+![Three side-by-side scatter plots with fitted vermillion curves showing the decaying clearance model tracking the suppressed Bd load of treated frogs through day 56.](09_knapp_fit_files/figure-commonmark/fig-knapp-fit-decay-output-1.svg)
+
+Figure 4: Step 2 fit with exponentially decaying extra clearance in
+treated frogs overlaid on swab observations across all three groups.
+
+```@raw html
+</div>
+```
 
 ### Step 3: suppression from the applied bacteria
 
@@ -279,7 +323,19 @@ differed from the residents (the assay cannot tell them apart).
 fit_panels(:applied)
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-10-output-1.svg)
+```@raw html
+<div id="fig-knapp-fit-applied">
+```
+
+![Three side-by-side scatter plots with fitted vermillion curves showing close agreement with suppressed treated frog loads while leaving wild and control loads high.](09_knapp_fit_files/figure-commonmark/fig-knapp-fit-applied-output-1.svg)
+
+Figure 5: Step 3 fit with extra clearance driven by applied J. lividum
+on treated frogs only, overlaid on swab observations across all three
+groups.
+
+```@raw html
+</div>
+```
 
 ### Step 4: every *J. lividum* protects
 
@@ -291,7 +347,18 @@ residents on wild and control frogs should protect them too.
 fit_panels(:bacteria)
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-11-output-1.svg)
+```@raw html
+<div id="fig-knapp-fit-bacteria">
+```
+
+![Three side-by-side scatter plots with fitted vermillion curves showing degraded fit when resident J. lividum is assumed to confer the same protection as applied bacteria.](09_knapp_fit_files/figure-commonmark/fig-knapp-fit-bacteria-output-1.svg)
+
+Figure 6: Step 4 fit assuming resident and applied J. lividum protect
+equally across all three frog groups.
+
+```@raw html
+</div>
+```
 
 ## Comparing the four
 
@@ -365,7 +432,19 @@ plot(profile_plot(fd, :τ, τs; xlabel = "τ (days), step 2"),
      profile_plot(fa, :h, hs; xlabel = "h (copies), step 3"); layout = (1, 3), size = (900, 300))
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-14-output-1.svg)
+```@raw html
+<div id="fig-knapp-profiles">
+```
+
+![Three side-by-side log-scale profile likelihood plots showing flat plateaus crossing above the dashed -1.92 threshold, indicating weak identifiability of individual parameters.](09_knapp_fit_files/figure-commonmark/fig-knapp-profiles-output-1.svg)
+
+Figure 7: Profile log-likelihood curves for decay timescale τ (step 2),
+bacterial half-saturation K (step 3), and Bd clearance half-saturation h
+(step 3), with dashed −1.92 lines marking 95% confidence bounds.
+
+```@raw html
+</div>
+```
 
 - **Step 2:** the suppression wanes on a time scale ``\tau`` of between
   roughly 17 and 200 days.
@@ -507,7 +586,19 @@ plot(posterior_panel(:decay, :τ; xlabel = "log₁₀ τ (days), decay"),
      layout = (1, 3), size = (900, 300))
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-18-output-1.svg)
+```@raw html
+<div id="fig-knapp-posteriors">
+```
+
+![Three side-by-side density histograms overlaid with dashed black prior curves showing the data constraining τ while K and h remain broad and prior-influenced.](09_knapp_fit_files/figure-commonmark/fig-knapp-posteriors-output-1.svg)
+
+Figure 8: Bayesian posterior histograms (blue) versus prior densities
+(dashed black) for log10 τ (decay model), log10 K (applied model), and
+log10 h (applied model).
+
+```@raw html
+</div>
+```
 
 ``` julia
 q(v, p) = sort(v)[clamp(round(Int, p * length(v)), 1, length(v))]
@@ -558,7 +649,19 @@ end
 plot(band_panel(:decay), band_panel(:applied); layout = (1, 2), size = (800, 330))
 ```
 
-![](09_knapp_fit_files/figure-commonmark/cell-20-output-1.svg)
+```@raw html
+<div id="fig-knapp-uncertainty">
+```
+
+![Two side-by-side scatter plots with vermillion median curves and shaded 95% credible ribbons showing both mechanisms producing closely similar uncertainty bands over days 0 to 56.](09_knapp_fit_files/figure-commonmark/fig-knapp-uncertainty-output-1.svg)
+
+Figure 9: Posterior median and 95% credible bands of Bd load in treated
+frogs under the decay model (left) and applied J. lividum model (right)
+overlaid on observed swabs.
+
+```@raw html
+</div>
+```
 
 The two mechanisms agree at the visits but take different paths between
 them. `decay` lets loads rise steadily from day 0. `applied` holds them

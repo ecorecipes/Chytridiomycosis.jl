@@ -1,0 +1,75 @@
+<svg width="354pt" height="123pt"
+ viewBox="0.00 0.00 354.00 122.98" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 118.98)">
+<!-- S -->
+<g id="node1" class="node">
+<title>S</title>
+<path fill="#cfe2f3" stroke="#555555" d="M63,-79.98C63,-79.98 12,-79.98 12,-79.98 6,-79.98 0,-73.98 0,-67.98 0,-67.98 0,-55.98 0,-55.98 0,-49.98 6,-43.98 12,-43.98 12,-43.98 63,-43.98 63,-43.98 69,-43.98 75,-49.98 75,-55.98 75,-55.98 75,-67.98 75,-67.98 75,-73.98 69,-79.98 63,-79.98"/>
+<text text-anchor="middle" x="37.5" y="-65.18" font-family="Helvetica,sans-Serif" font-size="11.00">salamander</text>
+<text text-anchor="middle" x="37.5" y="-53.18" font-family="Helvetica,sans-Serif" font-size="11.00">larvae</text>
+</g>
+<!-- Z -->
+<g id="node4" class="node">
+<title>Z</title>
+<path fill="#e2efda" stroke="#555555" d="M223,-79.98C223,-79.98 140,-79.98 140,-79.98 134,-79.98 128,-73.98 128,-67.98 128,-67.98 128,-55.98 128,-55.98 128,-49.98 134,-43.98 140,-43.98 140,-43.98 223,-43.98 223,-43.98 229,-43.98 235,-49.98 235,-55.98 235,-55.98 235,-67.98 235,-67.98 235,-73.98 229,-79.98 223,-79.98"/>
+<text text-anchor="middle" x="181.5" y="-65.18" font-family="Helvetica,sans-Serif" font-size="11.00">Z</text>
+<text text-anchor="middle" x="181.5" y="-53.18" font-family="Helvetica,sans-Serif" font-size="11.00">one zoospore pool</text>
+</g>
+<!-- S&#45;&gt;Z -->
+<g id="edge1" class="edge">
+<title>S&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M75.07,-61.98C89.04,-61.98 105.35,-61.98 120.91,-61.98"/>
+<polygon fill="#444444" stroke="#444444" points="121,-64.43 128,-61.98 121,-59.53 121,-64.43"/>
+<text text-anchor="middle" x="101.5" y="-64.78" font-family="Helvetica,sans-Serif" font-size="9.00">λ_S</text>
+</g>
+<!-- T -->
+<g id="node2" class="node">
+<title>T</title>
+<path fill="#cfe2f3" stroke="#555555" d="M331.5,-114.98C331.5,-114.98 301.5,-114.98 301.5,-114.98 295.5,-114.98 289.5,-108.98 289.5,-102.98 289.5,-102.98 289.5,-90.98 289.5,-90.98 289.5,-84.98 295.5,-78.98 301.5,-78.98 301.5,-78.98 331.5,-78.98 331.5,-78.98 337.5,-78.98 343.5,-84.98 343.5,-90.98 343.5,-90.98 343.5,-102.98 343.5,-102.98 343.5,-108.98 337.5,-114.98 331.5,-114.98"/>
+<text text-anchor="middle" x="316.5" y="-100.18" font-family="Helvetica,sans-Serif" font-size="11.00">toad</text>
+<text text-anchor="middle" x="316.5" y="-88.18" font-family="Helvetica,sans-Serif" font-size="11.00">larvae</text>
+</g>
+<!-- T&#45;&gt;Z -->
+<g id="edge2" class="edge">
+<title>T&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M289.06,-88.02C282.53,-85.93 275.54,-83.79 269,-81.98 260.36,-79.59 251.18,-77.25 242.15,-75.07"/>
+<polygon fill="#444444" stroke="#444444" points="242.66,-72.67 235.28,-73.43 241.52,-77.44 242.66,-72.67"/>
+<text text-anchor="middle" x="261" y="-84.78" font-family="Helvetica,sans-Serif" font-size="9.00">λ_T</text>
+</g>
+<!-- F -->
+<g id="node3" class="node">
+<title>F</title>
+<path fill="#cfe2f3" stroke="#555555" d="M334,-44.98C334,-44.98 299,-44.98 299,-44.98 293,-44.98 287,-38.98 287,-32.98 287,-32.98 287,-20.98 287,-20.98 287,-14.98 293,-8.98 299,-8.98 299,-8.98 334,-8.98 334,-8.98 340,-8.98 346,-14.98 346,-20.98 346,-20.98 346,-32.98 346,-32.98 346,-38.98 340,-44.98 334,-44.98"/>
+<text text-anchor="middle" x="316.5" y="-30.18" font-family="Helvetica,sans-Serif" font-size="11.00">tree frog</text>
+<text text-anchor="middle" x="316.5" y="-18.18" font-family="Helvetica,sans-Serif" font-size="11.00">larvae</text>
+</g>
+<!-- F&#45;&gt;Z -->
+<g id="edge3" class="edge">
+<title>F&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M291.88,-8.86C280.23,-2.16 265.94,2.78 253,-1.98 233.03,-9.33 214.85,-25.13 201.96,-38.67"/>
+<polygon fill="#444444" stroke="#444444" points="200.06,-37.11 197.11,-43.92 203.66,-40.44 200.06,-37.11"/>
+<text text-anchor="middle" x="261" y="-4.78" font-family="Helvetica,sans-Serif" font-size="9.00">λ_F</text>
+</g>
+<!-- Z&#45;&gt;S -->
+<g id="edge4" class="edge">
+<title>Z&#45;&gt;S</title>
+<path fill="none" stroke="#444444" stroke-dasharray="5,2" d="M127.86,-46.75C116.39,-45 104.31,-44.35 93,-45.98 89.43,-46.49 85.77,-47.18 82.12,-47.99"/>
+<polygon fill="#444444" stroke="#444444" points="81.35,-45.66 75.12,-49.68 82.5,-50.42 81.35,-45.66"/>
+<text text-anchor="middle" x="101.5" y="-48.78" font-family="Helvetica,sans-Serif" font-size="9.00">β_S</text>
+</g>
+<!-- Z&#45;&gt;T -->
+<g id="edge5" class="edge">
+<title>Z&#45;&gt;T</title>
+<path fill="none" stroke="#444444" stroke-dasharray="5,2" d="M217.15,-80.1C228.31,-85.14 240.92,-90.03 253,-92.98 262.34,-95.26 272.69,-96.44 282.24,-97.01"/>
+<polygon fill="#444444" stroke="#444444" points="282.24,-99.46 289.35,-97.33 282.47,-94.57 282.24,-99.46"/>
+<text text-anchor="middle" x="261" y="-97.78" font-family="Helvetica,sans-Serif" font-size="9.00">β_T</text>
+</g>
+<!-- Z&#45;&gt;F -->
+<g id="edge6" class="edge">
+<title>Z&#45;&gt;F</title>
+<path fill="none" stroke="#444444" stroke-dasharray="5,2" d="M235.07,-48.14C250.03,-44.21 265.98,-40.01 279.69,-36.4"/>
+<polygon fill="#444444" stroke="#444444" points="280.5,-38.72 286.65,-34.57 279.25,-33.98 280.5,-38.72"/>
+<text text-anchor="middle" x="261" y="-44.78" font-family="Helvetica,sans-Serif" font-size="9.00">β_F</text>
+</g>
+</g>
+</svg>

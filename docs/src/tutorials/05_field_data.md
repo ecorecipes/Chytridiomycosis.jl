@@ -117,9 +117,18 @@ zoospore equivalents (ZE) of that strain. Strains differ in the number
 ``x\,n_s`` ITS1 copies, or ``x\,n_s/n_t`` ZE of strain ``t`` (Longo et
 al. 2013).
 
-![From a swab to a load. Grey steps are not modelled; the package
-refuses to cross the dashed links without an explicit
-number.](05_field_data_files/figure-commonmark/cell-3-output-1.svg)
+```@raw html
+<div id="fig-field-swab-pipeline">
+```
+
+![Pipeline diagram from swab through Ct standard curve to ZE per swab of strain s, ITS1 copies, and ZE of strain t, with a dashed unmodelled link to whole-host zoospore or sporangia counts.](05_field_data_files/figure-commonmark/fig-field-swab-pipeline-output-1.svg)
+
+Figure 1: From a swab to a load. Grey steps are not modelled; the
+package refuses to cross the dashed links without an explicit number.
+
+```@raw html
+</div>
+```
 
 The eight strains of Longo et al. (2013) and the reading of one reaction
 at Ct = 30 against each strain’s zoospore standards (Table 1, Set A):
@@ -235,15 +244,27 @@ log-scale spread gives. Their group summaries are bundled:
 groups = load_schrock2024()
 slopes = schrock_taylor_slopes(groups)
 plot(xlabel = "log₁₀ mean load per swab", ylabel = "log₁₀ variance", legend = :topleft)
-for (k, c) in ((:sierra_nevada, :steelblue), (:brazil, :firebrick), (:east_bay, :seagreen), (:serdp, :darkorange))
+for (k, c, mk) in ((:sierra_nevada, "#0072B2", :circle), (:brazil, "#D55E00", :diamond), (:east_bay, "#009E73", :utriangle), (:serdp, "#E69F00", :square))
     gs = filter(g -> g.dataset === k && g.num_infected >= 3 && g.mean > 0 && g.variance > 0, groups)
-    scatter!(log10.(getfield.(gs, :mean)), log10.(getfield.(gs, :variance)); ms = 2, msw = 0,
-        alpha = 0.5, color = c, label = @sprintf("%s (b = %.2f, %d groups)", k, slopes[k].slope, slopes[k].n))
+    scatter!(log10.(getfield.(gs, :mean)), log10.(getfield.(gs, :variance)); ms = 2.5, msw = 0,
+        alpha = 0.55, color = c, marker = mk, label = @sprintf("%s (b = %.2f, %d groups)", k, slopes[k].slope, slopes[k].n))
 end
 plot!(x -> 2x + 0.5; color = :black, linestyle = :dash, label = "slope 2")
 ```
 
-![](05_field_data_files/figure-commonmark/cell-7-output-1.svg)
+```@raw html
+<div id="fig-field-schrock-taylor">
+```
+
+![Log-log scatter plot of variance versus mean swab load across sierra_nevada (blue circles), brazil (vermillion diamonds), east_bay (teal triangles), and serdp (amber squares), all tightly aligned along the dashed black slope-2 reference line.](05_field_data_files/figure-commonmark/fig-field-schrock-taylor-output-1.svg)
+
+Figure 2: Taylor’s power-law relationship (log10 variance versus log10
+mean Bd load per swab) across four field datasets from Schrock et
+al. (2024), compared with a reference slope-2 line.
+
+```@raw html
+</div>
+```
 
 ``` julia
 for id in ("schrock2024_tpl_sierra", "schrock2024_tpl_brazil", "schrock2024_tpl_enzootic", "schrock2024_lognormal_best")
@@ -346,9 +367,18 @@ keeps Bd at low prevalence. The states are hidden: a survey swabs ``n``
 frogs and finds ``y`` positive, and the emission weights allow a lake in
 LP to show no positive swab.
 
-![The outbreak-state HMM of Wilber et al. (2022). Each June a lake moves
-between hidden states; the survey sees only swab
-counts.](05_field_data_files/figure-commonmark/cell-11-output-1.svg)
+```@raw html
+<div id="fig-field-wilber-hmm-diagram">
+```
+
+![State transition diagram linking hidden lake states U (Bd-free), LP (low prevalence), HP (high prevalence), and E (extirpated), with dashed observation links from LP and HP to survey swab counts.](05_field_data_files/figure-commonmark/fig-field-wilber-hmm-diagram-output-1.svg)
+
+Figure 3: The outbreak-state HMM of Wilber et al. (2022). Each June a
+lake moves between hidden states; the survey sees only swab counts.
+
+```@raw html
+</div>
+```
 
 The authors’ data are on Zenodo without an open licence, so they are not
 bundled; with the deposit installed, `OutbreakHMMProblem()` and
@@ -430,16 +460,28 @@ lk = lakes[findfirst(l -> count(==(2), l.truth) >= 2 && count(==(3), l.truth) >=
 post = hmm_posterior([1.0, 0, 0, 0], P3, lk.Lk; emit_first = false)
 vit = hmm_viterbi([1.0, 0, 0, 0], P3, lk.Lk; emit_first = false).path
 yrs = 2004:2019
-plot(yrs, post[:, 2] .+ post[:, 3]; label = "P(Bd present: LP or HP)", color = :firebrick,
+plot(yrs, post[:, 2] .+ post[:, 3]; label = "P(Bd present: LP or HP)", color = "#D55E00", linestyle = :solid,
     xlabel = "year", ylabel = "probability / state", ylim = (-0.05, 3.3), legend = :topleft)
-plot!(yrs, post[:, 4]; label = "P(extirpated)", color = :gray40)
+plot!(yrs, post[:, 4]; label = "P(extirpated)", color = :gray40, linestyle = :dash)
 plot!(yrs, vit .- 1; seriestype = :steppost, label = "Viterbi path (0 U, 1 LP, 2 HP, 3 E)", color = :black)
-scatter!(yrs, lk.truth .- 1; label = "true state (simulated)", color = :steelblue, ms = 4)
+scatter!(yrs, lk.truth .- 1; label = "true state (simulated)", color = "#0072B2", ms = 4)
 sv = findall(>=(0), lk.obs)
-scatter!(yrs[sv], lk.obs[sv]; label = "observed class", color = :darkorange, marker = :x, ms = 6)
+scatter!(yrs[sv], lk.obs[sv]; label = "observed class", color = "#E69F00", marker = :x, ms = 6)
 ```
 
-![](05_field_data_files/figure-commonmark/cell-14-output-1.svg)
+```@raw html
+<div id="fig-field-hmm-decoding">
+```
+
+![Combined line and scatter time series from 2004 to 2019 comparing posterior P(Bd present) (solid vermillion), P(extirpated) (dashed grey), Viterbi step path (solid black), true state circles (blue), and observed survey crosses (amber).](05_field_data_files/figure-commonmark/fig-field-hmm-decoding-output-1.svg)
+
+Figure 4: Posterior probabilities of Bd presence and extirpation,
+Viterbi decoded state path, true simulated states, and observed survey
+classes over 2004–2019 for one simulated lake.
+
+```@raw html
+</div>
+```
 
 ``` julia
 nv = sum(sum(hmm_viterbi([1.0, 0, 0, 0], P3, l.Lk; emit_first = false).path[2:end] .== l.truth[2:end]) for l in lakes)
@@ -516,9 +558,18 @@ where ``x`` is the frog’s log₁₀ swab load (ITS1 copies). An interval of
 length ``\tau`` has transition matrix ``e^{Q\tau}``, so unequal gaps between
 surveys need no special treatment.
 
-![The continuous-time multistate model of Hollanders et al. (2023).
-Hazards per six weeks; detection is a separate
-layer.](05_field_data_files/figure-commonmark/cell-17-output-1.svg)
+```@raw html
+<div id="fig-field-hollanders-diagram">
+```
+
+![Three-state continuous-time Markov diagram linking alive uninfected U, alive infected I (with load x), and dead D via gain, clearance, and load-dependent mortality hazards, with dashed survey detection links.](05_field_data_files/figure-commonmark/fig-field-hollanders-diagram-output-1.svg)
+
+Figure 5: The continuous-time multistate model of Hollanders et
+al. (2023). Hazards per six weeks; detection is a separate layer.
+
+```@raw html
+</div>
+```
 
 Their data are bundled (Dryad, CC0); the posterior medians are in the
 compendium:
@@ -699,12 +750,23 @@ end
 k = length(ladder)
 plot(layout = (1, 2), size = (900, 340), bottom_margin = 8Plots.mm)
 bar!([isnan(r.infected) ? 0.0 : r.infected for r in ladder]; subplot = 1, xticks = (1:k, string.(1:k)),
-    legend = false, ylabel = "infected fraction", xlabel = "row of the table", color = :firebrick, ylim = (0, 1))
+    legend = false, ylabel = "infected fraction", xlabel = "row of the table", color = "#D55E00", ylim = (0, 1))
 bar!([isnan(r.survival) ? 0.0 : r.survival for r in ladder]; subplot = 2, xticks = (1:k, string.(1:k)),
-    legend = false, ylabel = "survival", xlabel = "row of the table", color = :seagreen, ylim = (0, 1))
+    legend = false, ylabel = "survival", xlabel = "row of the table", color = "#0072B2", ylim = (0, 1))
 ```
 
-![](05_field_data_files/figure-commonmark/cell-24-output-1.svg)
+```@raw html
+<div id="fig-field-ladder">
+```
+
+![Two side-by-side bar charts indexed by ladder row comparing estimated infected fraction (left) and host survival (right) across observation models.](05_field_data_files/figure-commonmark/fig-field-ladder-output-1.svg)
+
+Figure 6: Summary across field-data analysis rows: estimated infected
+fraction (left, vermillion) and survival probability (right, blue).
+
+```@raw html
+</div>
+```
 
 Rows 1 and 2 have no survival and row 3 no infected fraction; their bars
 are left empty. The survival entries are not comparable with each other:

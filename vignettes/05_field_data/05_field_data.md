@@ -107,7 +107,9 @@ a cycle threshold Ct, the cycle at which the signal crosses a threshold.
 A standard curve turns it into a quantity $q$ of template in the
 reaction:
 
-$$\mathrm{Ct} = m \log_{10} q + c, \qquad \text{efficiency} = 10^{-1/m} - 1 .$$
+$$
+\mathrm{Ct} = m \log_{10} q + c, \qquad \text{efficiency} = 10^{-1/m} - 1 .
+$$
 
 If the standards were counted zoospores of strain $s$, $q$ is in
 zoospore equivalents (ZE) of that strain. Strains differ in the number
@@ -115,9 +117,14 @@ $n_s$ of ITS1 copies per zoospore, so a load in ZE of strain $s$ is
 $x\,n_s$ ITS1 copies, or $x\,n_s/n_t$ ZE of strain $t$ (Longo et
 al. 2013).
 
-![From a swab to a load. Grey steps are not modelled; the package
-refuses to cross the dashed links without an explicit
-number.](05_field_data_files/figure-commonmark/cell-3-output-1.svg)
+<div id="fig-field-swab-pipeline">
+
+![Pipeline diagram from swab through Ct standard curve to ZE per swab of strain s, ITS1 copies, and ZE of strain t, with a dashed unmodelled link to whole-host zoospore or sporangia counts.](05_field_data_files/figure-commonmark/fig-field-swab-pipeline-output-1.svg)
+
+Figure 1: From a swab to a load. Grey steps are not modelled; the
+package refuses to cross the dashed links without an explicit number.
+
+</div>
 
 The eight strains of Longo et al. (2013) and the reading of one reaction
 at Ct = 30 against each strain’s zoospore standards (Table 1, Set A):
@@ -162,7 +169,9 @@ swabbed hosts is infected, and an infected host’s load $Y$ follows a
 distribution $f_D$, here lognormal. A load below a limit of detection
 $L$ reads as zero:
 
-$$P(\text{zero}) = (1-\pi) + \pi\,P(Y < L), \qquad f(y \ge L) = \pi\, f_D(y).$$
+$$
+P(\text{zero}) = (1-\pi) + \pi\,P(Y < L), \qquad f(y \ge L) = \pi\, f_D(y).
+$$
 
 The swabs of Knapp et al. (2022) from Dusy Basin are ITS1 copies per
 swab (371 swabs, with zeros among the treated frogs). The deposit
@@ -218,7 +227,9 @@ Schrock et al. (2025) grouped swabs by species, life stage, site, season
 and year, and related each group’s variance of load to its mean, zeros
 included (Taylor’s power law):
 
-$$\operatorname{Var}(Y) = a\,\bar Y^{\,b}, \qquad \log_{10}\operatorname{Var} = \log_{10} a + b \log_{10} \bar Y ,$$
+$$
+\operatorname{Var}(Y) = a\,\bar Y^{\,b}, \qquad \log_{10}\operatorname{Var} = \log_{10} a + b \log_{10} \bar Y ,
+$$
 
 fitted by least squares over groups with at least 10 swabs and 3
 positives. A slope $b$ near 2 says the spread of log load is about the
@@ -229,15 +240,23 @@ log-scale spread gives. Their group summaries are bundled:
 groups = load_schrock2024()
 slopes = schrock_taylor_slopes(groups)
 plot(xlabel = "log₁₀ mean load per swab", ylabel = "log₁₀ variance", legend = :topleft)
-for (k, c) in ((:sierra_nevada, :steelblue), (:brazil, :firebrick), (:east_bay, :seagreen), (:serdp, :darkorange))
+for (k, c, mk) in ((:sierra_nevada, "#0072B2", :circle), (:brazil, "#D55E00", :diamond), (:east_bay, "#009E73", :utriangle), (:serdp, "#E69F00", :square))
     gs = filter(g -> g.dataset === k && g.num_infected >= 3 && g.mean > 0 && g.variance > 0, groups)
-    scatter!(log10.(getfield.(gs, :mean)), log10.(getfield.(gs, :variance)); ms = 2, msw = 0,
-        alpha = 0.5, color = c, label = @sprintf("%s (b = %.2f, %d groups)", k, slopes[k].slope, slopes[k].n))
+    scatter!(log10.(getfield.(gs, :mean)), log10.(getfield.(gs, :variance)); ms = 2.5, msw = 0,
+        alpha = 0.55, color = c, marker = mk, label = @sprintf("%s (b = %.2f, %d groups)", k, slopes[k].slope, slopes[k].n))
 end
 plot!(x -> 2x + 0.5; color = :black, linestyle = :dash, label = "slope 2")
 ```
 
-![](05_field_data_files/figure-commonmark/cell-7-output-1.svg)
+<div id="fig-field-schrock-taylor">
+
+![Log-log scatter plot of variance versus mean swab load across sierra_nevada (blue circles), brazil (vermillion diamonds), east_bay (teal triangles), and serdp (amber squares), all tightly aligned along the dashed black slope-2 reference line.](05_field_data_files/figure-commonmark/fig-field-schrock-taylor-output-1.svg)
+
+Figure 2: Taylor’s power-law relationship (log10 variance versus log10
+mean Bd load per swab) across four field datasets from Schrock et
+al. (2024), compared with a reference slope-2 line.
+
+</div>
 
 ``` julia
 for id in ("schrock2024_tpl_sierra", "schrock2024_tpl_brazil", "schrock2024_tpl_enzootic", "schrock2024_lognormal_best")
@@ -322,14 +341,16 @@ one of four hidden states: U (Bd-free), LP (Bd at prevalence at most
 $\rho$), HP (above $\rho$) or E (frogs extirpated). The yearly
 transition matrix (rows: this year; columns: next year) is
 
-$$P = \begin{pmatrix}
+$$
+P = \begin{pmatrix}
 1-a & a\omega & a(1-\omega) & 0\\
 \varphi & \omega(1-\varphi) & (1-\omega)(1-\varphi) & 0\\
 0 & 0 & 1-e & e\\
 0 & 0 & 0 & 1
 \end{pmatrix},
 \qquad
-\Phi^{-1}(\varphi) = \beta_0 + \beta_1 D_t + \beta_2 T_t + \beta_3 S_{t+1} + \beta_4 \mathrm{Tad}_t + \beta_5 T_t S_{t+1},$$
+\Phi^{-1}(\varphi) = \beta_0 + \beta_1 D_t + \beta_2 T_t + \beta_3 S_{t+1} + \beta_4 \mathrm{Tad}_t + \beta_5 T_t S_{t+1},
+$$
 
 and likewise for $\omega$, with $D$ host abundance, $T$ summer
 temperature, $S$ snow of the following spring (all z-scored) and Tad
@@ -338,9 +359,14 @@ keeps Bd at low prevalence. The states are hidden: a survey swabs $n$
 frogs and finds $y$ positive, and the emission weights allow a lake in
 LP to show no positive swab.
 
-![The outbreak-state HMM of Wilber et al. (2022). Each June a lake moves
-between hidden states; the survey sees only swab
-counts.](05_field_data_files/figure-commonmark/cell-11-output-1.svg)
+<div id="fig-field-wilber-hmm-diagram">
+
+![State transition diagram linking hidden lake states U (Bd-free), LP (low prevalence), HP (high prevalence), and E (extirpated), with dashed observation links from LP and HP to survey swab counts.](05_field_data_files/figure-commonmark/fig-field-wilber-hmm-diagram-output-1.svg)
+
+Figure 3: The outbreak-state HMM of Wilber et al. (2022). Each June a
+lake moves between hidden states; the survey sees only swab counts.
+
+</div>
 
 The authors’ data are on Zenodo without an open licence, so they are not
 bundled; with the deposit installed, `OutbreakHMMProblem()` and
@@ -422,16 +448,24 @@ lk = lakes[findfirst(l -> count(==(2), l.truth) >= 2 && count(==(3), l.truth) >=
 post = hmm_posterior([1.0, 0, 0, 0], P3, lk.Lk; emit_first = false)
 vit = hmm_viterbi([1.0, 0, 0, 0], P3, lk.Lk; emit_first = false).path
 yrs = 2004:2019
-plot(yrs, post[:, 2] .+ post[:, 3]; label = "P(Bd present: LP or HP)", color = :firebrick,
+plot(yrs, post[:, 2] .+ post[:, 3]; label = "P(Bd present: LP or HP)", color = "#D55E00", linestyle = :solid,
     xlabel = "year", ylabel = "probability / state", ylim = (-0.05, 3.3), legend = :topleft)
-plot!(yrs, post[:, 4]; label = "P(extirpated)", color = :gray40)
+plot!(yrs, post[:, 4]; label = "P(extirpated)", color = :gray40, linestyle = :dash)
 plot!(yrs, vit .- 1; seriestype = :steppost, label = "Viterbi path (0 U, 1 LP, 2 HP, 3 E)", color = :black)
-scatter!(yrs, lk.truth .- 1; label = "true state (simulated)", color = :steelblue, ms = 4)
+scatter!(yrs, lk.truth .- 1; label = "true state (simulated)", color = "#0072B2", ms = 4)
 sv = findall(>=(0), lk.obs)
-scatter!(yrs[sv], lk.obs[sv]; label = "observed class", color = :darkorange, marker = :x, ms = 6)
+scatter!(yrs[sv], lk.obs[sv]; label = "observed class", color = "#E69F00", marker = :x, ms = 6)
 ```
 
-![](05_field_data_files/figure-commonmark/cell-14-output-1.svg)
+<div id="fig-field-hmm-decoding">
+
+![Combined line and scatter time series from 2004 to 2019 comparing posterior P(Bd present) (solid vermillion), P(extirpated) (dashed grey), Viterbi step path (solid black), true state circles (blue), and observed survey crosses (amber).](05_field_data_files/figure-commonmark/fig-field-hmm-decoding-output-1.svg)
+
+Figure 4: Posterior probabilities of Bd presence and extirpation,
+Viterbi decoded state path, true simulated states, and observed survey
+classes over 2004–2019 for one simulated lake.
+
+</div>
 
 ``` julia
 nv = sum(sum(hmm_viterbi([1.0, 0, 0, 0], P3, l.Lk; emit_first = false).path[2:end] .== l.truth[2:end]) for l in lakes)
@@ -460,8 +494,10 @@ decline from the maximum to the minimum count on the z-scored log₁₀
 maximum count $z$, for lakes where Bd prevalence peaked in between (a
 beta-binomial regression):
 
-$$n_{\max} - n_{\min} \sim \operatorname{BetaBinomial}\bigl(n_{\max},\, p\phi,\, (1-p)\phi\bigr),
-\qquad \operatorname{logit} p = \beta_0 + \beta_1 z .$$
+$$
+n_{\max} - n_{\min} \sim \operatorname{BetaBinomial}\bigl(n_{\max},\, p\phi,\, (1-p)\phi\bigr),
+\qquad \operatorname{logit} p = \beta_0 + \beta_1 z .
+$$
 
 The refit needs the deposit; the published values (Fig. 5C and Results)
 are in the compendium and the registry:
@@ -493,20 +529,27 @@ three streams with a robust design (three surveys within each primary
 occasion), in continuous time. The states are alive uninfected (U),
 alive infected (I) and dead, with hazards per six weeks:
 
-$$Q = \begin{pmatrix}
+$$
+Q = \begin{pmatrix}
 -(\psi_{12} + \phi_1) & \psi_{12} & \phi_1\\
 \psi_{21} & -(\psi_{21} + \phi_2) & \phi_2\\
 0 & 0 & 0
 \end{pmatrix}, \qquad
-\phi_2 = \phi_1 \exp\!\Bigl(\beta_{\text{status}} + \beta_{\text{load}}\,\frac{x - \bar x}{2 s_x}\Bigr),$$
+\phi_2 = \phi_1 \exp\!\Bigl(\beta_{\text{status}} + \beta_{\text{load}}\,\frac{x - \bar x}{2 s_x}\Bigr),
+$$
 
 where $x$ is the frog’s log₁₀ swab load (ITS1 copies). An interval of
 length $\tau$ has transition matrix $e^{Q\tau}$, so unequal gaps between
 surveys need no special treatment.
 
-![The continuous-time multistate model of Hollanders et al. (2023).
-Hazards per six weeks; detection is a separate
-layer.](05_field_data_files/figure-commonmark/cell-17-output-1.svg)
+<div id="fig-field-hollanders-diagram">
+
+![Three-state continuous-time Markov diagram linking alive uninfected U, alive infected I (with load x), and dead D via gain, clearance, and load-dependent mortality hazards, with dashed survey detection links.](05_field_data_files/figure-commonmark/fig-field-hollanders-diagram-output-1.svg)
+
+Figure 5: The continuous-time multistate model of Hollanders et
+al. (2023). Hazards per six weeks; detection is a separate layer.
+
+</div>
 
 Their data are bundled (Dryad, CC0); the posterior medians are in the
 compendium:
@@ -593,7 +636,8 @@ Each year a toad survives (probability $S_I$ or $S_U$), may change state
 with probability $\delta$; otherwise the event is “seen, status
 unknown”:
 
-$$\Phi = \begin{pmatrix}
+$$
+\Phi = \begin{pmatrix}
 S_I(1-\psi_{IU}) & S_I\psi_{IU} & 1 - S_I\\
 S_U\psi_{UI} & S_U(1-\psi_{UI}) & 1 - S_U\\
 0 & 0 & 1
@@ -602,7 +646,8 @@ B = \begin{pmatrix}
 1 - p & p\,\delta_I & 0 & p(1-\delta_I)\\
 1 - p & 0 & p\,\delta_U & p(1-\delta_U)\\
 1 & 0 & 0 & 0
-\end{pmatrix},$$
+\end{pmatrix},
+$$
 
 with events (not seen, seen I, seen U, seen unknown). The capture
 histories were not deposited, so nothing is refitted. Two checks need
@@ -685,12 +730,19 @@ end
 k = length(ladder)
 plot(layout = (1, 2), size = (900, 340), bottom_margin = 8Plots.mm)
 bar!([isnan(r.infected) ? 0.0 : r.infected for r in ladder]; subplot = 1, xticks = (1:k, string.(1:k)),
-    legend = false, ylabel = "infected fraction", xlabel = "row of the table", color = :firebrick, ylim = (0, 1))
+    legend = false, ylabel = "infected fraction", xlabel = "row of the table", color = "#D55E00", ylim = (0, 1))
 bar!([isnan(r.survival) ? 0.0 : r.survival for r in ladder]; subplot = 2, xticks = (1:k, string.(1:k)),
-    legend = false, ylabel = "survival", xlabel = "row of the table", color = :seagreen, ylim = (0, 1))
+    legend = false, ylabel = "survival", xlabel = "row of the table", color = "#0072B2", ylim = (0, 1))
 ```
 
-![](05_field_data_files/figure-commonmark/cell-24-output-1.svg)
+<div id="fig-field-ladder">
+
+![Two side-by-side bar charts indexed by ladder row comparing estimated infected fraction (left) and host survival (right) across observation models.](05_field_data_files/figure-commonmark/fig-field-ladder-output-1.svg)
+
+Figure 6: Summary across field-data analysis rows: estimated infected
+fraction (left, vermillion) and survival probability (right, blue).
+
+</div>
 
 Rows 1 and 2 have no survival and row 3 no infected fraction; their bars
 are left empty. The survival entries are not comparable with each other:

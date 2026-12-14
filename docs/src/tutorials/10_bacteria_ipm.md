@@ -69,10 +69,20 @@ uninfected or infected, and carry the bacteria or not, so there are four
 classes; the pond holds zoospores ``Z``. One step is 3 days, as in Wilber
 et al. (2016).
 
-![The two-trait model. Frogs move between four classes; the classes with
-bacteria have a distribution over the bacterial load y, and the infected
-classes over the Bd load x. Dashed arrows show how the bacteria act on
-Bd.](10_bacteria_ipm_files/figure-commonmark/cell-3-output-1.svg)
+```@raw html
+<div id="fig-bact-ipm-diagram">
+```
+
+![Four-class compartmental diagram linking S0, S(y), I0(x), and I(x, y) with bath colonisation, loss below detection, Bd infection, clearance, shedding into pond zoospores Z, and dashed protection links h(y).](10_bacteria_ipm_files/figure-commonmark/fig-bact-ipm-diagram-output-1.svg)
+
+Figure 1: The two-trait model. Frogs move between four classes; the
+classes with bacteria have a distribution over the bacterial load y, and
+the infected classes over the Bd load x. Dashed arrows show how the
+bacteria act on Bd.
+
+```@raw html
+</div>
+```
 
 An infected frog at ``(x, y)`` survives a step with probability ``s``,
 clears Bd with probability ``l``, and otherwise moves to ``(x', y')``:
@@ -167,7 +177,19 @@ scatter!(days, [obs[d][1] / obs[d][2] for d in days]; color = :black,
     label = "swabs, treated group (Knapp et al. 2022)")
 ```
 
-![](10_bacteria_ipm_files/figure-commonmark/cell-5-output-1.svg)
+```@raw html
+<div id="fig-bact-ipm-carrying">
+```
+
+![Line plot of fraction of frogs carrying J. lividum declining over days after the bath in close agreement with observed black swab points.](10_bacteria_ipm_files/figure-commonmark/fig-bact-ipm-carrying-output-1.svg)
+
+Figure 2: Fitted fraction of treated frogs still carrying J. lividum
+over time after a probiotic bath (blue curve) compared with Knapp et
+al. (2022) swab proportions (black dots).
+
+```@raw html
+</div>
+```
 
 Does a frog’s *J. lividum* load slow its Bd? The coupled model
 (`coupled = true`) adds the growth effect ``\kappa_g`` and its threshold
@@ -198,14 +220,27 @@ none = left(C.with(p; κ_survival = 0.0, κ_growth = 0.0), ())
 y50s = 2.0:0.5:11.0
 spread = [left(C.with(p; y50)) for y50 in y50s]
 same = [left(C.with(p; y50, bath_sd = 0.05, σy = 0.05)) for y50 in y50s]
-plot(y50s, spread; label = "loads spread out (fitted)", color = :steelblue,
+plot(y50s, spread; label = "loads spread out (fitted)", color = "#0072B2", linestyle = :solid,
     xlabel = "protection threshold y50 (ln GE per swab)", ylabel = "frogs alive on day 120")
-plot!(y50s, same; label = "every frog the same load", color = :firebrick, linestyle = :dash)
+plot!(y50s, same; label = "every frog the same load", color = "#D55E00", linestyle = :dash)
 hline!([none]; label = "no bacteria", color = :gray, linestyle = :dot)
 vline!([p.bath_mean]; label = "typical load after a bath", color = :black, linestyle = :dot)
 ```
 
-![](10_bacteria_ipm_files/figure-commonmark/cell-6-output-1.svg)
+```@raw html
+<div id="fig-bact-ipm-threshold">
+```
+
+![Line plot of surviving frogs versus protection threshold y50 showing smoother survival decline with spread-out bacterial loads (solid blue) than the sharper drop-off when every frog carries the same load (dashed vermillion).](10_bacteria_ipm_files/figure-commonmark/fig-bact-ipm-threshold-output-1.svg)
+
+Figure 3: Frogs alive on day 120 across bacterial protection threshold
+y50 comparing fitted load heterogeneity (solid blue) against uniform
+bacterial loads (dashed vermillion), no bacteria (dotted grey), and
+typical post-bath load (vertical dotted black).
+
+```@raw html
+</div>
+```
 
 ``` julia
 println("| Threshold y50 | Loads spread out | Every frog the same load | No bacteria |")

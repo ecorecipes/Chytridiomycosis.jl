@@ -125,7 +125,9 @@ error of cleaning the frogs alone. The second standard error is large because th
 concentrated in a few kinds of pond, as the next table shows.
 
 ```{julia}
+#| label: fig-decision-gain
 #| fig-cap: "Expected gain in frogs alive on day 120 over no intervention. Bars are one standard error, treating the draws as a sample. Illustrative weights."
+#| fig-alt: "Bar chart with one-standard-error whiskers comparing expected gain in surviving frogs at day 120 across candidate management actions."
 bar([String(g.action) for g in gain], [Float64(g.value) for g in gain];
     yerror = [g.standard_error for g in gain], legend = false,
     ylabel = "gain in frogs alive on day 120", xlabel = "")

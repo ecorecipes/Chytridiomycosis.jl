@@ -75,8 +75,10 @@ function registry(id)
             ours = t.regression === nothing ? nothing : t.regression["value"])
 end
 waters = (:ASW, :TroutCreek, :Flatwoods, :GreenSwamp)
-wcol = Dict(:ASW => :steelblue, :TroutCreek => :seagreen, :Flatwoods => :darkorange,
-    :GreenSwamp => :firebrick)
+wcol = Dict(:ASW => "#0072B2", :TroutCreek => "#009E73", :Flatwoods => "#E69F00",
+    :GreenSwamp => "#D55E00")
+wls = Dict(:ASW => :solid, :TroutCreek => :dash, :Flatwoods => :dashdot,
+    :GreenSwamp => :dot)
 nothing
 ```
 
@@ -98,8 +100,10 @@ $p = 1 - \exp\!\big(\beta Z_L(0) e^{-m t_1}(e^{-m} - 1)/m\big)$. The paper repor
 $24/m$ and the persistence time $24/d$ in hours.
 
 ```{julia}
+#| label: fig-env-rumschlag-diagram
 #| echo: false
 #| fig-cap: "Rumschlag et al. (2022): zoospores in water, with no shedding. A qPCR count sees both boxes; only live zoospores infect."
+#| fig-alt: "Flow diagram showing live zoospores Z_L dying into dead zoospores Z_D at rate m and decomposing at rate d, while Z_L drives infection of susceptible tadpoles S to infected tadpoles I at rate beta Z_L."
 diagram("""
 digraph {
   ZL [label = "Z_L\\nlive zoospores", fillcolor = "#e2efda"];
@@ -154,18 +158,21 @@ The fitted model against the counts, for the longest- and shortest-lived waters.
 eDNA assay detects the DNA of live and dead zoospores alike, so it would see $Z_L + Z_D$:
 
 ```{julia}
+#| label: fig-env-rumschlag-persistence
+#| fig-cap: "Observed and fitted live and dead zoospore counts over 60 hours in artificial spring water (ASW, left) and Green Swamp water (right), alongside combined live plus dead DNA detected by qPCR (dashed black)."
+#| fig-alt: "Two side-by-side scatter and line plots over 60 hours comparing live zoospores (solid blue curve and circles), dead zoospores (dotted grey curve and squares), and their sum (dashed black curve), showing much faster live decay in Green Swamp than ASW."
 plot(layout = (1, 2), size = (860, 330))
 for (i, w) in enumerate((:ASW, :GreenSwamp))
     q = rumschlag_parameters(fit.model, fit.x, w)
     sol = solve(ZoosporePersistenceProblem(q; ZL0 = fit.estimates.ZL0, tspan = (0.0, 2.5)); saveat = 0.02)
     ZL, ZD = getindex.(sol.u, 1), getindex.(sol.u, 2)
     obs = filter(c -> c.water == w, data.survival)
-    scatter!([c.t * 24 for c in obs], [c.live for c in obs]; subplot = i, color = :seagreen,
-        ms = 3, alpha = 0.6, label = "live (counted)")
+    scatter!([c.t * 24 for c in obs], [c.live for c in obs]; subplot = i, color = "#0072B2",
+        marker = :circle, ms = 3, alpha = 0.6, label = "live (counted)")
     scatter!([c.t * 24 for c in obs], [c.dead for c in obs]; subplot = i, color = :gray50,
-        ms = 3, alpha = 0.6, label = "dead (counted)")
-    plot!(sol.t .* 24, ZL; subplot = i, color = :seagreen, label = "live, model")
-    plot!(sol.t .* 24, ZD; subplot = i, color = :gray50, label = "dead, model")
+        marker = :square, ms = 3, alpha = 0.6, label = "dead (counted)")
+    plot!(sol.t .* 24, ZL; subplot = i, color = "#0072B2", linestyle = :solid, label = "live, model")
+    plot!(sol.t .* 24, ZD; subplot = i, color = :gray50, linestyle = :dot, label = "dead, model")
     plot!(sol.t .* 24, ZL .+ ZD; subplot = i, color = :black, linestyle = :dash,
         label = "live + dead (what qPCR sees)", title = string(w), xlabel = "hours",
         ylabel = "zoospores per µl")
@@ -194,10 +201,13 @@ of the printed β is not stated in the paper; the package pairs it with $Z_L(0) 
 inferred convention that reproduces the paper's Fig. 4:
 
 ```{julia}
+#| label: fig-env-rumschlag-infection-lag
+#| fig-cap: "Tadpole infection probability as a function of lag time before introduction across four water sources (ASW, TroutCreek, Flatwoods, GreenSwamp)."
+#| fig-alt: "Four decaying curves over a 0 to 2 day lag using Okabe-Ito colours and distinct line styles, showing slowest infection decay in ASW (solid blue) and fastest decay in GreenSwamp (dotted vermillion)."
 lags = 0:0.05:2
 plot(xlabel = "lag before the tadpole is added (days)", ylabel = "probability of infection")
 for w in waters
-    plot!(lags, [infection_probability(rp[w], 1e5, t) for t in lags]; color = wcol[w], label = string(w))
+    plot!(lags, [infection_probability(rp[w], 1e5, t) for t in lags]; color = wcol[w], linestyle = wls[w], label = string(w))
 end
 r = registry("rumschlag2022_fig4a_ASW")
 @printf("ASW at lag 0: ours %.3f, paper %s (%s)\n", infection_probability(rp[:ASW], 1e5, 0.0), r.published, r.status)
@@ -239,8 +249,10 @@ the zoospores shed over one infection, times the chance that a zoospore infects 
 lost. Start with tree frogs alone: 24 larvae, about the number per tank in the experiment.
 
 ```{julia}
+#| label: fig-env-daversa-single-diagram
 #| echo: false
 #| fig-cap: "Daversa et al. (2022) with one host species. Dashed: zoospores removed by contact with hosts."
+#| fig-alt: "Compartmental diagram showing uninfected larvae H-I becoming infected I at rate beta Z, clearing back at rate sigma, and infected larvae shedding into zoospore pool Z which decays at rate gamma or is removed by host uptake beta H."
 diagram("""
 digraph {
   H [label = "H − I\\nuninfected\\nlarvae", fillcolor = "#cfe2f3"];
@@ -279,13 +291,16 @@ day⁻¹, which the authors took from Longcore et al. (1999), not from their dat
 authors' inoculation schedule:
 
 ```{julia}
+#| label: fig-env-daversa-single-run
+#| fig-cap: "Simulated 40-day single-species tree-frog inoculation experiment from Daversa et al. (2022): infected frog prevalence (left) and log10 zoospore pool abundance (right)."
+#| fig-alt: "Two side-by-side time-series plots over 40 days showing prevalence rising and declining in the left panel alongside pulsing log10 zoospore pool levels driven by inoculations and shedding in the right panel."
 dose = daversa_doses()
 solf = solve(MultiHostPoolProblem(frogs, [24.0]; Z0 = dose.Z0, doses = dose.doses,
     μ = μbar[[3]], tspan = (0.0, 40.0)); saveat = 0.1)
 plot(layout = (1, 2), size = (860, 320))
-plot!(solf.t, getindex.(solf.u, 2) ./ getindex.(solf.u, 1); subplot = 1, color = :firebrick,
+plot!(solf.t, getindex.(solf.u, 2) ./ getindex.(solf.u, 1); subplot = 1, color = "#D55E00",
     label = "", xlabel = "day", ylabel = "prevalence", title = "infected frog larvae")
-plot!(solf.t, log10.(getindex.(solf.u, 3) .+ 1); subplot = 2, color = :seagreen, label = "",
+plot!(solf.t, log10.(getindex.(solf.u, 3) .+ 1); subplot = 2, color = "#0072B2", label = "",
     xlabel = "day", ylabel = "log₁₀ zoospores in the tank", title = "zoospore pool")
 prev = getindex.(solf.u, 2) ./ getindex.(solf.u, 1)
 @printf("prevalence on day 7: %.2f; zoospores shed per day on day 7 / first inoculation: %.1f\n",
@@ -327,8 +342,10 @@ one and its spectral radius equals the sum. The package checks this numerically 
 right-hand side:
 
 ```{julia}
+#| label: fig-env-daversa-three-diagram
 #| echo: false
 #| fig-cap: "Daversa et al. (2022): three species feed and drain one zoospore pool."
+#| fig-alt: "Diagram with three larval host boxes (salamander, toad, and tree frog) each shedding zoospores into a shared central pool Z via solid arrows and draining Z via dashed infection uptake arrows."
 diagram("""
 digraph {
   S [label = "salamander\\nlarvae", fillcolor = "#cfe2f3"];
@@ -357,6 +374,9 @@ species is added depends on whether it is added to the hosts already there or re
 of them:
 
 ```{julia}
+#| label: fig-env-daversa-substitutive
+#| fig-cap: "Community basic reproduction number R0_TOT across a substitutive gradient of 24 total larvae as salamanders replace toads and frogs."
+#| fig-alt: "Line plot with black circular markers showing R0_TOT rising steadily above the dashed grey threshold of 1.0 as the number of salamander larvae increases from 0 to 24."
 R(H) = basic_reproduction_number(dp, H; μ = μbar)
 additive = [R([0.0, 0, 8]), R([0.0, 8, 8]), R([8.0, 8, 8])]
 @printf("additive: 8 frogs %.3f; + 8 toads %.3f; + 8 salamanders %.3f\n", additive...)
@@ -398,6 +418,9 @@ own digitised medians and ours correlate with that ratio.
 The fitted model predicts the numbers infected at the end of the experiment:
 
 ```{julia}
+#| label: fig-env-daversa-fit
+#| fig-cap: "Observed versus predicted end-of-experiment infected larvae counts across 63 species-tank observations in Daversa et al. (2022), grouped by species with the 1:1 identity line."
+#| fig-alt: "Scatter plot of observed versus predicted infected counts across salamander (blue circles), toad (amber squares), and frog (vermillion diamonds) larvae scattered around the dashed grey 1:1 line."
 obs = reduce(vcat, observed_infected.(t3))
 pred = reduce(vcat, [predicted_infected(dp, t) for t in t3])
 ok = .!isnan.(obs)
@@ -405,10 +428,14 @@ rfit = sum((obs[ok] .- sum(obs[ok]) / count(ok)) .* (pred[ok] .- sum(pred[ok]) /
     sqrt(sum(abs2, obs[ok] .- sum(obs[ok]) / count(ok)) * sum(abs2, pred[ok] .- sum(pred[ok]) / count(ok)))
 r = registry("daversa2022_fit_r")
 sp = repeat([:salamander, :toad, :frog], length(t3))
-scatter(pred[ok], obs[ok]; group = sp[ok], ms = 4, xlabel = "predicted infected at the end",
-    ylabel = "observed infected", title = @sprintf("r = %.2f (paper %.2f, %s)", rfit, r.published, r.status))
+p = plot(xlabel = "predicted infected at the end", ylabel = "observed infected",
+    title = @sprintf("r = %.2f (paper %.2f, %s)", rfit, r.published, r.status))
+for (s, col, mk) in ((:salamander, "#0072B2", :circle), (:toad, "#E69F00", :square), (:frog, "#D55E00", :diamond))
+    idx = ok .& (sp .== s)
+    scatter!(p, pred[idx], obs[idx]; color = col, marker = mk, ms = 4.5, label = string(s))
+end
 @printf("observed against predicted, 63 points: r = %.3f\n", rfit)
-plot!([0, 10], [0, 10]; color = :gray, linestyle = :dash, label = "")
+plot!(p, [0, 10], [0, 10]; color = :gray, linestyle = :dash, label = "")
 ```
 
 The R₀ formula printed on p. 6 has $\mu_i$ alone in its denominator, dropping recovery. The
@@ -449,8 +476,10 @@ Setting $\lambda = 0$ gives the threshold: the culture grows when $R = F m_Z/(m_
 the zoospores produced per free zoospore (our calculation, not reported in the paper).
 
 ```{julia}
+#| label: fig-env-woodhams-diagram
 #| echo: false
 #| fig-cap: "Woodhams et al. (2008): the life cycle of Bd in culture."
+#| fig-alt: "Diagram showing free zoospores either dying at rate d_Z or encysting at rate m_Z into thalli and sporangia for s hours before releasing F zoospores."
 diagram("""
 digraph {
   Z [label = "free zoospores", fillcolor = "#e2efda"];
@@ -482,13 +511,16 @@ lets Bd persist in the cold. The zoospore rates were also measured at four tempe
 zoospore lasts across the range:
 
 ```{julia}
+#| label: fig-env-woodhams-lifespan
+#| fig-cap: "Mean free-zoospore lifespan (hours) as a function of temperature linearly interpolated from Woodhams et al. (2008) Table 1."
+#| fig-alt: "Line plot with overlaid data points showing free zoospore lifespan dropping steeply from cool temperatures to only a few hours above 20 °C."
 Tm, mZ = thermal_data(:woodhams2008, :mZ; set_prefix = "table1")
 _, dZ = thermal_data(:woodhams2008, :dZ; set_prefix = "table1")
 life = InterpolatedTPC(Tm, 1 ./ (mZ .+ dZ))
 Tgrid = 4:0.5:28
-plot(Tgrid, life.(Tgrid); color = :seagreen, xlabel = "temperature (°C)",
+plot(Tgrid, life.(Tgrid); color = "#0072B2", xlabel = "temperature (°C)",
     ylabel = "hours as a free zoospore", label = "Woodhams et al. (2008), Table 1, interpolated")
-scatter!(Tm, 1 ./ (mZ .+ dZ); color = :seagreen, label = "")
+scatter!(Tm, 1 ./ (mZ .+ dZ); color = "#0072B2", label = "")
 ```
 
 Bd has no fitted growth curve in the compendium. For its sister species *B. salamandrivorans*,
@@ -498,13 +530,25 @@ Kelly et al. (2024) fitted a polynomial to the growth rate of each of 13 isolate
 pathogen can differ:
 
 ```{julia}
+#| label: fig-env-kelly-isolates
+#| fig-cap: "Thermal performance curves (growth rate r vs. temperature) for 13 Bsal isolates from Kelly et al. (2024), highlighting Eifel2019 (thick solid vermillion) and Luik2017 (thick dashed blue)."
+#| fig-alt: "Thirteen thermal performance curves spanning 0 to 30 °C using Okabe-Ito colours and varied line styles, highlighting pronounced variation in peak growth rate and upper thermal limit across isolates with Eifel2019 and Luik2017 drawn thicker."
 isolates = ["BundBos2013", "BundBos2018", "Captive2015-1", "Captive2015-2", "Captive2015-3",
     "Catalan2018", "Eifel2019", "Essen2019", "Luik2014", "Luik2017", "Olne2020", "Rob2014", "Rob2015"]
+oi_cols = ["#0072B2", "#E69F00", "#009E73", "#56B4E9", "#CC79A7", "#D55E00", :gray40]
+oi_ls = (:solid, :dash, :dot, :dashdot)
 Tk = 0:0.25:30
 plot(xlabel = "temperature (°C)", ylabel = "growth rate r (day⁻¹)", legend = :outerright, size = (760, 380))
-for iso in isolates
+for (idx, iso) in enumerate(isolates)
     c = IsolateTPC(:kelly2024, iso)
-    plot!(Tk, c.(Tk); label = iso, linewidth = iso in ("Eifel2019", "Luik2017") ? 3 : 1)
+    if iso == "Eifel2019"
+        plot!(Tk, c.(Tk); label = iso, color = "#D55E00", linestyle = :solid, linewidth = 3)
+    elseif iso == "Luik2017"
+        plot!(Tk, c.(Tk); label = iso, color = "#0072B2", linestyle = :dash, linewidth = 3)
+    else
+        plot!(Tk, c.(Tk); label = iso, color = oi_cols[mod1(idx, length(oi_cols))],
+            linestyle = oi_ls[mod1(idx, length(oi_ls))], linewidth = 1.2, alpha = 0.85)
+    end
 end
 plot!()
 ```
@@ -528,6 +572,9 @@ warmest on day 200). Both the interpolation and the season are **illustrative ch
 ours**; Woodhams et al. measured $F$ and $s$ at two temperatures only.
 
 ```{julia}
+#| label: fig-env-woodhams-seasonal
+#| fig-cap: "Illustrative annual seasonal temperature cycle (left) and resulting implied doubling time of Bd in culture interpolated from Woodhams et al. (2008) (right)."
+#| fig-alt: "Two side-by-side seasonal curves over 365 days: left shows sinusoidal water temperature peaking at day 200; right shows culture doubling time falling shortest in summer and lengthening in winter."
 par(sym) = InterpolatedTPC([10.0, 23.0], [getfield(wp["10C"], sym), getfield(wp["23C"], sym)])
 curves = (F = par(:F), s = par(:s), dZ = par(:dZ), mZ = par(:mZ))
 λT(T) = intrinsic_growth_rate(WoodhamsParameters(; F = curves.F(T), s = curves.s(T),
@@ -538,7 +585,7 @@ days = 0:2:365
 plot(layout = (1, 2), size = (860, 320))
 plot!(days, season.(days); subplot = 1, color = :black, label = "", xlabel = "day of year",
     ylabel = "temperature (°C)")
-plot!(days, log(2) ./ λt.(days); subplot = 2, color = :firebrick, label = "", xlabel = "day of year",
+plot!(days, log(2) ./ λt.(days); subplot = 2, color = "#D55E00", label = "", xlabel = "day of year",
     ylabel = "doubling time of Bd in culture (h)")
 ```
 
@@ -568,14 +615,17 @@ end
 ```
 
 ```{julia}
+#| label: fig-env-ladder
+#| fig-cap: "Summary ladder for environmental pool models: mean zoospore residence time in hours (left) and reproduction number R0 for host-bearing rows (right)."
+#| fig-alt: "Two side-by-side bar charts across ladder rows showing zoospore pool residence time in blue on the left and R0 in vermillion relative to the dashed 1.0 threshold on the right."
 k = length(ladder)
 plot(layout = (1, 2), size = (900, 340))
 bar!([r.hours for r in ladder]; subplot = 1, xticks = (1:k, string.(1:k)), legend = false,
-    ylabel = "time in the pool (h)", xlabel = "row of the table", color = :seagreen)
+    ylabel = "time in the pool (h)", xlabel = "row of the table", color = "#0072B2")
 hostrows = findall(r -> r.host != "–", ladder)
 bar!(hostrows, [ladder[i].R for i in hostrows]; subplot = 2, xticks = (1:k, string.(1:k)),
     xlims = (0.5, k + 0.5), legend = false, ylabel = "R₀ (infections per infection)",
-    xlabel = "row of the table", color = :firebrick)
+    xlabel = "row of the table", color = "#D55E00")
 hline!([1.0]; subplot = 2, color = :gray, linestyle = :dash)
 ```
 

@@ -85,6 +85,9 @@ Three things stand out:
   loads were as high as those of wild frogs.
 
 ```{julia}
+#| label: fig-knapp-swabs
+#| fig-cap: "Observed frog swab Bd loads (log10(1 + Bd copies)) over days −7 to 56 across treated, wild, and control groups in Knapp et al. (2022)."
+#| fig-alt: "Three side-by-side jittered scatter plots showing persistently suppressed Bd swab loads in treated frogs compared with consistently high loads in wild and control frogs."
 using Random: Xoshiro
 function data_panel(g; title = string(g))
     s = filter(x -> x.group === g && !isnan(x.bd), swabs)
@@ -115,8 +118,10 @@ $1/|r_0| \approx 6$ days. That is the problem: on its own the equation would ret
 frogs to the wild level within two weeks of release.
 
 ```{julia}
+#| label: fig-knapp-model-diagram
 #| echo: false
 #| fig-cap: "The fitted model for one group of frogs. Solid arrows are flows of Bd load; dashed arrows show what sets the extra clearance under each mechanism."
+#| fig-alt: "Flow diagram showing pond zoospores feeding median Bd load L at rate iota, background loss -r0 L, and saturating extra clearance s(t) L/(h + L) controlled either by decaying itraconazole or J. lividum abundance J."
 diagram("""
 digraph {
   pond [label = "zoospores\nin the pond", shape = ellipse, fillcolor = "#e2efda"];
@@ -215,6 +220,9 @@ nothing
 ### Step 1: no extra clearance
 
 ```{julia}
+#| label: fig-knapp-fit-none
+#| fig-cap: "Step 1 fit with no extra clearance overlaid on treated, wild, and control swab observations from Knapp et al. (2022)."
+#| fig-alt: "Three side-by-side scatter plots with fitted vermillion median curves showing rapid rebound to high Bd loads in the treated group when extra clearance is absent."
 fit_panels(:none)
 ```
 
@@ -228,6 +236,9 @@ Now treated frogs get extra clearance $s(t) = \Delta c\, e^{-t/\tau}$ from day 0
 antifungal drug would provide. Untreated frogs get none.
 
 ```{julia}
+#| label: fig-knapp-fit-decay
+#| fig-cap: "Step 2 fit with exponentially decaying extra clearance in treated frogs overlaid on swab observations across all three groups."
+#| fig-alt: "Three side-by-side scatter plots with fitted vermillion curves showing the decaying clearance model tracking the suppressed Bd load of treated frogs through day 56."
 fit_panels(:decay)
 ```
 
@@ -239,6 +250,9 @@ they disappear. Resident *J. lividum* on wild and control frogs is assumed to ha
 if the applied isolate differed from the residents (the assay cannot tell them apart).
 
 ```{julia}
+#| label: fig-knapp-fit-applied
+#| fig-cap: "Step 3 fit with extra clearance driven by applied J. lividum on treated frogs only, overlaid on swab observations across all three groups."
+#| fig-alt: "Three side-by-side scatter plots with fitted vermillion curves showing close agreement with suppressed treated frog loads while leaving wild and control loads high."
 fit_panels(:applied)
 ```
 
@@ -249,6 +263,9 @@ protects in proportion to its abundance, the residents on wild and control frogs
 them too.
 
 ```{julia}
+#| label: fig-knapp-fit-bacteria
+#| fig-cap: "Step 4 fit assuming resident and applied J. lividum protect equally across all three frog groups."
+#| fig-alt: "Three side-by-side scatter plots with fitted vermillion curves showing degraded fit when resident J. lividum is assumed to confer the same protection as applied bacteria."
 fit_panels(:bacteria)
 ```
 
@@ -296,6 +313,9 @@ dashed line, 1.92 log-likelihood units below the best, form an approximate 95% c
 interval.
 
 ```{julia}
+#| label: fig-knapp-profiles
+#| fig-cap: "Profile log-likelihood curves for decay timescale τ (step 2), bacterial half-saturation K (step 3), and Bd clearance half-saturation h (step 3), with dashed −1.92 lines marking 95% confidence bounds."
+#| fig-alt: "Three side-by-side log-scale profile likelihood plots showing flat plateaus crossing above the dashed -1.92 threshold, indicating weak identifiability of individual parameters."
 function profile_plot(fit, name, values; xlabel = string(name))
     pl = profile_likelihood(fit, name, values)
     plot(values, pl .- fit.loglik; xscale = :log10, marker = :circle, ms = 3, label = "",
@@ -391,6 +411,9 @@ end
 ### What the posterior says about $h$, $K$ and $\tau$
 
 ```{julia}
+#| label: fig-knapp-posteriors
+#| fig-cap: "Bayesian posterior histograms (blue) versus prior densities (dashed black) for log10 τ (decay model), log10 K (applied model), and log10 h (applied model)."
+#| fig-alt: "Three side-by-side density histograms overlaid with dashed black prior curves showing the data constraining τ while K and h remain broad and prior-influenced."
 using Distributions: Normal, pdf
 function posterior_panel(mech, name; xlabel = "log₁₀ " * string(name))
     j = findfirst(==(name), parameter_names(models[mech]))
@@ -436,6 +459,9 @@ ratio = exp.(Xa[:, findfirst(==(:Δc), nm)] .- Xa[:, findfirst(==(:h), nm)])
 ### Uncertainty in the fitted loads
 
 ```{julia}
+#| label: fig-knapp-uncertainty
+#| fig-cap: "Posterior median and 95% credible bands of Bd load in treated frogs under the decay model (left) and applied J. lividum model (right) overlaid on observed swabs."
+#| fig-alt: "Two side-by-side scatter plots with vermillion median curves and shaded 95% credible ribbons showing both mechanisms producing closely similar uncertainty bands over days 0 to 56."
 function band_panel(mech)
     X = draws[mech]
     idx = 1:max(1, size(X, 1) ÷ 200):size(X, 1)

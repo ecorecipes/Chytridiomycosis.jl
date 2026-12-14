@@ -1,0 +1,119 @@
+<svg width="645pt" height="206pt"
+ viewBox="0.00 0.00 644.81 206.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 202)">
+<!-- bath -->
+<g id="node1" class="node">
+<title>bath</title>
+<text text-anchor="middle" x="46.5" y="-122.2" font-family="Helvetica,sans-Serif" font-size="11.00">bath</text>
+<text text-anchor="middle" x="46.5" y="-110.2" font-family="Helvetica,sans-Serif" font-size="11.00">(days 0, 90, …)</text>
+</g>
+<!-- Bi -->
+<g id="node2" class="node">
+<title>Bi</title>
+<path fill="#cfe2f3" stroke="#555555" d="M230,-137C230,-137 184,-137 184,-137 178,-137 172,-131 172,-125 172,-125 172,-113 172,-113 172,-107 178,-101 184,-101 184,-101 230,-101 230,-101 236,-101 242,-107 242,-113 242,-113 242,-125 242,-125 242,-131 236,-137 230,-137"/>
+<text text-anchor="start" x="181" y="-122.2" font-family="Helvetica,sans-Serif" font-size="11.00">bacteria B</text>
+<text text-anchor="start" x="230" y="-122.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">i</text>
+<text text-anchor="start" x="187" y="-111.2" font-family="Helvetica,sans-Serif" font-size="11.00">on frog i</text>
+</g>
+<!-- bath&#45;&gt;Bi -->
+<g id="edge1" class="edge">
+<title>bath&#45;&gt;Bi</title>
+<path fill="none" stroke="#444444" d="M93.34,-119C115.85,-119 142.76,-119 164.63,-119"/>
+<polygon fill="#444444" stroke="#444444" points="164.84,-121.45 171.84,-119 164.84,-116.55 164.84,-121.45"/>
+<text text-anchor="start" x="111" y="-122.8" font-family="Helvetica,sans-Serif" font-size="9.00">sets B</text>
+<text text-anchor="start" x="136" y="-122.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+<text text-anchor="start" x="138" y="-122.8" font-family="Helvetica,sans-Serif" font-size="9.00"> = 1</text>
+</g>
+<!-- Bj -->
+<g id="node3" class="node">
+<title>Bj</title>
+<path fill="#cfe2f3" stroke="#555555" d="M422,-198C422,-198 362,-198 362,-198 356,-198 350,-192 350,-186 350,-186 350,-174 350,-174 350,-168 356,-162 362,-162 362,-162 422,-162 422,-162 428,-162 434,-168 434,-174 434,-174 434,-186 434,-186 434,-192 428,-198 422,-198"/>
+<text text-anchor="start" x="359" y="-178.2" font-family="Helvetica,sans-Serif" font-size="11.00">other frogs B</text>
+<text text-anchor="start" x="422" y="-178.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">j</text>
+</g>
+<!-- Bi&#45;&gt;Bj -->
+<g id="edge3" class="edge">
+<title>Bi&#45;&gt;Bj</title>
+<path fill="none" stroke="#444444" d="M249.42,-132.81C277.17,-142.06 313.8,-154.27 342.85,-163.95"/>
+<polygon fill="#444444" stroke="#444444" points="249.84,-130.36 242.42,-130.47 248.29,-135.01 249.84,-130.36"/>
+<polygon fill="#444444" stroke="#444444" points="342.27,-166.34 349.69,-166.23 343.82,-161.69 342.27,-166.34"/>
+<text text-anchor="start" x="275.5" y="-171.8" font-family="Helvetica,sans-Serif" font-size="9.00">exchange</text>
+<text text-anchor="start" x="278" y="-162.8" font-family="Helvetica,sans-Serif" font-size="9.00">x(B̄ − B</text>
+<text text-anchor="start" x="308" y="-162.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+<text text-anchor="start" x="310" y="-162.8" font-family="Helvetica,sans-Serif" font-size="9.00">)</text>
+</g>
+<!-- lostB -->
+<g id="node4" class="node">
+<title>lostB</title>
+<text text-anchor="middle" x="392" y="-116.2" font-family="Helvetica,sans-Serif" font-size="11.00">lost</text>
+</g>
+<!-- Bi&#45;&gt;lostB -->
+<g id="edge2" class="edge">
+<title>Bi&#45;&gt;lostB</title>
+<path fill="none" stroke="#444444" d="M242.42,-119C275.44,-119 324.96,-119 357.62,-119"/>
+<polygon fill="#444444" stroke="#444444" points="357.73,-121.45 364.73,-119 357.73,-116.55 357.73,-121.45"/>
+<text text-anchor="start" x="289" y="-122.8" font-family="Helvetica,sans-Serif" font-size="9.00">δB</text>
+<text text-anchor="start" x="301" y="-122.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+</g>
+<!-- Si -->
+<g id="node5" class="node">
+<title>Si</title>
+<path fill="#f2f2f2" stroke="#555555" d="M419.5,-76C419.5,-76 364.5,-76 364.5,-76 358.5,-76 352.5,-70 352.5,-64 352.5,-64 352.5,-52 352.5,-52 352.5,-46 358.5,-40 364.5,-40 364.5,-40 419.5,-40 419.5,-40 425.5,-40 431.5,-46 431.5,-52 431.5,-52 431.5,-64 431.5,-64 431.5,-70 425.5,-76 419.5,-76"/>
+<text text-anchor="start" x="361.5" y="-61.2" font-family="Helvetica,sans-Serif" font-size="11.00">sporangia S</text>
+<text text-anchor="start" x="419.5" y="-61.2" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">i</text>
+<text text-anchor="start" x="372" y="-50.2" font-family="Helvetica,sans-Serif" font-size="11.00">on frog i</text>
+</g>
+<!-- Bi&#45;&gt;Si -->
+<g id="edge4" class="edge">
+<title>Bi&#45;&gt;Si</title>
+<path fill="none" stroke="#888888" stroke-dasharray="5,2" d="M242.08,-102.35C247.99,-99.73 254.12,-97.17 260,-95 287.86,-84.71 319.94,-75.6 345.38,-69"/>
+<polygon fill="#888888" stroke="#888888" points="346.2,-71.32 352.37,-67.21 344.98,-66.57 346.2,-71.32"/>
+<text text-anchor="start" x="262" y="-106.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666">raises clearance</text>
+<text text-anchor="start" x="260" y="-97.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666">from c</text>
+<text text-anchor="start" x="285" y="-97.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00" fill="#666666">i</text>
+<text text-anchor="start" x="287" y="-97.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666"> toward 3c</text>
+<text text-anchor="start" x="330" y="-97.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00" fill="#666666">i</text>
+</g>
+<!-- Z -->
+<g id="node6" class="node">
+<title>Z</title>
+<ellipse fill="#e2efda" stroke="#555555" cx="589.9" cy="-88" rx="46.81" ry="18"/>
+<text text-anchor="middle" x="589.9" y="-85.2" font-family="Helvetica,sans-Serif" font-size="11.00">zoospores Z</text>
+</g>
+<!-- Si&#45;&gt;Z -->
+<g id="edge6" class="edge">
+<title>Si&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M431.67,-65.48C438.44,-66.71 445.42,-67.93 452,-69 480.36,-73.61 512.14,-78.06 537.94,-81.5"/>
+<polygon fill="#444444" stroke="#444444" points="537.79,-83.95 545.05,-82.44 538.43,-79.09 537.79,-83.95"/>
+<text text-anchor="start" x="471" y="-82.8" font-family="Helvetica,sans-Serif" font-size="9.00">η(1−f) S</text>
+<text text-anchor="start" x="504" y="-82.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+</g>
+<!-- lostS -->
+<g id="node7" class="node">
+<title>lostS</title>
+<text text-anchor="middle" x="589.9" y="-15.2" font-family="Helvetica,sans-Serif" font-size="11.00">lost</text>
+</g>
+<!-- Si&#45;&gt;lostS -->
+<g id="edge7" class="edge">
+<title>Si&#45;&gt;lostS</title>
+<path fill="none" stroke="#444444" d="M431.64,-42.18C438.35,-39.84 445.32,-37.66 452,-36 486.81,-27.34 527.7,-22.65 555.67,-20.26"/>
+<polygon fill="#444444" stroke="#444444" points="556.07,-22.68 562.84,-19.67 555.66,-17.8 556.07,-22.68"/>
+<text text-anchor="start" x="452" y="-39.8" font-family="Helvetica,sans-Serif" font-size="9.00">σS</text>
+<text text-anchor="start" x="464" y="-39.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+<text text-anchor="start" x="466" y="-39.8" font-family="Helvetica,sans-Serif" font-size="9.00"> + c</text>
+<text text-anchor="start" x="481" y="-39.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+<text text-anchor="start" x="483" y="-39.8" font-family="Helvetica,sans-Serif" font-size="9.00">S</text>
+<text text-anchor="start" x="490" y="-39.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+<text text-anchor="start" x="492" y="-39.8" font-family="Helvetica,sans-Serif" font-size="9.00">/(h + S</text>
+<text text-anchor="start" x="519" y="-39.8" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">i</text>
+<text text-anchor="start" x="521" y="-39.8" font-family="Helvetica,sans-Serif" font-size="9.00">)</text>
+</g>
+<!-- Z&#45;&gt;Si -->
+<g id="edge5" class="edge">
+<title>Z&#45;&gt;Si</title>
+<path fill="none" stroke="#444444" d="M563.71,-73.04C552.3,-67.1 538.4,-60.99 525,-58 496.79,-51.71 464.33,-51.62 438.66,-53.14"/>
+<polygon fill="#444444" stroke="#444444" points="438.43,-50.7 431.61,-53.61 438.75,-55.59 438.43,-50.7"/>
+<text text-anchor="middle" x="488.5" y="-60.8" font-family="Helvetica,sans-Serif" font-size="9.00">(νγ/V) Z</text>
+</g>
+</g>
+</svg>

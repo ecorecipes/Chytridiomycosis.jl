@@ -135,10 +135,13 @@ step!("Bsal", "host", "+ latent period (Schmidt 2017)", u1.mean_hosts, t1.mean_h
 ```
 
 ```{julia}
-plot(u1.t, u1.hosts ./ p.K; label = "no treatment", xlabel = "years since Bsal arrived",
+#| label: fig-real-bsal-step1
+#| fig-cap: "Adult salamander density (fraction of K) over time after Bsal arrival comparing untreated hosts, hosts treated once, and the subset remaining treated (dashed)."
+#| fig-alt: "Three-curve time-series plot showing untreated (solid black) and once-treated (dashed blue) adult trajectories nearly coinciding while the dotted vermillion curve of currently treated animals drops rapidly."
+plot(u1.t, u1.hosts ./ p.K; label = "no treatment", color = :black, linestyle = :solid, xlabel = "years since Bsal arrived",
     ylabel = "adults (fraction of K)")
-plot!(t1.t, t1.hosts ./ p.K; label = "all adults treated once")
-plot!(t1.t, t1.treated ./ p.K; label = "of which still treated", linestyle = :dash)
+plot!(t1.t, t1.hosts ./ p.K; label = "all adults treated once", color = "#0072B2", linestyle = :dash)
+plot!(t1.t, t1.treated ./ p.K; label = "of which still treated", color = "#D55E00", linestyle = :dot)
 ```
 
 Treated adults survive, but the population still declines: recruits are born untreated and
@@ -157,10 +160,13 @@ step!("Bsal", "host", "+ larval stage, not infected", u2.mean_adults, t2.mean_ad
 ```
 
 ```{julia}
+#| label: fig-real-bsal-step2
+#| fig-cap: "Untreated adult salamander density (log scale) comparing the adults-only model (step 1) with the model adding a larval refuge stage (step 2)."
+#| fig-alt: "Log-scale two-curve line plot over 10 years: the adults-only curve (solid vermillion) plunges toward zero while adding a larval stage (dashed blue) prevents extinction and stabilizes at a lower equilibrium."
 plot(u1.t, max.(u1.hosts ./ p.K, 1e-12); yscale = :log10, label = "adults only (step 1)",
-    xlabel = "years since Bsal arrived", ylabel = "adults (fraction of K), no treatment",
-    legend = :bottomright)
-plot!(u2.t, u2.adults ./ p.K; label = "with a larval stage (step 2)")
+    color = "#D55E00", linestyle = :solid, xlabel = "years since Bsal arrived",
+    ylabel = "adults (fraction of K), no treatment", legend = :bottomright)
+plot!(u2.t, u2.adults ./ p.K; label = "with a larval stage (step 2)", color = "#0072B2", linestyle = :dash)
 ```
 
 Larvae already in the water metamorphose after the adult epidemic has burnt out. The
@@ -229,8 +235,10 @@ $$
   next-generation matrix for $(W_I, L, I)$ at the Bsal-free state.
 
 ```{julia}
+#| label: fig-real-bsal-host-diagram
 #| echo: false
 #| fig-cap: "The host model after step 3. Solid arrows are flows, labelled with the per-capita rate; dashed arrows show who breeds and who infects whom. Not drawn: every adult class also dies at rate d + γN and every larval class at the larval death rate."
+#| fig-alt: "Compartmental flow diagram separating larval stages (uninfected WS and infected WI) from adult stages (susceptible S, latent L, and infectious I), with solid transitions for metamorphosis, infection, progression, and disease death and dashed lines for breeding and infection pressure."
 diagram("""
 digraph {
   birth [label = "", shape = point, width = 0.06];
@@ -364,8 +372,10 @@ What each step switches on:
   ($\omega$) and the spread of step 5 ($\eta$) stay.
 
 ```{julia}
+#| label: fig-real-bsal-adult-treat-diagram
 #| echo: false
 #| fig-cap: "Treatment of adults. Blue boxes are treated animals. Solid arrows are flows with per-capita rates; dashed arrows feed the force of infection. Not drawn: background death d + γN of every class, and the pulses of treatment that move a fraction φ from each untreated class up to the treated one."
+#| fig-alt: "Two-row compartmental diagram showing untreated (SU, LU, IU) and blue treated (ST, LT, IT) adult classes exchanging via treatment acquisition a_A and loss omega, with both IU and IT feeding the force of infection lambda_A."
 diagram("""
 digraph {
   rec [label = "", shape = point, width = 0.06];
@@ -398,8 +408,10 @@ digraph {
 ```
 
 ```{julia}
+#| label: fig-real-bsal-larval-treat-diagram
 #| echo: false
 #| fig-cap: "Treatment of larvae and what happens at metamorphosis. All larvae are born uninfected and untreated, to susceptible adults and, in proportion to τ, to treated infected adults. The force of infection on larvae has the same form as on adults, with the adult-to-larva rate in place of β. Not drawn: larval death."
+#| fig-alt: "Diagram tracking untreated and treated larval classes (WSU, WIU, WST, WIT) passing through metamorphosis with infection retention c and treatment retention r into new adult classes (SU, LU, ST, LT)."
 diagram("""
 digraph {
   birth [label = "", shape = point, width = 0.06];
@@ -505,13 +517,20 @@ as well as death. Both now follow from one reduction in load: shedding in propor
 death in proportion to load raised to a power `k`.
 
 ```{julia}
+#| label: fig-real-bsal-load-reduction
+#| fig-cap: "Effective Bsal reproduction number (log scale) across load-reduction levels (0.5 to 0.999) when all hosts are treated, for four mortality-scaling exponents k = 0, 0.5, 1, and 2."
+#| fig-alt: "Four-curve log-scale plot with distinct Okabe-Ito colours, markers, and line styles showing effective R0 falling below the dashed black threshold of 1 only at strong load reductions and depending on the death exponent k."
 reductions = [0.5, 0.9, 0.99, 0.999]
 ks = [0.0, 0.5, 1.0, 2.0]
 R = [effective_reproduction_number(p, load_reducing_treatment(ρ; death_exponent = k), 1.0)
      for ρ in reductions, k in ks]
-plot(string.(reductions), R; yscale = :log10, marker = :circle, xlabel = "reduction in load",
-    ylabel = "Bsal reproduction number, all treated",
-    label = permutedims(["k = $k" for k in ks]), legend = :topright)
+plot(xlabel = "reduction in load", ylabel = "Bsal reproduction number, all treated",
+    yscale = :log10, legend = :topright)
+for (j, (k, col, ls, mk)) in enumerate(zip(ks, ("#0072B2", "#009E73", "#E69F00", "#D55E00"),
+                                          (:solid, :dash, :dashdot, :dot),
+                                          (:circle, :square, :diamond, :utriangle)))
+    plot!(string.(reductions), R[:, j]; color = col, linestyle = ls, marker = mk, ms = 4, label = "k = $k")
+end
 hline!([1.0]; color = :black, linestyle = :dash, label = "threshold")
 ```
 
@@ -531,6 +550,9 @@ bacteria through metamorphosis (`retention`) has not been measured. The treatmen
 step 7: it lowers the load, is lost with a half-life of a year, and spreads.
 
 ```{julia}
+#| label: fig-real-bsal-stage-options
+#| fig-cap: "Mean adult salamander density (fraction of K) under four stage-targeted treatment schedules comparing adult-only treatment with quarterly larval treatment with or without retention across metamorphosis."
+#| fig-alt: "Horizontal bar chart of mean adult fraction of K across four treatment schedules showing substantial gains only when larval treatment is retained through metamorphosis or both stages are treated."
 quarterly = 0:0.25:9.75
 step7 = load_reducing_treatment(0.99; half_life = 1.0, direct = 50.0)
 options = [("adults, once", (;)),
@@ -565,11 +587,14 @@ Fitting an exponential decline gives half-lives of 3 to 14 days, and 4 to 5 days
 how far abundance can fall before half the effect is lost; it has not been measured.
 
 ```{julia}
+#| label: fig-real-bsal-waning
+#| fig-cap: "Fraction of full microbiome protection remaining over 150 days after application for three protective-fold thresholds (10, 100, and 1,000) given a 5-day bacterial abundance half-life."
+#| fig-alt: "Three sigmoid-decaying curves using Okabe-Ito colours and distinct line styles showing protection persisting longer as protective fold increases from 10 (solid blue) to 100 (dashed amber) and 1,000 (dotted vermillion)."
 days = 0:1:150
 plot(xlabel = "days since application", ylabel = "fraction of full protection", legend = :topright)
-for F in (10.0, 100.0, 1000.0)
+for (F, col, ls) in ((10.0, "#0072B2", :solid), (100.0, "#E69F00", :dash), (1000.0, "#D55E00", :dot))
     w = T(efficacy = 0.99, abundance_half_life = 5 / 365, protective_fold = F)
-    plot!(days, [protection(w, d / 365) for d in days];
+    plot!(days, [protection(w, d / 365) for d in days]; color = col, linestyle = ls,
         label = @sprintf("fold %g: half gone after %.0f days", F, 365 * protection_duration(w)))
 end
 current()
@@ -633,6 +658,9 @@ in detail.
 ### Part A summary
 
 ```{julia}
+#| label: fig-real-bsal-ladder
+#| fig-cap: "Part A Bsal ladder comparing 10-year mean adult density (fraction of K) with no treatment (grey) versus microbiome treatment (blue) across successive realism additions."
+#| fig-alt: "Horizontal paired bar chart across Part A Bsal steps contrasting untreated (grey) and treated (blue) mean adult fractions."
 ladder_plot("Bsal", "mean adults over 10 years, fraction of K")
 ```
 
@@ -724,8 +752,10 @@ not removed at breeding while an infected adult is present.
 | $\alpha_A$ | extra death rate of infected adults | 0, illustrative |
 
 ```{julia}
+#| label: fig-real-toad-steps02-diagram
 #| echo: false
 #| fig-cap: "Steps 0 to 2: the life cycle and infection of tadpoles. Mitchell et al. (2008) is the case $s_J = 0$ and $q = 0$. Breeding (day 60), metamorphosis (day 155) and maturation at age ω are yearly pulses; dashed arrows are shedding into and infection from the zoospore pool. $A = A_X + A_Y$."
+#| fig-alt: "Seasonal life-cycle diagram connecting pond tadpoles (uninfected PX, infected PY), terrestrial juveniles (J0, M) and adults (AX), and the pond zoospore pool Z via annual breeding and metamorphosis pulses and dashed infection/shedding arrows."
 diagram("""
 digraph {
   rankdir = TB; nodesep = 0.5; ranksep = 0.5;
@@ -767,8 +797,10 @@ digraph {
 ```
 
 ```{julia}
+#| label: fig-real-toad-step3-diagram
 #| echo: false
 #| fig-cap: "Step 3: adults are infected, shed and clear Bd while at the pond, and infected adults breed like uninfected ones."
+#| fig-alt: "Compartmental diagram adding adult infection AX to AY and clearance AY to AX during pond visits, with both infected tadpoles PY and infected adults AY shedding into zoospore pool Z."
 diagram("""
 digraph {
   M  [label = <M juveniles<br/>older than ω>];
@@ -809,10 +841,13 @@ step!("Bd toad", "host", "Mitchell 2008 pond model", rel(u), rel(t),
 ```
 
 ```{julia}
+#| label: fig-real-toad-step0
+#| fig-cap: "Adult toad abundance (fraction of disease-free equilibrium) over time after Bd arrival comparing no treatment (solid vermillion) with annual tadpole treatment (dashed blue)."
+#| fig-alt: "Two-curve time-series plot showing untreated adult toads collapsing to zero while annual tadpole treatment preserves the population near the disease-free level."
 series(r) = (r.t[r.t .>= -2], r.A[r.t .>= -2] ./ r.A_disease_free)
-plot(series(u)...; label = "no treatment", xlabel = "years since Bd arrived",
+plot(series(u)...; label = "no treatment", color = "#D55E00", linestyle = :solid, xlabel = "years since Bd arrived",
     ylabel = "adults (fraction of disease-free)", legend = :right)
-plot!(series(t)...; label = "tadpoles treated every year")
+plot!(series(t)...; label = "tadpoles treated every year", color = "#0072B2", linestyle = :dash)
 ```
 
 Unlike Bsal, the simplest treatment works here: the infected stage is short and a new cohort
@@ -944,8 +979,10 @@ The package can also spread the bacteria between tadpoles, through a pond reserv
 treated mothers, and can treat adults instead. All of these are off in Part B.
 
 ```{julia}
+#| label: fig-real-toad-treat-diagram
 #| echo: false
 #| fig-cap: "Treated tadpoles (steps 4 to 9). Each dose moves a share c of untreated tadpoles to the treated classes (doses after hatching from step 8); λ is loss of the bacteria (from step 4); g is the protection left since the last dose (from step 7). Juveniles and adults are as in the step-3 diagram, and all are untreated."
+#| fig-alt: "Pond tadpole diagram with four classes (PXU, PXT, PYU, PYT) showing dosing c, bacterial loss lambda, reduced infection (1 - g eta) nu Z, reduced mortality, and shedding into zoospore pool Z before metamorphosis to juveniles J0."
 diagram("""
 digraph {
   compound = true; ranksep = 0.55; forcelabels = true;
@@ -1001,13 +1038,16 @@ Treated tadpoles are now infected as often as untreated ones but survive better.
 step 4 stays, for both mechanisms in the comparison.
 
 ```{julia}
+#| label: fig-real-toad-block-vs-tolerate
+#| fig-cap: "Adult toad persistence (fraction of disease-free) across weak, medium, and strong treatment strengths comparing infection blocking (circles) versus infection survival/tolerance (squares)."
+#| fig-alt: "Two-line categorical plot over weak, medium, and strong treatment comparing infection blocking (solid blue circles) and infection survival (dashed vermillion squares)."
 effs, tols = [0.5, 0.9, 0.99], [0.3, 0.7, 1.0]
 blocking = [rel(pond(T(efficacy = e, half_life = 0.05); coverage = 0.8, stages = st3)) for e in effs]
 tolerating = [rel(pond(T(tolerance = τ, half_life = 0.05); coverage = 0.8, stages = st3)) for τ in tols]
-plot(["weak", "medium", "strong"], blocking; marker = :circle,
+plot(["weak", "medium", "strong"], blocking; marker = :circle, color = "#0072B2", linestyle = :solid,
     label = "blocks infection (0.5, 0.9, 0.99)", xlabel = "strength of treatment",
     ylabel = "adults (fraction of disease-free)", ylims = (0, 0.2), legend = :topleft)
-plot!(["weak", "medium", "strong"], tolerating; marker = :square,
+plot!(["weak", "medium", "strong"], tolerating; marker = :square, color = "#D55E00", linestyle = :dash,
     label = "survives infection (0.3, 0.7, 1.0)")
 ```
 
@@ -1035,6 +1075,9 @@ With the fitted decay (half-life 5 days), the protection of one dose at hatching
 the 95-day tadpole season, on top of the loss of step 4.
 
 ```{julia}
+#| label: fig-real-toad-redosing
+#| fig-cap: "Adult toad persistence under four tadpole redosing schedules during the 95-day pond season when protection wanes with a 5-day bacterial half-life."
+#| fig-alt: "Horizontal bar chart across four redosing schedules from hatching only to four redoses showing adult fraction rising markedly with more frequent redosing."
 waning_t = load_reducing_treatment(0.7; half_life = 0.05, abundance_half_life = 5 / 365,
     protective_fold = 100.0)
 schedules = [("at hatching only", Float64[]), ("+ day 45", [45.0]), ("+ days 30, 60", [30.0, 60.0]),
@@ -1105,6 +1148,9 @@ For the final model chance changes little. Elsewhere on the ladder it changes a 
 ### Part B summary
 
 ```{julia}
+#| label: fig-real-toad-ladder
+#| fig-cap: "Part B Bd toad ladder comparing adult abundance in years 25 to 35 (fraction of disease-free) with no treatment (grey) versus treatment (blue)."
+#| fig-alt: "Horizontal paired bar chart across Part B Bd toad realism steps contrasting untreated (grey) and treated (blue) adult fractions."
 ladder_plot("Bd toad", "adults in years 25 to 35, fraction of disease-free")
 ```
 
@@ -1170,8 +1216,10 @@ What each step adds:
 | $c_i$ | clearance of frog $i$ (step 2) | lognormal, median $c$, log-scale sd 0.5; illustrative |
 
 ```{julia}
+#| label: fig-real-frog-load-diagram
 #| echo: false
 #| fig-cap: "The load model for one frog $i$ and the shared zoospore pool. Clearance ($c_i$) is added in steps 1 and 2."
+#| fig-alt: "Load-dynamics diagram connecting shared zoospore pool Z to sporangia S_i on frog i and other frogs S_j via infection, shedding, self-reinfection, saturating clearance c_i S_i / (h + S_i), and death at S_max."
 diagram("""
 digraph {
   outside [label = "outside", shape = plaintext, style = ""];
@@ -1321,8 +1369,10 @@ $\log_2 F \approx 6.6$ half-lives (33 days) without exchange. Step 7 repeats the
 | coverage | share of frogs bathed | 0.4, as in step 3; illustrative |
 
 ```{julia}
+#| label: fig-real-frog-bacteria-diagram
 #| echo: false
 #| fig-cap: "Bacteria on frog $i$: set to 1 by a bath, lost at rate δ, exchanged with other frogs (from step 6), and raising the clearance of sporangia (dashed)."
+#| fig-alt: "Diagram adding beneficial bacteria B_i on frog i (and B_j on other frogs) reset by baths, decaying at rate delta, exchanged between frogs, and dashed-linked to raise sporangia clearance toward 3 c_i."
 diagram("""
 digraph {
   bath [label = "bath\\n(days 0, 90, …)", shape = plaintext, style = ""];
@@ -1385,11 +1435,15 @@ step!("Bd frog", "treatment", "+ bacteria spread between frogs", alive(r2),
 #### Step 7. Repeated baths
 
 ```{julia}
+#| label: fig-real-frog-baths
+#| fig-cap: "Mean Bd load per live frog (log scale) over two years comparing no treatment, one bath on day 0, and repeated baths every 90 days against the lethal load threshold."
+#| fig-alt: "Log-scale three-curve time-series plot over 730 days: no treatment (solid vermillion) and a single day-0 bath (dashed amber) climb toward the dashed black lethal load line, whereas baths every 90 days (dotted blue) suppress load in sawtooth dips."
 untreated, every90 = baths(coverage = 0.0), baths(dose_days = 0:90:729)
 plot(untreated.t, max.(untreated.mean_load, 1.0); yscale = :log10, label = "no treatment",
-    xlabel = "days", ylabel = "mean Bd load per live frog", legend = :bottomright, xlims = (0, 730))
-plot!(one.t, max.(one.mean_load, 1.0); label = "one bath on day 0")
-plot!(every90.t, max.(every90.mean_load, 1.0); label = "a bath every 90 days")
+    color = "#D55E00", linestyle = :solid, xlabel = "days", ylabel = "mean Bd load per live frog",
+    legend = :bottomright, xlims = (0, 730))
+plot!(one.t, max.(one.mean_load, 1.0); label = "one bath on day 0", color = "#E69F00", linestyle = :dash)
+plot!(every90.t, max.(every90.mean_load, 1.0); label = "a bath every 90 days", color = "#0072B2", linestyle = :dot)
 hline!([pb.Smax]; color = :black, linestyle = :dash, label = "lethal load")
 ```
 
@@ -1479,6 +1533,9 @@ measured.
 ### Part C summary
 
 ```{julia}
+#| label: fig-real-frog-ladder
+#| fig-cap: "Part C Bd frog ladder comparing the fraction of 80 frogs alive after two years with no treatment (grey) versus probiotic baths (blue)."
+#| fig-alt: "Horizontal paired bar chart across Part C Bd frog realism steps contrasting untreated (grey) and treated (blue) survival fractions."
 ladder_plot("Bd frog", "fraction of 80 frogs alive after 2 years")
 ```
 
@@ -1488,24 +1545,36 @@ The change in the treated outcome at each step, for each system. Bars to the rig
 that made treatment look better; bars to the left, worse.
 
 ```{julia}
+#| label: fig-real-change-bsal
+#| fig-cap: "Step-by-step change in the treated outcome for the Bsal ladder: blue bars to the right indicate steps that improved treatment efficacy and vermillion bars to the left indicate steps that reduced it."
+#| fig-alt: "Horizontal diverging bar chart centred on zero for the Bsal ladder, with blue positive bars extending right and vermillion negative bars extending left for each added biological mechanism."
 function change_plot(system)
     rows = filter(r -> r.system == system && !isnan(r.treated), ladder)
     d = [rows[i].treated - rows[i - 1].treated for i in 2:length(rows)]
     labels = ["$(rows[i].n). $(rows[i].added)" for i in 2:length(rows)]
-    bar(d; orientation = :h, yticks = (1:length(d), labels), yflip = true, legend = false,
+    pos = [x >= 0 ? x : 0.0 for x in d]
+    neg = [x < 0 ? x : 0.0 for x in d]
+    bar(pos; orientation = :h, yticks = (1:length(d), labels), yflip = true,
         xlims = (-1.05, 1.05), xlabel = "change in treated outcome", title = system,
-        color = [x >= 0 ? :seagreen : :indianred for x in d], left_margin = 6Plots.mm,
-        size = (840, 70 + 34 * length(d)))
-    vline!([0.0]; color = :black)
+        color = "#0072B2", label = "better (≥ 0)", left_margin = 6Plots.mm,
+        size = (840, 90 + 34 * length(d)), legend = :outertop, legend_column = 2)
+    bar!(neg; orientation = :h, color = "#D55E00", label = "worse (< 0)")
+    vline!([0.0]; color = :black, label = "")
 end
 change_plot("Bsal")
 ```
 
 ```{julia}
+#| label: fig-real-change-toad
+#| fig-cap: "Step-by-step change in the treated outcome for the Bd toad ladder (blue positive, vermillion negative)."
+#| fig-alt: "Horizontal diverging bar chart centred on zero showing positive (blue, right) and negative (vermillion, left) changes in treated toad persistence at each realism step."
 change_plot("Bd toad")
 ```
 
 ```{julia}
+#| label: fig-real-change-frog
+#| fig-cap: "Step-by-step change in the treated outcome for the Bd frog ladder (blue positive, vermillion negative)."
+#| fig-alt: "Horizontal diverging bar chart centred on zero showing positive (blue, right) and negative (vermillion, left) changes in treated frog survival at each realism step."
 change_plot("Bd frog")
 ```
 

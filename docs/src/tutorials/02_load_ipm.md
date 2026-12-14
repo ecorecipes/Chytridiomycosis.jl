@@ -127,9 +127,9 @@ r = registry("briggs2010_density_threshold")
 runs1 = Dict(N => solve(BriggsLoadProblem(bp; N, S0 = fill(10.0, N), tspan = (0.0, 1095.0));
                         saveat = 1.0, abstol = 1e-8, reltol = 1e-8) for N in (10, 20, 30, 60))
 plot(xlabel = "day", ylabel = "log₁₀(1 + sporangia per frog)", legend = :right)
-for (N, c) in ((10, :steelblue), (20, :seagreen), (30, :darkorange), (60, :firebrick))
+for (N, c, ls) in ((10, "#0072B2", :solid), (20, "#009E73", :dash), (30, "#E69F00", :dashdot), (60, "#D55E00", :dot))
     s = runs1[N].sol
-    plot!(s.t, log10.(1 .+ max.(getindex.(s.u, 1), 0.0)); color = c,
+    plot!(s.t, log10.(1 .+ max.(getindex.(s.u, 1), 0.0)); color = c, linestyle = ls,
         label = @sprintf("%d frogs (λ = %+.3f day⁻¹)", N, load_growth_rate(bp, N)))
 end
 hline!([log10(1 + bp.Smax)]; color = :black, linestyle = :dash, label = "lethal load")
@@ -137,7 +137,19 @@ hline!([log10(1 + bp.Smax)]; color = :black, linestyle = :dash, label = "lethal 
 
     N* = 23.15 frogs per pool (paper: about 20; reproduced)
 
-![](02_load_ipm_files/figure-commonmark/cell-3-output-2.svg)
+```@raw html
+<div id="fig-load-briggs-threshold">
+```
+
+![Four-curve line plot over 1,095 days using Okabe-Ito colours and distinct line styles: below the threshold (10 and 20 frogs) sporangia decay toward zero, whereas above the threshold (30 and 60 frogs) load grows to the dashed black lethal threshold.](02_load_ipm_files/figure-commonmark/fig-load-briggs-threshold-output-2.svg)
+
+Figure 1: Pathogen load trajectories (log10(1 + sporangia per frog)) in
+the Briggs et al. (2010) model across four pool densities (10, 20, 30,
+and 60 frogs), with the lethal load threshold marked.
+
+```@raw html
+</div>
+```
 
 Below ``N^\ast`` every frog clears its infection; above it every frog
 dies, sooner at higher density (`briggs2010_fig2_clearance`,
@@ -194,9 +206,9 @@ end
 plot(layout = (1, 2), size = (860, 330))
 for (i, (set, label)) in enumerate((("fig3b", "tadpoles suffer (Fig. 3b)"), ("fig3a", "tadpoles tolerate (Fig. 3a)")))
     s = ls[set]
-    plot!(s.t ./ Y, s.NA; subplot = i, label = "adults", color = :black, title = label,
+    plot!(s.t ./ Y, s.NA; subplot = i, label = "adults", color = :black, linestyle = :solid, title = label,
         xlabel = "year", ylabel = "hosts", xlims = (0, 10))
-    plot!(s.t ./ Y, s.NT; subplot = i, label = "tadpoles", color = :steelblue)
+    plot!(s.t ./ Y, s.NT; subplot = i, label = "tadpoles", color = "#0072B2", linestyle = :dash)
 end
 plot!()
 ```
@@ -204,7 +216,19 @@ plot!()
     tadpoles suffer    Q_o = 39.4; outcome extinction after 1.7 years; adults 0.4 of K_A = 100
     tadpoles tolerate  Q_o = 39.4; outcome persistence after 10.0 years; adults 5.8 of K_A = 100
 
-![](02_load_ipm_files/figure-commonmark/cell-5-output-2.svg)
+```@raw html
+<div id="fig-load-louca-trajectories">
+```
+
+![Two side-by-side time-series plots of adult (solid black) and tadpole (dashed blue) host numbers over 10 years: when tadpoles suffer, adults persist after damped cycles; when tadpoles tolerate infection, they act as a reservoir driving adult extinction.](02_load_ipm_files/figure-commonmark/fig-load-louca-trajectories-output-2.svg)
+
+Figure 2: Ten-year host dynamics in the Louca et al. (2014)
+degree-of-infection model comparing scenarios where tadpoles suffer from
+infection (left, Fig. 3b) versus tolerate infection (right, Fig. 3a).
+
+```@raw html
+</div>
+```
 
 With suffering tadpoles the population is extinct within two years
 (`louca2014_fig3b_extinction`); with tolerant tadpoles it survives at a
@@ -227,7 +251,19 @@ bar(doi[2:end], w ./ sum(w); bar_width = doi[2] - doi[1], linewidth = 0, color =
 vline!([q.TA]; color = :black, linestyle = :dash, label = "adult tolerance T_A")
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-6-output-1.svg)
+```@raw html
+<div id="fig-load-louca-doi-dist">
+```
+
+![Bar chart of fraction of infected adults across 100-zoospore load bins, decaying with load and crossed by a vertical dashed black line at the adult tolerance threshold T_A.](02_load_ipm_files/figure-commonmark/fig-load-louca-doi-dist-output-1.svg)
+
+Figure 3: Distribution of zoospore load across infected adult frogs at
+peak infection in the tadpoles-tolerate scenario (Louca et al. 2014),
+with the adult tolerance threshold T_A marked.
+
+```@raw html
+</div>
+```
 
 ``` julia
 spreadA = sd_log10(doi[2:end], w)
@@ -259,8 +295,8 @@ for (i, (k, label)) in enumerate((("suffer_noreservoir", "tadpoles suffer"), ("t
     e = b["log10_edges"]
     keep = [j for j in eachindex(b["n"]) if b["n"][j] >= 10]
     c = [(e[j] + e[j + 1]) / 2 for j in keep]
-    for (o, col) in (("clearance", :gray60), ("persistence", :steelblue), ("extinction", :firebrick))
-        plot!(c, b[o][keep]; subplot = i, label = o, color = col, marker = :circle, ms = 3,
+    for (o, col, ls, mk) in (("clearance", :gray50, :dot, :circle), ("persistence", "#0072B2", :solid, :square), ("extinction", "#D55E00", :dash, :diamond))
+        plot!(c, b[o][keep]; subplot = i, label = o, color = col, linestyle = ls, marker = mk, ms = 3.5,
             xlabel = "log₁₀ Q_o", ylabel = "fraction of runs", title = label, ylim = (0, 1))
     end
     vline!([0.0]; subplot = i, color = :black, linestyle = :dash, label = "")
@@ -268,7 +304,20 @@ end
 plot!()
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-8-output-1.svg)
+```@raw html
+<div id="fig-load-louca-mc-outcomes">
+```
+
+![Two side-by-side three-curve line plots with distinct markers and line styles showing clearance dominating below log10 Q_o = 0 and transitioning above 0 to persistence (blue squares) or host extinction (vermillion diamonds).](02_load_ipm_files/figure-commonmark/fig-load-louca-mc-outcomes-output-1.svg)
+
+Figure 4: Monte Carlo outcome probabilities (clearance, persistence,
+extinction) versus log10 reproduction quotient Q_o without an
+environmental reservoir when tadpoles suffer (left) versus tolerate
+infection (right).
+
+```@raw html
+</div>
+```
 
 Bd is cleared when ``Q_o`` is well below 1, persists most often near
 ``Q_o = 1``, and kills its hosts when ``Q_o`` is large
@@ -315,13 +364,25 @@ mesh50 = IPMMesh(:wilber2016; n = 50)
 Ts = 4:2:20
 λs = [population_growth_rate(wp; temperature = T) for T in Ts]
 R0s = [basic_reproduction_number(wp; temperature = T, mesh = mesh50) for T in Ts]
-plot(Ts, λs .^ 40; label = "λ⁴⁰: fraction surviving a 120-day summer", color = :black,
-    xlabel = "temperature (°C)", ylabel = "fraction / R₀", legend = :left, marker = :circle, ms = 3)
-plot!(Ts, R0s; label = "R₀", color = :firebrick, marker = :circle, ms = 3)
-hline!([1.0]; color = :gray, linestyle = :dash, label = "")
+plot(Ts, λs .^ 40; label = "λ⁴⁰: fraction surviving a 120-day summer", color = :black, linestyle = :solid,
+    xlabel = "temperature (°C)", ylabel = "fraction / R₀", legend = :left, marker = :circle, ms = 3.5)
+plot!(Ts, R0s; label = "R₀", color = "#D55E00", linestyle = :dash, marker = :diamond, ms = 3.5)
+hline!([1.0]; color = :gray, linestyle = :dot, label = "")
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-10-output-1.svg)
+```@raw html
+<div id="fig-load-wilber2016-temp">
+```
+
+![Two-curve plot versus temperature from 4 to 20 °C: summer survival fraction (solid black circles) declines strongly at warm temperatures while R0 (dashed vermillion diamonds) stays above the dashed grey threshold at 1.0.](02_load_ipm_files/figure-commonmark/fig-load-wilber2016-temp-output-1.svg)
+
+Figure 5: Summer survival fraction λ^40 and basic reproduction number R0
+across temperature (4 to 20 °C) in the Wilber et al. (2016) integral
+projection model.
+
+```@raw html
+</div>
+```
 
 ``` julia
 for (id, v) in (("wilber2016_lambda_20C_deposit", λs[end]), ("wilber2016_R0_peak", maximum(R0s)),
@@ -350,14 +411,26 @@ temperature rises:
 
 ``` julia
 plot(xlabel = "load, log₁₀ ZE per swab", ylabel = "fraction of infected frogs per bin", legend = :topleft)
-for (T, c) in ((4, :steelblue), (12, :seagreen), (20, :firebrick))
+for (T, c, ls) in ((4, "#0072B2", :solid), (12, "#E69F00", :dash), (20, "#D55E00", :dot))
     d = stable_load_distribution(wp; temperature = T)
-    plot!(d.x ./ log(10), d.probability; color = c, label = @sprintf("%d °C (variance/mean of ln load %.2f)", T, d.vm_ratio))
+    plot!(d.x ./ log(10), d.probability; color = c, linestyle = ls, label = @sprintf("%d °C (variance/mean of ln load %.2f)", T, d.vm_ratio))
 end
 plot!()
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-12-output-1.svg)
+```@raw html
+<div id="fig-load-wilber2016-stable-dist">
+```
+
+![Three probability density curves over log10 ZE per swab using Okabe-Ito colours and distinct line styles: 4 °C (solid blue) is broad and lower, 12 °C (dashed amber) is intermediate, and 20 °C (dotted vermillion) is taller, narrower, and shifted right.](02_load_ipm_files/figure-commonmark/fig-load-wilber2016-stable-dist-output-1.svg)
+
+Figure 6: Stable log10 Bd load distributions across infected frogs at 4
+°C, 12 °C, and 20 °C in the Wilber et al. (2016) IPM, showing narrowing
+and upward shift with warming.
+
+```@raw html
+</div>
+```
 
 At 20 °C, 100 uninfected frogs exposed for a 120-day summer (the paper’s
 simulation):
@@ -403,13 +476,25 @@ adults per m³ at a constant temperature, with and without the pool:
 w7 = Wilber2017Parameters(:wilber2017; set = "coded", transmission = :zpool_dd)
 T7 = 4:1:20
 R07 = [basic_reproduction_number(w7; temperature = T, S = 4) for T in T7]
-plot(T7, log.(getfield.(R07, :total)); label = "with the zoospore pool", color = :firebrick,
+plot(T7, log.(getfield.(R07, :total)); label = "with the zoospore pool", color = "#D55E00", linestyle = :solid,
     xlabel = "temperature (°C)", ylabel = "ln R₀", legend = :topleft)
-plot!(T7, log.(getfield.(R07, :host)); label = "frogs only", color = :black)
-hline!([0.0]; color = :gray, linestyle = :dash, label = "")
+plot!(T7, log.(getfield.(R07, :host)); label = "frogs only", color = :black, linestyle = :dash)
+hline!([0.0]; color = :gray, linestyle = :dot, label = "")
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-14-output-1.svg)
+```@raw html
+<div id="fig-load-wilber2017-r0">
+```
+
+![Two-curve line plot of ln R0 versus temperature: total R0 including the zoospore pool (solid vermillion) sits above the frogs-only curve (dashed black) across the entire temperature range.](02_load_ipm_files/figure-commonmark/fig-load-wilber2017-r0-output-1.svg)
+
+Figure 7: Log basic reproduction number ln R0 across temperature (4 to
+20 °C) in the Wilber et al. (2017) model with the zoospore pool versus
+frogs-only transmission.
+
+```@raw html
+</div>
+```
 
 ``` julia
 for (id, T, kind) in (("wilber2017_fig2c_total_4C", 4, :total), ("wilber2017_fig2c_host_20C", 20, :host))
@@ -436,11 +521,22 @@ population without Bd (tadpoles that shed nothing):
 det7 = hybrid_summary(solve(HybridIPMProblem(w7; years = 10, stochastic = false)))
 w7free = Wilber2017Parameters(:wilber2017; set = "coded", transmission = :zpool_dd, μT = 0.0)
 free7 = hybrid_summary(solve(HybridIPMProblem(w7free; years = 10, stochastic = false)))
-plot(det7.years, det7.adults; label = "with Bd", color = :firebrick, xlabel = "year", ylabel = "adults")
-plot!(free7.years, free7.adults; label = "without Bd", color = :black)
+plot(det7.years, det7.adults; label = "with Bd", color = "#D55E00", linestyle = :solid, xlabel = "year", ylabel = "adults")
+plot!(free7.years, free7.adults; label = "without Bd", color = :black, linestyle = :dash)
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-16-output-1.svg)
+```@raw html
+<div id="fig-load-wilber2017-det">
+```
+
+![Two-curve time-series plot over 10 years comparing adult abundance with Bd (solid vermillion, declining sharply) against the higher seasonal trajectory without Bd (dashed black).](02_load_ipm_files/figure-commonmark/fig-load-wilber2017-det-output-1.svg)
+
+Figure 8: Deterministic ten-year adult frog abundance in the Wilber et
+al. (2017) hybrid IPM with Bd versus without Bd.
+
+```@raw html
+</div>
+```
 
 ``` julia
 mesh7 = IPMMesh(:wilber2017)
@@ -489,12 +585,24 @@ high = Wilber2017Parameters(:wilber2017; set = "coded", transmission = :zpool_dd
     ν = parameter_set(:wilber2017).zsurv_high)
 summ_h = [hybrid_summary(s) for s in hybrid_runs(high; seed = 2)]
 pext_h = [count(s -> s.extinct[k], summ_h) / length(summ_h) for k in eachindex(yrs)]
-plot(yrs, pext; label = "zoospore survival from Woodhams et al. (2008)", color = :firebrick,
+plot(yrs, pext; label = "zoospore survival from Woodhams et al. (2008)", color = "#D55E00", linestyle = :solid,
     xlabel = "year", ylabel = "probability of extinction", legend = :topleft, ylim = (0, 1))
-plot!(yrs, pext_h; label = "zoospore survival 0.05 per step", color = :steelblue)
+plot!(yrs, pext_h; label = "zoospore survival 0.05 per step", color = "#0072B2", linestyle = :dash)
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-18-output-1.svg)
+```@raw html
+<div id="fig-load-wilber2017-extinction">
+```
+
+![Two-curve line plot of extinction probability versus year from 0 to 10: higher zoospore survival (dashed blue) rises steeper toward extinction than the Woodhams et al. baseline (solid vermillion).](02_load_ipm_files/figure-commonmark/fig-load-wilber2017-extinction-output-1.svg)
+
+Figure 9: Cumulative ten-year extinction probability across 100
+stochastic hybrid IPM runs under Woodhams et al. (2008) zoospore
+survival versus higher 0.05 per-step survival.
+
+```@raw html
+</div>
+```
 
 ``` julia
 for (id, v) in (("wilber2017_extinction_10yr_dd", pext[end]), ("wilber2017_extinction_10yr_high_decay", pext_h[end]))
@@ -506,10 +614,10 @@ end
 
 - `wilber2017_extinction_10yr_dd`: extinction probability by year 10,
   density-dependent transmission with a dynamic pool. Paper 0.742, ours
-  0.74 from 100 runs (reproduced with 500 runs in the registry).
+  0.67 from 100 runs (reproduced with 500 runs in the registry).
 - `wilber2017_extinction_10yr_high_decay`: extinction probability by
   year 10 with zoospore survival fixed at 0.05 per step,
-  density-dependent transmission. Paper 0.432, ours 0.41 from 100 runs
+  density-dependent transmission. Paper 0.432, ours 0.46 from 100 runs
   (reproduced with 500 runs in the registry).
 
 ``` julia
@@ -524,10 +632,10 @@ step!(5, "+ demographic stochasticity (Wilber 2017), R₀ at 20 °C", R07[end].t
     "three quarters of populations extinct within 10 years")
 ```
 
-    extinct by year 5: 0.03; by year 8: 0.52; by year 10: 0.74
-    mean adults at year 10, as a fraction of the Bd-free population: 0.005
+    extinct by year 5: 0.02; by year 8: 0.49; by year 10: 0.67
+    mean adults at year 10, as a fraction of the Bd-free population: 0.004
 
-    (invasion = 10.802, hosts_left = 0.005, sd_log10_load = 1.276)
+    (invasion = 10.802, hosts_left = 0.004, sd_log10_load = 1.291)
 
 With whole frogs, extinction is an event with a date. Few populations
 are lost in the first five years; by year ten three quarters are, and
@@ -555,19 +663,31 @@ end
 | 2 | load distribution (Louca 2014), tadpoles tolerate | 39.4 | 0.261 | 0.218 | hosts persist at a fraction of K with Bd |
 | 3 | fitted IPM (Wilber 2016), 20 °C | 1.53 | 0.12 | 1.15 | a gradual decline over a summer instead of a collapse |
 | 4 | \+ pool, tadpoles, seasons (Wilber 2017), R₀ at 20 °C | 10.8 | 0.00383 | 1.27 | each summer’s outbreak kills most adults; recruits fail to rebuild |
-| 5 | \+ demographic stochasticity (Wilber 2017), R₀ at 20 °C | 10.8 | 0.00468 | 1.28 | three quarters of populations extinct within 10 years |
+| 5 | \+ demographic stochasticity (Wilber 2017), R₀ at 20 °C | 10.8 | 0.0039 | 1.29 | three quarters of populations extinct within 10 years |
 
 ``` julia
 k = length(ladder)
 lab = ["$(r.n). $(first(split(r.model, " (")))" for r in ladder]
 plot(layout = (1, 2), size = (900, 340), bottom_margin = 10Plots.mm)
 bar!([r.left for r in ladder]; subplot = 1, xticks = (1:k, string.(1:k)), legend = false,
-    ylabel = "hosts left, fraction of Bd-free", xlabel = "row of the table", color = :seagreen, ylim = (0, 1))
+    ylabel = "hosts left, fraction of Bd-free", xlabel = "row of the table", color = "#009E73", ylim = (0, 1))
 bar!([isnan(r.spread) ? 0.0 : r.spread for r in ladder]; subplot = 2, xticks = (1:k, string.(1:k)),
-    legend = false, ylabel = "SD of log₁₀ load", xlabel = "row of the table", color = :steelblue)
+    legend = false, ylabel = "SD of log₁₀ load", xlabel = "row of the table", color = "#0072B2")
 ```
 
-![](02_load_ipm_files/figure-commonmark/cell-22-output-1.svg)
+```@raw html
+<div id="fig-load-ladder">
+```
+
+![Two side-by-side bar charts indexed by ladder row comparing surviving host fraction (left, teal bars) and log10 load spread (right, blue bars) across models.](02_load_ipm_files/figure-commonmark/fig-load-ladder-output-1.svg)
+
+Figure 10: Summary across the load-structured model ladder: surviving
+host fraction relative to Bd-free (left) and standard deviation of log10
+pathogen load (right).
+
+```@raw html
+</div>
+```
 
 The rows are numbered as in the table (step 2 has two rows, for
 suffering and tolerant tadpoles).

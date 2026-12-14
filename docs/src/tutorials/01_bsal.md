@@ -99,10 +99,6 @@ end
 nothing
 ```
 
-    Precompiling packages...
-       4917.5 ms  ✓ Chytridiomycosis
-      1 dependency successfully precompiled in 5 seconds. 161 already precompiled.
-
 ## Step 1. Transmission and host density
 
 The first question is how the rate of new infections depends on the
@@ -149,11 +145,23 @@ pd = [expected_susceptibles(DensityDependent(dd.estimates.β), t.S[1], t.I[1], 5
 scatter(Ns, obs; xscale = :log2, xticks = ([2, 4, 8, 16, 32], ["2", "4", "8", "16", "32"]),
     color = :black, label = "tanks (Tompros et al. 2022)", xlabel = "newts per m²",
     ylabel = "fraction still uninfected on day 5", ylim = (-0.05, 1.05), legend = :bottomleft)
-scatter!(Ns .* 1.05, pf; color = :steelblue, marker = :diamond, label = "frequency-dependent fit")
-scatter!(Ns .* 0.95, pd; color = :firebrick, marker = :utriangle, label = "density-dependent fit")
+scatter!(Ns .* 1.05, pf; color = "#0072B2", marker = :diamond, label = "frequency-dependent fit")
+scatter!(Ns .* 0.95, pd; color = "#D55E00", marker = :utriangle, label = "density-dependent fit")
 ```
 
-![](01_bsal_files/figure-commonmark/cell-4-output-1.svg)
+```@raw html
+<div id="fig-bsal-tompros-tanks">
+```
+
+![Log-scale scatter plot of uninfected fraction on day 5 versus newts per square metre (2 to 32), comparing black observed tanks with blue diamond frequency-dependent predictions and vermillion triangle density-dependent predictions.](01_bsal_files/figure-commonmark/fig-bsal-tompros-tanks-output-1.svg)
+
+Figure 1: Observed fraction of newts remaining uninfected on day 5
+across tank densities in Tompros et al. (2022) compared with
+frequency-dependent and density-dependent transmission fits.
+
+```@raw html
+</div>
+```
 
 Tanks start with different proportions infected, so the points scatter.
 The density-dependent fit predicts too little infection in the sparse
@@ -181,14 +189,26 @@ mp = MalagonParameters(:malagon2020)
 hc = HollingContact(mp)
 N = 0.5:0.5:64
 rel(f) = f ./ f[findfirst(==(8.0), N)]
-plot(N, rel(N); label = "density-dependent", color = :firebrick, xlabel = "newts per m²",
+plot(N, rel(N); label = "density-dependent", color = "#D55E00", linestyle = :solid, xlabel = "newts per m²",
     ylabel = "infection rate per susceptible, relative to 8 m⁻²", legend = :topleft)
 plot!(N, rel(transmission_coefficient.(Ref(hc), N)); label = @sprintf("Malagon et al. (2020): c = %.0f day⁻¹, K = %.1f m⁻²", mp.c, mp.K),
-    color = :darkorange)
-hline!([1.0]; label = "frequency-dependent", color = :steelblue)
+    color = "#E69F00", linestyle = :dash)
+hline!([1.0]; label = "frequency-dependent", color = "#0072B2", linestyle = :dot)
 ```
 
-![](01_bsal_files/figure-commonmark/cell-6-output-1.svg)
+```@raw html
+<div id="fig-bsal-contact-scaling">
+```
+
+![Three-curve line plot of relative infection rate versus newt density up to 64 per square metre: linear solid vermillion density-dependent line, intermediate dashed orange Holling type II curve, and flat dotted blue frequency-dependent line at 1.0.](01_bsal_files/figure-commonmark/fig-bsal-contact-scaling-output-1.svg)
+
+Figure 2: Relative infection rate per susceptible newt across host
+density comparing linear density-dependent, saturating Holling type II
+(Malagon et al. 2020), and flat frequency-dependent contact scaling.
+
+```@raw html
+</div>
+```
 
 At the densities of the experiments (2–32 per m²), the Malagon contact
 curve is nearly linear, so contacts alone suggest density dependence,
@@ -296,25 +316,49 @@ ddsol = solve(SchmidtSLIProblem(p; tspan = (0.0, 1.0)); saveat = ts, abstol = 1e
 fdsol = solve(TransmissionSLIProblem(p, fdS; tspan = (0.0, 1.0)); saveat = ts, abstol = 1e-10, reltol = 1e-8)
 plot(365 .* ts, total(ddsol) ./ p.K; label = "density-dependent (Schmidt et al. 2017)", yscale = :log10,
     ylim = (1e-6, 2), xlabel = "days since Bsal arrived", ylabel = "adults, fraction of K",
-    legend = :bottomleft, color = :firebrick)
+    legend = :bottomleft, color = "#D55E00", linestyle = :solid)
 plot!(365 .* ts, max.(total(fdsol) ./ p.K, 1e-12); label = "frequency-dependent, same R₀ at K (ours)",
-    color = :steelblue, linestyle = :dash, xlims = (0, 150))
+    color = "#0072B2", linestyle = :dash, xlims = (0, 150))
 vline!([90]; color = :gray, linestyle = :dot, label = "")
 ```
 
-![](01_bsal_files/figure-commonmark/cell-11-output-1.svg)
+```@raw html
+<div id="fig-bsal-schmidt-decline">
+```
+
+![Log-scale line plot of adult salamander fraction of K versus days since Bsal arrival: density-dependent transmission (solid vermillion) plateaus after sharp decline while frequency-dependent transmission (dashed blue) continues plunging past day 90.](01_bsal_files/figure-commonmark/fig-bsal-schmidt-decline-output-1.svg)
+
+Figure 3: Simulated adult salamander decline over 150 days (log scale)
+comparing Schmidt et al. (2017) density-dependent transmission with a
+matched-R0 frequency-dependent model.
+
+```@raw html
+</div>
+```
 
 ``` julia
 # R₀ as the population is thinned before Bsal arrives; for frequency dependence R₀ does not change
 Kf = range(0.5, p.K; length = 100)
 plot(Kf, [basic_reproduction_number(Chytridiomycosis.with(p; K = k)) for k in Kf];
-    label = "density-dependent", color = :firebrick, xlabel = "adult females per ha before Bsal arrives",
+    label = "density-dependent", color = "#D55E00", linestyle = :solid, xlabel = "adult females per ha before Bsal arrives",
     ylabel = "R₀", legend = :topleft)
-hline!([R0_2]; label = "frequency-dependent", color = :steelblue)
+hline!([R0_2]; label = "frequency-dependent", color = "#0072B2", linestyle = :dot)
 hline!([1.0]; color = :black, linestyle = :dash, label = "R₀ = 1")
 ```
 
-![](01_bsal_files/figure-commonmark/cell-12-output-1.svg)
+```@raw html
+<div id="fig-bsal-thinning-r0">
+```
+
+![Line plot of R0 versus adult female density per hectare: density-dependent R0 (solid vermillion) falls linearly below the dashed black R0 = 1 threshold as density drops, whereas frequency-dependent R0 (dotted blue) stays constant.](01_bsal_files/figure-commonmark/fig-bsal-thinning-r0-output-1.svg)
+
+Figure 4: Basic reproduction number R0 as a function of pre-arrival host
+density under density-dependent versus frequency-dependent transmission,
+with the invasion threshold R0 = 1.
+
+```@raw html
+</div>
+```
 
 The two forms give nearly the same crash, because at carrying capacity
 they are the same. They differ in what management can do: with density
@@ -395,15 +439,17 @@ timing. The outcome depends on when Bsal arrives:
 ``` julia
 arrive = (0.0, 0.25, 0.5, 0.75)                    # 1 January, 1 April, 1 July, 1 October
 months = ("January", "April", "July", "October")
+mcols = ("#0072B2", "#009E73", "#E69F00", "#D55E00")
+mstyles = (:solid, :dash, :dashdot, :dot)
 plt = plot(xlabel = "days since Bsal arrived", ylabel = "salamanders, fraction of Bsal-free",
     legend = :right, ylim = (0, 1.05))
 left = Dict{Float64,Float64}()
-for (t0, nm) in zip(arrive, months)
+for (t0, nm, mc, ms) in zip(arrive, months, mcols, mstyles)
     tt = t0 .+ (0:0.005:1.0)
     sol = solve(SeasonalBsalProblem(b; tspan = (t0, t0 + 1.0)); saveat = tt)
     frac = [sum(u) / disease_free_susceptibles(b, t) for (u, t) in zip(sol.u, tt)]
     left[t0] = frac[findfirst(t -> t >= t0 + 0.25 - 1e-9, tt)]
-    plot!(plt, 365 .* (tt .- t0), frac; label = "arrives in " * nm)
+    plot!(plt, 365 .* (tt .- t0), frac; color = mc, linestyle = ms, label = "arrives in " * nm)
 end
 ns = solve(SeasonalBsalProblem(b; tspan = (0.0, 1.0), seasonal = false); saveat = 0:0.005:1.0)
 plot!(plt, 365 .* (0:0.005:1.0), [sum(u) for u in ns.u] ./ b.k0; color = :black, linestyle = :dash,
@@ -412,7 +458,19 @@ vline!(plt, [90]; color = :gray, linestyle = :dot, label = "")
 plt
 ```
 
-![](01_bsal_files/figure-commonmark/cell-16-output-1.svg)
+```@raw html
+<div id="fig-bsal-seasonal-arrival">
+```
+
+![Five-curve line plot over 365 days comparing four seasonal arrival months (distinguished by Okabe-Ito colours and line styles) against a dashed black non-seasonal curve, showing the sharpest early crash for autumn and winter arrivals.](01_bsal_files/figure-commonmark/fig-bsal-seasonal-arrival-output-1.svg)
+
+Figure 5: Salamander population fraction relative to the Bsal-free
+trajectory over one year depending on whether Bsal arrives in January,
+April, July, or October, compared with a non-seasonal baseline.
+
+```@raw html
+</div>
+```
 
 ``` julia
 for (t0, nm) in zip(arrive, months)
@@ -512,6 +570,8 @@ little difference to the speed:
 plt = plot(xlabel = "days since Bsal arrived", ylabel = "adults, fraction of initial", legend = :topright)
 decline = Dict{Tuple{Int,Float64},Float64}()
 left4 = Dict{Tuple{Int,Float64},Float64}()
+dcol = Dict(2.0 => "#0072B2", 4.0 => "#56B4E9", 8.0 => "#E69F00", 16.0 => "#D55E00")
+dmrk = Dict(2.0 => :circle, 4.0 => :square, 8.0 => :diamond, 16.0 => :utriangle)
 for (T, ls) in ((6, :dash), (14, :solid)), s in scen
     c = ChowdhuryParameters(:chowdhury2025; temperature = T, K = s.adults)
     prob = BsalStageTemperatureProblem(c; adults = s.adults, efts = s.efts, tspan = (0.0, 200.0))
@@ -520,13 +580,25 @@ for (T, ls) in ((6, :dash), (14, :solid)), s in scen
     decline[(T, s.adults)] = stage_decline_time(prob)
     left4[(T, s.adults)] = A[91]
     plot!(plt, sol.t, A; linestyle = ls, label = @sprintf("%d °C, %g m⁻²", T, s.adults),
-        color = Dict(2.0 => :steelblue, 4.0 => :seagreen, 8.0 => :darkorange, 16.0 => :firebrick)[s.adults])
+        color = dcol[s.adults], marker = dmrk[s.adults], markevery = 25, ms = 3.5)
 end
 vline!(plt, [90]; color = :gray, linestyle = :dot, label = "")
 plt
 ```
 
-![](01_bsal_files/figure-commonmark/cell-20-output-1.svg)
+```@raw html
+<div id="fig-bsal-temperature-density">
+```
+
+![Eight-curve line plot of adult fraction remaining versus days since Bsal arrival: solid 14 °C curves plunge roughly twice as fast as dashed 6 °C curves, while the four density levels tightly cluster at each temperature.](01_bsal_files/figure-commonmark/fig-bsal-temperature-density-output-1.svg)
+
+Figure 6: Adult newt decline over 200 days across four host densities (2
+to 16 per m²) at 6 °C (dashed) and 14 °C (solid) under the Chowdhury et
+al. (2025) stage-structured model.
+
+```@raw html
+</div>
+```
 
 ``` julia
 println("| Adults per m² | Days to 80% decline, 6 °C | 14 °C | Adults left after 90 days, 6 °C | 14 °C |")
@@ -657,14 +729,27 @@ end
 ``` julia
 plot(xlabel = "R₀", ylabel = "fraction of draws with a smaller R₀", legend = :bottomright,
     xscale = :log10, xticks = ([0.1, 0.3, 1, 3, 10], ["0.1", "0.3", "1", "3", "10"]))
-for (a, c) in ((:h, :purple), (:d, :seagreen), (:g, :firebrick), (:e, :steelblue), (:f, :darkorange), (:a, :black))
+for (a, c, ls) in ((:h, "#CC79A7", :solid), (:d, "#009E73", :dash), (:g, "#D55E00", :dot),
+                   (:e, "#0072B2", :dashdot), (:f, "#E69F00", :dashdotdot), (:a, :black, :solid))
     v = sort([r.R0 for r in ens[a]])
-    plot!(v, (1:length(v)) ./ length(v); color = c, label = labels[a], linetype = :steppost)
+    plot!(v, (1:length(v)) ./ length(v); color = c, linestyle = ls, label = labels[a], linetype = :steppost)
 end
 vline!([1.0]; color = :black, linestyle = :dash, label = "R₀ = 1")
 ```
 
-![](01_bsal_files/figure-commonmark/cell-27-output-1.svg)
+```@raw html
+<div id="fig-bsal-r0-ecdf">
+```
+
+![Six step-function cumulative distribution curves of R0 on a log horizontal axis, distinguished by Okabe-Ito colours and line styles, showing which management strategies shift the distribution below the dashed R0 = 1 threshold.](01_bsal_files/figure-commonmark/fig-bsal-r0-ecdf-output-1.svg)
+
+Figure 7: Empirical cumulative distribution functions of R0 (log scale)
+across management interventions in the parameter ensemble, with the
+vertical dashed line at R0 = 1.
+
+```@raw html
+</div>
+```
 
 The paper’s ranking reproduces: only the antifungal for every animal and
 removal after detection bring R₀ below 1 reliably, and removing 90%
@@ -711,14 +796,27 @@ end
 plot(layout = (1, 2), size = (860, 330))
 k = length(ladder)
 bar!([r.R0 for r in ladder]; subplot = 1, xticks = (1:k, string.(1:k)), xlabel = "step",
-    ylabel = "R₀ (published density)", legend = false, color = :steelblue)
+    ylabel = "R₀ (published density)", legend = false, color = "#0072B2")
 hline!([1.0]; subplot = 1, color = :black, linestyle = :dash)
 bar!([isnan(r.removal) ? 1.0 : r.removal for r in ladder]; subplot = 2, xticks = (1:k, string.(1:k)),
     xlabel = "step", ylabel = "fraction of hosts to remove", legend = false, ylim = (0, 1.05),
-    color = [isnan(r.removal) ? :gray80 : :firebrick for r in ladder])
+    color = [isnan(r.removal) ? :gray80 : "#D55E00" for r in ladder])
 ```
 
-![](01_bsal_files/figure-commonmark/cell-30-output-1.svg)
+```@raw html
+<div id="fig-bsal-ladder">
+```
+
+![Two side-by-side bar charts indexed by ladder step: left blue bars show R0 relative to the dashed R0 = 1 line; right vermillion and grey bars show the fraction of hosts that must be removed to halt invasion.](01_bsal_files/figure-commonmark/fig-bsal-ladder-output-1.svg)
+
+Figure 8: Summary across steps of the Bsal vignette ladder: basic
+reproduction number R0 at published density (left) and required
+host-removal fraction to push R0 below 1 (right, grey where removal
+cannot achieve R0 \< 1).
+
+```@raw html
+</div>
+```
 
 In the right panel, step 1 is drawn grey at 1: with frequency-dependent
 transmission no reduction short of removing every host is enough.

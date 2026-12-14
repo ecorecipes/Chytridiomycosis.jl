@@ -177,9 +177,19 @@ bar([String(g.action) for g in gain], [Float64(g.value) for g in gain];
     ylabel = "gain in frogs alive on day 120", xlabel = "")
 ```
 
-![Expected gain in frogs alive on day 120 over no intervention. Bars are
-one standard error, treating the draws as a sample. Illustrative
-weights.](11_decision_adapter_files/figure-commonmark/cell-9-output-1.svg)
+```@raw html
+<div id="fig-decision-gain">
+```
+
+![Bar chart with one-standard-error whiskers comparing expected gain in surviving frogs at day 120 across candidate management actions.](11_decision_adapter_files/figure-commonmark/fig-decision-gain-output-1.svg)
+
+Figure 1: Expected gain in frogs alive on day 120 over no intervention.
+Bars are one standard error, treating the draws as a sample.
+Illustrative weights.
+
+```@raw html
+</div>
+```
 
 ## Where the gain comes from
 

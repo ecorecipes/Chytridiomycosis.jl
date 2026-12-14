@@ -1,0 +1,220 @@
+<svg width="616pt" height="240pt"
+ viewBox="0.00 0.00 616.06 240.32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 236.32)">
+<g id="clust1" class="cluster">
+<title>cluster_pond</title>
+<path fill="transparent" stroke="#999999" d="M127.16,-152.32C127.16,-152.32 351.16,-152.32 351.16,-152.32 357.16,-152.32 363.16,-158.32 363.16,-164.32 363.16,-164.32 363.16,-212.32 363.16,-212.32 363.16,-218.32 357.16,-224.32 351.16,-224.32 351.16,-224.32 127.16,-224.32 127.16,-224.32 121.16,-224.32 115.16,-218.32 115.16,-212.32 115.16,-212.32 115.16,-164.32 115.16,-164.32 115.16,-158.32 121.16,-152.32 127.16,-152.32"/>
+<text text-anchor="middle" x="239.16" y="-211.52" font-family="Helvetica,sans-Serif" font-size="11.00">tadpoles in the pond, day 60 to 155</text>
+</g>
+<g id="clust3" class="cluster">
+<title>cluster_land</title>
+<path fill="transparent" stroke="#999999" d="M84.16,-42.32C84.16,-42.32 468.16,-42.32 468.16,-42.32 474.16,-42.32 480.16,-48.32 480.16,-54.32 480.16,-54.32 480.16,-102.32 480.16,-102.32 480.16,-108.32 474.16,-114.32 468.16,-114.32 468.16,-114.32 84.16,-114.32 84.16,-114.32 78.16,-114.32 72.16,-108.32 72.16,-102.32 72.16,-102.32 72.16,-54.32 72.16,-54.32 72.16,-48.32 78.16,-42.32 84.16,-42.32"/>
+<text text-anchor="middle" x="276.16" y="-101.52" font-family="Helvetica,sans-Serif" font-size="11.00">on land</text>
+</g>
+<!-- PX -->
+<g id="node1" class="node">
+<title>PX</title>
+<path fill="#f2f2f2" stroke="#555555" d="M197.16,-196.32C197.16,-196.32 135.16,-196.32 135.16,-196.32 129.16,-196.32 123.16,-190.32 123.16,-184.32 123.16,-184.32 123.16,-172.32 123.16,-172.32 123.16,-166.32 129.16,-160.32 135.16,-160.32 135.16,-160.32 197.16,-160.32 197.16,-160.32 203.16,-160.32 209.16,-166.32 209.16,-172.32 209.16,-172.32 209.16,-184.32 209.16,-184.32 209.16,-190.32 203.16,-196.32 197.16,-196.32"/>
+<text text-anchor="start" x="132.16" y="-181.52" font-family="Helvetica,sans-Serif" font-size="11.00">P</text>
+<text text-anchor="start" x="140.16" y="-181.52" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">X</text>
+<text text-anchor="start" x="147.16" y="-181.52" font-family="Helvetica,sans-Serif" font-size="11.00"> uninfected</text>
+<text text-anchor="start" x="145.66" y="-170.52" font-family="Helvetica,sans-Serif" font-size="11.00">tadpoles</text>
+</g>
+<!-- PY -->
+<g id="node2" class="node">
+<title>PY</title>
+<path fill="#f4c7c3" stroke="#555555" d="M343.16,-196.32C343.16,-196.32 293.16,-196.32 293.16,-196.32 287.16,-196.32 281.16,-190.32 281.16,-184.32 281.16,-184.32 281.16,-172.32 281.16,-172.32 281.16,-166.32 287.16,-160.32 293.16,-160.32 293.16,-160.32 343.16,-160.32 343.16,-160.32 349.16,-160.32 355.16,-166.32 355.16,-172.32 355.16,-172.32 355.16,-184.32 355.16,-184.32 355.16,-190.32 349.16,-196.32 343.16,-196.32"/>
+<text text-anchor="start" x="290.16" y="-181.52" font-family="Helvetica,sans-Serif" font-size="11.00">P</text>
+<text text-anchor="start" x="298.16" y="-181.52" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">Y</text>
+<text text-anchor="start" x="305.16" y="-181.52" font-family="Helvetica,sans-Serif" font-size="11.00"> infected</text>
+<text text-anchor="start" x="297.66" y="-170.52" font-family="Helvetica,sans-Serif" font-size="11.00">tadpoles</text>
+</g>
+<!-- PX&#45;&gt;PY -->
+<g id="edge1" class="edge">
+<title>PX&#45;&gt;PY</title>
+<path fill="none" stroke="#444444" d="M209.31,-178.32C229.57,-178.32 253.68,-178.32 274.05,-178.32"/>
+<polygon fill="#444444" stroke="#444444" points="274.09,-180.77 281.09,-178.32 274.09,-175.87 274.09,-180.77"/>
+<text text-anchor="start" x="239.66" y="-184.12" font-family="Helvetica,sans-Serif" font-size="9.00">νZ</text>
+</g>
+<!-- AX -->
+<g id="node3" class="node">
+<title>AX</title>
+<path fill="#f2f2f2" stroke="#555555" d="M133.66,-86.32C133.66,-86.32 92.66,-86.32 92.66,-86.32 86.66,-86.32 80.66,-80.32 80.66,-74.32 80.66,-74.32 80.66,-62.32 80.66,-62.32 80.66,-56.32 86.66,-50.32 92.66,-50.32 92.66,-50.32 133.66,-50.32 133.66,-50.32 139.66,-50.32 145.66,-56.32 145.66,-62.32 145.66,-62.32 145.66,-74.32 145.66,-74.32 145.66,-80.32 139.66,-86.32 133.66,-86.32"/>
+<text text-anchor="start" x="89.66" y="-66.52" font-family="Helvetica,sans-Serif" font-size="11.00">A</text>
+<text text-anchor="start" x="97.66" y="-66.52" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">X</text>
+<text text-anchor="start" x="104.66" y="-66.52" font-family="Helvetica,sans-Serif" font-size="11.00"> adults</text>
+</g>
+<!-- PX&#45;&gt;AX -->
+<g id="edge7" class="edge">
+<title>PX&#45;&gt;AX</title>
+<path fill="none" stroke="#444444" d="M117.26,-156.14C112.46,-152.21 108.24,-147.64 105.16,-142.32 95.26,-125.22 100.28,-102.07 105.78,-86.46"/>
+<polygon fill="#444444" stroke="#444444" points="116.04,-158.28 123.13,-160.45 118.94,-154.33 116.04,-158.28"/>
+<text text-anchor="start" x="113.66" y="-135.12" font-family="Helvetica,sans-Serif" font-size="9.00">day 60:</text>
+<text text-anchor="start" x="105.16" y="-125.12" font-family="Helvetica,sans-Serif" font-size="9.00">ιψ per adult</text>
+</g>
+<!-- J -->
+<g id="node5" class="node">
+<title>J</title>
+<path fill="#f2f2f2" stroke="#555555" d="M459.66,-86.32C459.66,-86.32 390.66,-86.32 390.66,-86.32 384.66,-86.32 378.66,-80.32 378.66,-74.32 378.66,-74.32 378.66,-62.32 378.66,-62.32 378.66,-56.32 384.66,-50.32 390.66,-50.32 390.66,-50.32 459.66,-50.32 459.66,-50.32 465.66,-50.32 471.66,-56.32 471.66,-62.32 471.66,-62.32 471.66,-74.32 471.66,-74.32 471.66,-80.32 465.66,-86.32 459.66,-86.32"/>
+<text text-anchor="start" x="396.66" y="-71.52" font-family="Helvetica,sans-Serif" font-size="11.00">J</text>
+<text text-anchor="start" x="402.66" y="-71.52" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="11.00">0</text>
+<text text-anchor="start" x="408.66" y="-71.52" font-family="Helvetica,sans-Serif" font-size="11.00"> juveniles</text>
+<text text-anchor="start" x="387.66" y="-60.52" font-family="Helvetica,sans-Serif" font-size="11.00">younger than ω</text>
+</g>
+<!-- PX&#45;&gt;J -->
+<g id="edge3" class="edge">
+<title>PX&#45;&gt;J</title>
+<path fill="none" stroke="#444444" d="M170.07,-160.08C173.92,-147.37 181.18,-130.86 194.16,-122.32 217.22,-107.14 291.28,-120.65 318.16,-114.32 341.42,-108.84 366.1,-98.78 385.88,-89.56"/>
+<polygon fill="#444444" stroke="#444444" points="387.12,-91.69 392.39,-86.47 385.02,-87.26 387.12,-91.69"/>
+<text text-anchor="start" x="199.66" y="-135.12" font-family="Helvetica,sans-Serif" font-size="9.00">day 155:</text>
+<text text-anchor="start" x="194.16" y="-126.12" font-family="Helvetica,sans-Serif" font-size="9.00">1 − q + q s</text>
+<text text-anchor="start" x="237.16" y="-126.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+</g>
+<!-- dPX -->
+<g id="node7" class="node">
+<title>dPX</title>
+<ellipse fill="#888888" stroke="#888888" cx="2.16" cy="-68.32" rx="2.16" ry="2.16"/>
+</g>
+<!-- PX&#45;&gt;dPX -->
+<g id="edge8" class="edge">
+<title>PX&#45;&gt;dPX</title>
+<path fill="none" stroke="#444444" d="M122.85,-167.92C91.18,-159 49.21,-142.63 22.16,-114.32 12.13,-103.83 6.61,-87.46 4.03,-77.63"/>
+<polygon fill="#444444" stroke="#444444" points="6.37,-76.87 2.4,-70.6 1.59,-77.98 6.37,-76.87"/>
+<text text-anchor="start" x="55.16" y="-131.12" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="61.16" y="-131.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+</g>
+<!-- PY&#45;&gt;J -->
+<g id="edge4" class="edge">
+<title>PY&#45;&gt;J</title>
+<path fill="none" stroke="#444444" d="M328.58,-159.98C335.84,-148.63 346.16,-133.83 357.16,-122.32 368.18,-110.79 381.81,-99.67 393.96,-90.63"/>
+<polygon fill="#444444" stroke="#444444" points="395.59,-92.47 399.8,-86.36 392.7,-88.52 395.59,-92.47"/>
+<text text-anchor="start" x="357.16" y="-131.12" font-family="Helvetica,sans-Serif" font-size="9.00">day 155: s</text>
+<text text-anchor="start" x="400.16" y="-131.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+</g>
+<!-- Z -->
+<g id="node6" class="node">
+<title>Z</title>
+<ellipse fill="#e2efda" stroke="#555555" cx="561.16" cy="-68.32" rx="46.81" ry="18"/>
+<text text-anchor="start" x="531.16" y="-65.52" font-family="Helvetica,sans-Serif" font-size="11.00">Z zoospores</text>
+</g>
+<!-- PY&#45;&gt;Z -->
+<g id="edge2" class="edge">
+<title>PY&#45;&gt;Z</title>
+<path fill="none" stroke="#999999" stroke-dasharray="5,2" d="M355.55,-163.51C372.07,-157.26 391.68,-149.65 409.16,-142.32 428.97,-134.02 432.79,-129.13 453.16,-122.32 468.7,-117.12 473.99,-120.53 489.16,-114.32 505.25,-107.73 521.79,-97.66 534.96,-88.72"/>
+<polygon fill="#999999" stroke="#999999" points="536.4,-90.7 540.76,-84.71 533.61,-86.68 536.4,-90.7"/>
+<text text-anchor="start" x="453.16" y="-130.12" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666">ρ</text>
+</g>
+<!-- dPY -->
+<g id="node8" class="node">
+<title>dPY</title>
+<ellipse fill="#888888" stroke="#888888" cx="42.16" cy="-68.32" rx="2.16" ry="2.16"/>
+</g>
+<!-- PY&#45;&gt;dPY -->
+<g id="edge9" class="edge">
+<title>PY&#45;&gt;dPY</title>
+<path fill="none" stroke="#444444" d="M301.94,-160.19C288.41,-147.17 267.9,-130.21 246.16,-122.32 227.03,-115.38 80.08,-125.63 63.16,-114.32 50.74,-106.02 45.51,-88.35 43.43,-77.79"/>
+<polygon fill="#444444" stroke="#444444" points="45.83,-77.28 42.31,-70.75 40.99,-78.05 45.83,-77.28"/>
+<text text-anchor="start" x="280.16" y="-131.12" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="286.16" y="-131.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+<text text-anchor="start" x="292.16" y="-131.12" font-family="Helvetica,sans-Serif" font-size="9.00"> + α</text>
+<text text-anchor="start" x="308.16" y="-131.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">P</text>
+</g>
+<!-- M -->
+<g id="node4" class="node">
+<title>M</title>
+<path fill="#f2f2f2" stroke="#555555" d="M288.16,-86.32C288.16,-86.32 234.16,-86.32 234.16,-86.32 228.16,-86.32 222.16,-80.32 222.16,-74.32 222.16,-74.32 222.16,-62.32 222.16,-62.32 222.16,-56.32 228.16,-50.32 234.16,-50.32 234.16,-50.32 288.16,-50.32 288.16,-50.32 294.16,-50.32 300.16,-56.32 300.16,-62.32 300.16,-62.32 300.16,-74.32 300.16,-74.32 300.16,-80.32 294.16,-86.32 288.16,-86.32"/>
+<text text-anchor="start" x="234.16" y="-71.52" font-family="Helvetica,sans-Serif" font-size="11.00">M juveniles</text>
+<text text-anchor="start" x="231.16" y="-59.52" font-family="Helvetica,sans-Serif" font-size="11.00">older than ω</text>
+</g>
+<!-- AX&#45;&gt;M -->
+<g id="edge6" class="edge">
+<title>AX&#45;&gt;M</title>
+<path fill="none" stroke="#444444" d="M153.07,-68.32C174.5,-68.32 200.81,-68.32 222.11,-68.32"/>
+<polygon fill="#444444" stroke="#444444" points="153.01,-65.87 146.01,-68.32 153.01,-70.77 153.01,-65.87"/>
+<text text-anchor="start" x="163.41" y="-74.12" font-family="Helvetica,sans-Serif" font-size="9.00">ε(1 − A/K)</text>
+</g>
+<!-- dAX -->
+<g id="node11" class="node">
+<title>dAX</title>
+<ellipse fill="#888888" stroke="#888888" cx="113.16" cy="-2.16" rx="2.16" ry="2.16"/>
+</g>
+<!-- AX&#45;&gt;dAX -->
+<g id="edge12" class="edge">
+<title>AX&#45;&gt;dAX</title>
+<path fill="none" stroke="#444444" d="M113.16,-50.13C113.16,-37.65 113.16,-21.33 113.16,-11.57"/>
+<polygon fill="#444444" stroke="#444444" points="115.61,-11.4 113.16,-4.4 110.71,-11.4 115.61,-11.4"/>
+<text text-anchor="start" x="113.16" y="-26.12" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="119.16" y="-26.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">A</text>
+</g>
+<!-- M&#45;&gt;J -->
+<g id="edge5" class="edge">
+<title>M&#45;&gt;J</title>
+<path fill="none" stroke="#444444" d="M307.5,-68.32C329.75,-68.32 356.35,-68.32 378.62,-68.32"/>
+<polygon fill="#444444" stroke="#444444" points="307.44,-65.87 300.44,-68.32 307.44,-70.77 307.44,-65.87"/>
+<text text-anchor="start" x="320.91" y="-83.12" font-family="Helvetica,sans-Serif" font-size="9.00">at age ω:</text>
+<text text-anchor="start" x="317.91" y="-74.12" font-family="Helvetica,sans-Serif" font-size="9.00">exp(−μ</text>
+<text text-anchor="start" x="346.91" y="-74.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+<text text-anchor="start" x="350.91" y="-74.12" font-family="Helvetica,sans-Serif" font-size="9.00">ω)</text>
+</g>
+<!-- dM -->
+<g id="node10" class="node">
+<title>dM</title>
+<ellipse fill="#888888" stroke="#888888" cx="261.16" cy="-2.16" rx="2.16" ry="2.16"/>
+</g>
+<!-- M&#45;&gt;dM -->
+<g id="edge11" class="edge">
+<title>M&#45;&gt;dM</title>
+<path fill="none" stroke="#444444" d="M261.16,-50.13C261.16,-37.65 261.16,-21.33 261.16,-11.57"/>
+<polygon fill="#444444" stroke="#444444" points="263.61,-11.4 261.16,-4.4 258.71,-11.4 263.61,-11.4"/>
+<text text-anchor="start" x="261.16" y="-26.12" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="267.16" y="-26.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+<text text-anchor="start" x="271.16" y="-26.12" font-family="Helvetica,sans-Serif" font-size="9.00"> + εA/K</text>
+</g>
+<!-- dJ -->
+<g id="node9" class="node">
+<title>dJ</title>
+<ellipse fill="#888888" stroke="#888888" cx="425.16" cy="-2.16" rx="2.16" ry="2.16"/>
+</g>
+<!-- J&#45;&gt;dJ -->
+<g id="edge10" class="edge">
+<title>J&#45;&gt;dJ</title>
+<path fill="none" stroke="#444444" d="M425.16,-50.13C425.16,-37.65 425.16,-21.33 425.16,-11.57"/>
+<polygon fill="#444444" stroke="#444444" points="427.61,-11.4 425.16,-4.4 422.71,-11.4 427.61,-11.4"/>
+<text text-anchor="start" x="425.16" y="-26.12" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="431.16" y="-26.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">J</text>
+</g>
+<!-- Z&#45;&gt;PX -->
+<g id="edge15" class="edge">
+<title>Z&#45;&gt;PX</title>
+<path fill="none" stroke="#999999" stroke-dasharray="5,2" d="M544.63,-85.3C525.24,-102.91 491.24,-130.32 456.16,-142.32 415.53,-156.22 305.61,-145.82 263.16,-152.32 247.66,-154.69 231.04,-158.5 216.01,-162.43"/>
+<polygon fill="#999999" stroke="#999999" points="215.36,-160.07 209.23,-164.24 216.63,-164.8 215.36,-160.07"/>
+<text text-anchor="start" x="493.16" y="-130.12" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#666666">infects</text>
+</g>
+<!-- dZ -->
+<g id="node12" class="node">
+<title>dZ</title>
+<ellipse fill="#888888" stroke="#888888" cx="561.16" cy="-2.16" rx="2.16" ry="2.16"/>
+</g>
+<!-- Z&#45;&gt;dZ -->
+<g id="edge14" class="edge">
+<title>Z&#45;&gt;dZ</title>
+<path fill="none" stroke="#444444" d="M561.16,-50.13C561.16,-37.65 561.16,-21.33 561.16,-11.57"/>
+<polygon fill="#444444" stroke="#444444" points="563.61,-11.4 561.16,-4.4 558.71,-11.4 563.61,-11.4"/>
+<text text-anchor="start" x="561.16" y="-26.12" font-family="Helvetica,sans-Serif" font-size="9.00">μ</text>
+<text text-anchor="start" x="567.16" y="-26.12" font-family="Helvetica,sans-Serif" baseline-shift="sub" font-size="9.00">Z</text>
+</g>
+<!-- sZ -->
+<g id="node13" class="node">
+<title>sZ</title>
+<ellipse fill="#888888" stroke="#888888" cx="564.16" cy="-178.32" rx="2.16" ry="2.16"/>
+</g>
+<!-- sZ&#45;&gt;Z -->
+<g id="edge13" class="edge">
+<title>sZ&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M564.13,-176.11C563.91,-168.15 562.65,-122.85 561.84,-93.86"/>
+<polygon fill="#444444" stroke="#444444" points="564.28,-93.45 561.64,-86.52 559.38,-93.59 564.28,-93.45"/>
+<text text-anchor="start" x="562.16" y="-131.12" font-family="Helvetica,sans-Serif" font-size="9.00">γZe</text>
+<text text-anchor="start" x="578.16" y="-131.12" font-family="Helvetica,sans-Serif" baseline-shift="super" font-size="9.00">−φZ</text>
+</g>
+</g>
+</svg>

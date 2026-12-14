@@ -1,0 +1,70 @@
+<svg width="478pt" height="52pt"
+ viewBox="0.00 0.00 478.00 52.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 48)">
+<!-- H -->
+<g id="node1" class="node">
+<title>H</title>
+<path fill="#cfe2f3" stroke="#555555" d="M56,-44C56,-44 12,-44 12,-44 6,-44 0,-38 0,-32 0,-32 0,-12 0,-12 0,-6 6,0 12,0 12,0 56,0 56,0 62,0 68,-6 68,-12 68,-12 68,-32 68,-32 68,-38 62,-44 56,-44"/>
+<text text-anchor="middle" x="34" y="-31.2" font-family="Helvetica,sans-Serif" font-size="11.00">H − I</text>
+<text text-anchor="middle" x="34" y="-19.2" font-family="Helvetica,sans-Serif" font-size="11.00">uninfected</text>
+<text text-anchor="middle" x="34" y="-7.2" font-family="Helvetica,sans-Serif" font-size="11.00">larvae</text>
+</g>
+<!-- I -->
+<g id="node2" class="node">
+<title>I</title>
+<path fill="#f4c7c3" stroke="#555555" d="M161,-44C161,-44 129,-44 129,-44 123,-44 117,-38 117,-32 117,-32 117,-12 117,-12 117,-6 123,0 129,0 129,0 161,0 161,0 167,0 173,-6 173,-12 173,-12 173,-32 173,-32 173,-38 167,-44 161,-44"/>
+<text text-anchor="middle" x="145" y="-31.2" font-family="Helvetica,sans-Serif" font-size="11.00">I</text>
+<text text-anchor="middle" x="145" y="-19.2" font-family="Helvetica,sans-Serif" font-size="11.00">infected</text>
+<text text-anchor="middle" x="145" y="-7.2" font-family="Helvetica,sans-Serif" font-size="11.00">larvae</text>
+</g>
+<!-- H&#45;&gt;I -->
+<g id="edge1" class="edge">
+<title>H&#45;&gt;I</title>
+<path fill="none" stroke="#444444" d="M68.3,-22C81.4,-22 96.43,-22 109.64,-22"/>
+<polygon fill="#444444" stroke="#444444" points="109.76,-24.45 116.76,-22 109.76,-19.55 109.76,-24.45"/>
+<text text-anchor="middle" x="92.5" y="-24.8" font-family="Helvetica,sans-Serif" font-size="9.00">β Z</text>
+</g>
+<!-- I&#45;&gt;H -->
+<g id="edge2" class="edge">
+<title>I&#45;&gt;H</title>
+<path fill="none" stroke="#444444" d="M116.79,-10.66C111.02,-8.72 104.88,-7.01 99,-6 91.22,-4.66 83,-5.2 75.12,-6.7"/>
+<polygon fill="#444444" stroke="#444444" points="74.29,-4.38 68.02,-8.33 75.39,-9.16 74.29,-4.38"/>
+<text text-anchor="middle" x="92.5" y="-8.8" font-family="Helvetica,sans-Serif" font-size="9.00">σ</text>
+</g>
+<!-- Z -->
+<g id="node3" class="node">
+<title>Z</title>
+<path fill="#e2efda" stroke="#555555" d="M317,-44C317,-44 273,-44 273,-44 267,-44 261,-38 261,-32 261,-32 261,-12 261,-12 261,-6 267,0 273,0 273,0 317,0 317,0 323,0 329,-6 329,-12 329,-12 329,-32 329,-32 329,-38 323,-44 317,-44"/>
+<text text-anchor="middle" x="295" y="-31.2" font-family="Helvetica,sans-Serif" font-size="11.00">Z</text>
+<text text-anchor="middle" x="295" y="-19.2" font-family="Helvetica,sans-Serif" font-size="11.00">zoospores</text>
+<text text-anchor="middle" x="295" y="-7.2" font-family="Helvetica,sans-Serif" font-size="11.00">in the tank</text>
+</g>
+<!-- I&#45;&gt;Z -->
+<g id="edge3" class="edge">
+<title>I&#45;&gt;Z</title>
+<path fill="none" stroke="#444444" d="M173.15,-22C195.72,-22 228.19,-22 253.79,-22"/>
+<polygon fill="#444444" stroke="#444444" points="253.81,-24.45 260.81,-22 253.81,-19.55 253.81,-24.45"/>
+<text text-anchor="middle" x="217" y="-24.8" font-family="Helvetica,sans-Serif" font-size="9.00">λ (shedding)</text>
+</g>
+<!-- out -->
+<g id="node4" class="node">
+<title>out</title>
+<path fill="transparent" stroke="transparent" d="M458,-40C458,-40 428,-40 428,-40 422,-40 416,-34 416,-28 416,-28 416,-16 416,-16 416,-10 422,-4 428,-4 428,-4 458,-4 458,-4 464,-4 470,-10 470,-16 470,-16 470,-28 470,-28 470,-34 464,-40 458,-40"/>
+<text text-anchor="middle" x="443" y="-19.2" font-family="Helvetica,sans-Serif" font-size="11.00">lost</text>
+</g>
+<!-- Z&#45;&gt;out -->
+<g id="edge4" class="edge">
+<title>Z&#45;&gt;out</title>
+<path fill="none" stroke="#444444" d="M329.13,-22C352.92,-22 384.86,-22 408.69,-22"/>
+<polygon fill="#444444" stroke="#444444" points="408.8,-24.45 415.8,-22 408.8,-19.55 408.8,-24.45"/>
+<text text-anchor="middle" x="372.5" y="-24.8" font-family="Helvetica,sans-Serif" font-size="9.00">γ</text>
+</g>
+<!-- Z&#45;&gt;out -->
+<g id="edge5" class="edge">
+<title>Z&#45;&gt;out</title>
+<path fill="none" stroke="#444444" stroke-dasharray="5,2" d="M329.12,-10.02C335.01,-8.35 341.13,-6.9 347,-6 369.41,-2.57 375.68,-2.07 398,-6 401.61,-6.64 405.31,-7.54 408.96,-8.61"/>
+<polygon fill="#444444" stroke="#444444" points="408.47,-11.02 415.89,-10.82 409.96,-6.36 408.47,-11.02"/>
+<text text-anchor="middle" x="372.5" y="-8.8" font-family="Helvetica,sans-Serif" font-size="9.00">β H (uptake)</text>
+</g>
+</g>
+</svg>

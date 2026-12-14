@@ -102,16 +102,25 @@ KH = hopf_threshold(p)
     stability is lost at a hopf bifurcation near K = 10.21; hopf_threshold(p) = 10.21
 
 ``` julia
-plot(Ks, path.metrics.resilience; label = "resilience (−Re λ₁)", color = :steelblue, lw = 2,
+plot(Ks, path.metrics.resilience; label = "resilience (−Re λ₁)", color = "#0072B2", lw = 2,
      xlabel = "carrying capacity K (females per ha)", ylabel = "per year")
 plot!(Ks, abs.(imag.(path.leading)) ./ 30; label = "|Im λ₁| / 30 (oscillation frequency)",
-      color = :gray, ls = :dash)
+      color = :gray40, ls = :dash)
 hline!([0]; color = :black, lw = 0.5, label = false)
-vline!([KH]; color = :firebrick, ls = :dot, label = "Hopf threshold")
-vline!([p.K]; color = :darkgreen, ls = :dot, label = "published K = 25")
+vline!([KH]; color = "#D55E00", ls = :dashdot, label = "Hopf threshold")
+vline!([p.K]; color = "#009E73", ls = :dot, label = "published K = 25")
 ```
 
-![](06_resilience_files/figure-commonmark/cell-5-output-1.svg)
+<div id="fig-resilience-hopf">
+
+![Line plot across carrying capacity K showing resilience (solid blue) crossing zero at the dash-dotted vermillion Hopf threshold well below the dotted blue published K = 25 line, while scaled oscillation frequency (dashed grey) rises with K.](06_resilience_files/figure-commonmark/fig-resilience-hopf-output-1.svg)
+
+Figure 1: Resilience (−Re λ1) and scaled oscillation frequency (\|Im
+λ1\|/30) across carrying capacity K in the Bsal model, marking the Hopf
+bifurcation threshold (dash-dotted vermillion) and published K = 25
+(dotted blue).
+
+</div>
 
 ``` julia
 i = argmax(path.metrics.resilience)
@@ -187,14 +196,22 @@ lpath = resilience_along(to_ode_problem(setι(m, ιs[1])), setι, ιs;
 
 ``` julia
 ok = lpath.converged
-plot(ιs[ok], lpath.metrics.resilience[ok]; label = "resilience of the low load", color = :steelblue,
+plot(ιs[ok], lpath.metrics.resilience[ok]; label = "resilience of the low load", color = "#0072B2",
      lw = 2, xlabel = "infection from the pool ι (sporangia per day)", ylabel = "per day")
 plot!(ιs[ok], sqrt.(max.(ιc .- ιs[ok], 0)) .* lpath.metrics.resilience[1] ./ sqrt(ιc - ιs[1]);
-      label = "∝ √(ι_c − ι)", color = :gray, ls = :dash)
-vline!([ιc]; color = :firebrick, ls = :dot, label = "critical_immigration")
+      label = "∝ √(ι_c − ι)", color = :gray40, ls = :dash)
+vline!([ιc]; color = "#D55E00", ls = :dot, label = "critical_immigration")
 ```
 
-![](06_resilience_files/figure-commonmark/cell-9-output-1.svg)
+<div id="fig-resilience-fold">
+
+![Line plot versus immigration rate ι showing resilience of the low-load state (solid blue) decaying toward zero at the dotted vermillion critical_immigration threshold in close agreement with the dashed grey square-root reference curve.](06_resilience_files/figure-commonmark/fig-resilience-fold-output-1.svg)
+
+Figure 2: Resilience of the low-load equilibrium as environmental
+immigration ι approaches the critical fold threshold ι_c, compared with
+the square-root scaling law √(ι_c − ι).
+
+</div>
 
 Resilience of the low load falls like the square root of the distance to
 the threshold, the signature of a fold, and the leading eigenvalue is

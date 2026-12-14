@@ -87,8 +87,10 @@ and $I$, left at rate $e$; this is equation 2.1 of Schmidt et al. (2017).
 ### The full model
 
 ```{julia}
+#| label: fig-nested-full-diagram
 #| echo: false
 #| fig-cap: "The nested model with every switch on, for untreated animals. Blue boxes and arrows belong to the switch named in brackets; the dotted arrow is used instead of the larval stage when `larvae` is off. Dashed grey arrows are influences, not flows: shedding H by light and heavy adults feeds the infectious pressure Q directly and, with `environment` on, through the zoospore pool Z. Natural deaths (rate D for adults, μw for larvae) leave every box and are not drawn."
+#| fig-alt: "Compartmental flow diagram of the full nested amphibian-chytrid model showing optional larval stages (Sw, Iw), adult susceptible S, optional latent L, optional light Y, heavy I, shedding H, optional environmental zoospore pool Z, and infection pressure Q."
 diagram("""
 digraph {
   graph [ranksep = 0.35];
@@ -254,8 +256,10 @@ each treatment time a fraction $c$ (`coverage`) of the untreated animals of the 
 stage becomes treated, and the clock $a$ restarts.
 
 ```{julia}
+#| label: fig-nested-treatment-diagram
 #| echo: false
 #| fig-cap: "The treatment layer. Every infection class X of the diagram above has an untreated (grey) and a treated (blue) copy. Treated animals gain and lose the bacteria within a stage; at metamorphosis a fraction r of treated larvae stay treated. In this vignette δ = ω = r = 0 and g = 1."
+#| fig-alt: "Four-box diagram pairing untreated and blue treated larval (Xwu, Xwt) and adult (Xu, Xt) classes with metamorphosis, bacterial gain and loss rates, and a note listing reductions in infection, disease death, and shedding."
 diagram("""
 digraph {
   subgraph cluster_larvae {
@@ -370,6 +374,9 @@ p = schmidt
 The switches are turned on one after another, starting from the simplest model.
 
 ```{julia}
+#| label: fig-nested-ladder-high
+#| fig-cap: "Ten-year mean adult density (fraction of K) along the seven-step nested model ladder at Schmidt's high density (25 per ha, R0 = 24.8) comparing no treatment (grey), infection blocking (blue), and infection survival (amber)."
+#| fig-alt: "Horizontal grouped bar chart across seven nested model variants at 25 hosts per hectare showing how adding biological mechanisms shifts untreated, infection-blocking, and infection-survival outcomes."
 order = [:latent, :environment, :load, :recovery, :larvae, :larval_infection]
 names_ = ["simplest: S and I", "+ latent period", "+ environmental pool", "+ light and heavy infections",
     "+ recovery", "+ larval stage", "+ larvae infected"]
@@ -381,9 +388,9 @@ function ladder_figure(rows, title)
         color = :gray70, yticks = (1:k, names_), yflip = true, xlims = (0, 1.05), xticks = 0:0.25:1,
         xlabel = "mean adults over 10 years, fraction of K", size = (840, 80 + 44k),
         left_margin = 6Plots.mm, legend = :outertop, legend_column = 3, title)
-    bar!(1:k, [r.block for r in rows]; orientation = :h, bar_width = 0.25, label = "block infection", color = :steelblue)
+    bar!(1:k, [r.block for r in rows]; orientation = :h, bar_width = 0.25, label = "block infection", color = "#0072B2")
     bar!((1:k) .+ 0.27, [r.survive for r in rows]; orientation = :h, bar_width = 0.25, label = "survive infection",
-        color = :darkorange)
+        color = "#E69F00")
 end
 
 function ladder_table(rows)
@@ -416,6 +423,9 @@ A ladder is one path. The four switches for the adult stage are now set in every
 with three settings for the larvae (none, present but not infected, infected): 48 models.
 
 ```{julia}
+#| label: fig-nested-spread-high
+#| fig-cap: "Distribution of 10-year mean adult density across all 48 nested model combinations at 25 hosts per ha (R0 = 24.8) under no treatment, infection blocking, and infection survival."
+#| fig-alt: "Three sorted dot-strip columns comparing all 48 model variants at 25 per ha across no treatment (grey), block infection (blue), and survive infection (amber)."
 configs = vec([(; latent, environment, load, recovery, larvae = lv > 0, larval_infection = lv > 1)
     for latent in (false, true), environment in (false, true), load in (false, true),
         recovery in (false, true), lv in 0:2])
@@ -479,6 +489,9 @@ Schmidt et al. show that Bsal cannot invade below about one adult female per hec
 comparison is repeated at 3 per hectare (reproduction number 3) and 1.5 per hectare (1.5).
 
 ```{julia}
+#| label: fig-nested-spread-mid
+#| fig-cap: "Distribution of 10-year mean adult density across all 48 nested model combinations at 3 hosts per ha (R0 = 3.0) under no treatment, infection blocking, and infection survival."
+#| fig-alt: "Three sorted dot-strip columns across all 48 models at 3 per ha showing wide divergence between infection blocking (blue) and untreated (grey) or survival (amber) outcomes."
 mid, low = Chytridiomycosis.with(schmidt; K = 3.0), Chytridiomycosis.with(schmidt; K = 1.5)
 res_mid, res_low = all_models(mid), all_models(low)
 spread_figure(res_mid, "48 models at 3 per ha (R0 = 3.0)")
@@ -490,6 +503,9 @@ effects_table(res_mid)
 ```
 
 ```{julia}
+#| label: fig-nested-spread-low
+#| fig-cap: "Distribution of 10-year mean adult density across all 48 nested model combinations at 1.5 hosts per ha (R0 = 1.5) under no treatment, infection blocking, and infection survival."
+#| fig-alt: "Three sorted dot-strip columns across all 48 models at 1.5 per ha showing consistently high host persistence under infection blocking compared with untreated and survival treatments."
 spread_figure(res_low, "48 models at 1.5 per ha (R0 = 1.5)")
 ```
 
@@ -505,6 +521,9 @@ full protection. **Realism matters most near the threshold.**
 The ladder at 3 per hectare:
 
 ```{julia}
+#| label: fig-nested-ladder-mid
+#| fig-cap: "Ten-year mean adult density along the seven-step nested model ladder at 3 hosts per ha (R0 = 3.0)."
+#| fig-alt: "Horizontal grouped bar chart across the seven nested ladder models at 3 per ha comparing no treatment (grey), block infection (blue), and survive infection (amber)."
 ladder_figure(ladder_models(mid), "3 per ha, R0 = 3.0")
 ```
 
@@ -563,6 +582,9 @@ end
 ```
 
 ```{julia}
+#| label: fig-nested-spread-fadeout
+#| fig-cap: "Distribution of 10-year mean adult density across all 48 nested models at 3 hosts per ha with the stochastic fade-out threshold applied."
+#| fig-alt: "Three sorted dot-strip columns at 3 per ha with fade-out showing shifts toward higher persistence when small pathogen populations can go extinct."
 spread_figure(fres_mid, "48 models at 3 per ha, with the fade-out rule")
 ```
 
@@ -674,6 +696,9 @@ infections, the equations give about a third of the population after ten years (
 the ladder above). Ten stochastic runs of the same model:
 
 ```{julia}
+#| label: fig-nested-stochastic-runs
+#| fig-cap: "Ten stochastic trajectories of adult salamander density (thin blue lines) compared with the deterministic ODE solution (thick black line) for the latent-period model under infection blocking."
+#| fig-alt: "Time-series plot over 10 years showing ten stochastic runs either rebounding after pathogen fade-out or declining below the thick solid black deterministic trajectory."
 b1 = bio(latent = true)
 det = solve(NestedChytridProblem(schmidt, b1, T(efficacy = 0.99); coverage = 1.0))
 plt = plot(det.t, det.adults ./ schmidt.K; color = :black, linewidth = 3, label = "equations",
@@ -681,7 +706,7 @@ plt = plot(det.t, det.adults ./ schmidt.K; color = :black, linewidth = 3, label 
     legend = :bottomleft)
 for s in 1:10
     r = solve(StochasticNestedProblem(schmidt, b1, T(efficacy = 0.99); area, coverage = 1.0); rng = Xoshiro(s))
-    plot!(plt, r.t, r.adults ./ r.adults[1]; color = :steelblue, alpha = 0.6, linewidth = 1,
+    plot!(plt, r.t, r.adults ./ r.adults[1]; color = "#0072B2", alpha = 0.6, linewidth = 1,
         label = s == 1 ? "stochastic runs" : "")
 end
 plt
@@ -699,33 +724,43 @@ animal.**
 ### Fates along the ladder
 
 ```{julia}
+#| label: fig-nested-fates-high
+#| fig-cap: "Ten-year stochastic fate shares across 100 runs at 25 hosts per ha along the seven-step ladder under no treatment, infection blocking, and infection survival (vermillion: host lost, blue: Bsal lost, amber: both persist)."
+#| fig-alt: "Three side-by-side horizontal stacked bar charts across the seven ladder models at 25 per ha showing proportions of runs ending in host loss (vermillion, left), Bsal loss (blue, middle), or coexistence (amber, right), with a colour-key legend."
 function fate_figure(d)
-    plots = map(treatments) do (t, _, _)
+    plots = map(enumerate(treatments)) do (idx, (t, _, _))
         rows = [sto[(d, t, i)] for i in 1:length(ladder_bios)]
         k = length(rows)
         groupedbar_data = hcat([r.host for r in rows], [r.gone for r in rows], [r.both for r in rows])
-        bar(1:k, groupedbar_data[:, 1]; orientation = :h, color = :indianred, label = "host lost",
-            yticks = (1:k, t == "no treatment" ? names_ : fill("", k)), yflip = true, xlims = (0, 1),
-            xticks = 0:0.5:1, title = t, legend = false, bar_width = 0.7)
-        bar!(1:k, groupedbar_data[:, 1] .+ groupedbar_data[:, 2]; orientation = :h, color = :seagreen,
+        bar(1:k, groupedbar_data[:, 1]; orientation = :h, color = "#D55E00", label = "host lost",
+            yticks = (1:k, idx == 1 ? names_ : fill("", k)), yflip = true, xlims = (0, 1),
+            xticks = 0:0.5:1, title = t, legend = idx == 2 ? :outertop : false, legend_column = 3,
+            bar_width = 0.7)
+        bar!(1:k, groupedbar_data[:, 1] .+ groupedbar_data[:, 2]; orientation = :h, color = "#0072B2",
             label = "Bsal lost", fillrange = groupedbar_data[:, 1], bar_width = 0.7)
-        bar!(1:k, ones(k); orientation = :h, color = :goldenrod, label = "both persist",
+        bar!(1:k, ones(k); orientation = :h, color = "#E69F00", label = "both persist",
             fillrange = groupedbar_data[:, 1] .+ groupedbar_data[:, 2], bar_width = 0.7)
     end
-    plot(plots...; layout = (1, 3), size = (900, 330), left_margin = 4Plots.mm,
+    plot(plots...; layout = (1, 3), size = (920, 360), left_margin = 4Plots.mm,
         plot_title = "$d: share of 100 runs", plot_titlefontsize = 10)
 end
 fate_figure("25 per ha")
 ```
 
-Red: the host population is lost within ten years. Green: Bsal is lost and the host remains.
-Yellow: both persist.
+Vermillion (left): the host population is lost within ten years. Blue (middle): Bsal is lost and the host remains.
+Amber (right): both persist.
 
 ```{julia}
+#| label: fig-nested-fates-mid
+#| fig-cap: "Ten-year stochastic fate shares across 100 runs at 3 hosts per ha along the seven-step ladder (vermillion: host lost, blue: Bsal lost, amber: both persist)."
+#| fig-alt: "Three side-by-side horizontal stacked bar charts at 3 per ha showing higher shares of Bsal loss (blue) and coexistence (amber) and fewer host losses (vermillion) than at 25 per ha."
 fate_figure("3 per ha")
 ```
 
 ```{julia}
+#| label: fig-nested-fates-low
+#| fig-cap: "Ten-year stochastic fate shares across 100 runs at 1.5 hosts per ha along the seven-step ladder (vermillion: host lost, blue: Bsal lost, amber: both persist)."
+#| fig-alt: "Three side-by-side horizontal stacked bar charts at 1.5 per ha showing Bsal loss (blue) dominating across nearly all ladder steps, especially under infection blocking."
 fate_figure("1.5 per ha")
 ```
 

@@ -231,7 +231,7 @@ days = 0:5:1000
 runs = [solve(DrawertIBMProblem(q; saveat = days); rng = Xoshiro(i)) for i in 1:20]
 plot(xlabel = "day", ylabel = "frogs alive", legend = :bottomleft, ylim = (0, q.N + 2))
 for (i, r) in enumerate(runs)
-    plot!(r.t, r.frogs; color = :steelblue, alpha = 0.4, linewidth = 1,
+    plot!(r.t, r.frogs; color = "#0072B2", alpha = 0.4, linewidth = 1,
         label = i == 1 ? "stochastic (20 runs)" : "")
 end
 alive_det = [count(x -> isnan(x) || x > t, det.death_time) for t in days]
@@ -240,7 +240,20 @@ plot!(days, alive_det; color = :black, label = "one frog infected first (step A1
 plot!(days, alive_mf; color = :black, linestyle = :dash, label = "identical frogs (step A0)")
 ```
 
-![](03_stochastic_files/figure-commonmark/cell-8-output-1.svg)
+```@raw html
+<div id="fig-stoch-drawert-runs">
+```
+
+![Time-series plot of live frog count over 1,000 days showing 20 translucent blue stochastic runs bifurcating between survival and extinction, compared against the solid and dashed black deterministic step curves.](03_stochastic_files/figure-commonmark/fig-stoch-drawert-runs-output-1.svg)
+
+Figure 1: Twenty stochastic Gillespie trajectories of surviving frogs
+over 1,000 days (Drawert et al. 2017) overlaid with deterministic runs
+starting from one infected frog (solid black) or identical frogs (dashed
+black).
+
+```@raw html
+</div>
+```
 
 ``` julia
 counts = Dict(o => count(r -> r.outcome === o, runs) for o in (:frogs_extinct, :fungus_extinct, :persistence))
@@ -302,20 +315,33 @@ of their Fig. 3 by the mean and standard deviation of the surviving
 fraction:
 
 ``` julia
-gcolor = Dict(:A => :black, :B => :firebrick, :C => :darkorange, :D => :seagreen, :E => :steelblue)
+gcolor = Dict(:A => :black, :B => "#D55E00", :C => "#E69F00", :D => "#009E73", :E => "#0072B2")
+gshape = Dict(:A => :circle, :B => :diamond, :C => :utriangle, :D => :square, :E => :star5)
 grp = [survival_group(a.mean_surviving, a.std_surviving) for a in authors]
 p1 = plot(xlabel = "mean fraction of frogs surviving (30 runs)", ylabel = "sd of fraction surviving",
     legend = :topright, title = "authors' deposited runs, 2132 points")
 for g in (:A, :B, :C, :D, :E)
     i = grp .== g
     scatter!(p1, [a.mean_surviving for a in authors[i]], [a.std_surviving for a in authors[i]];
-        ms = 2.5, alpha = 0.5, color = gcolor[g], markerstrokewidth = 0,
+        ms = 2.8, alpha = 0.55, color = gcolor[g], marker = gshape[g], markerstrokewidth = 0,
         label = @sprintf("%s (%d points)", g, count(i)))
 end
 p1
 ```
 
-![](03_stochastic_files/figure-commonmark/cell-11-output-1.svg)
+```@raw html
+<div id="fig-stoch-drawert-groups">
+```
+
+![Scatter plot of standard deviation versus mean fraction surviving showing an arch-shaped cloud partitioned into five groups A through E using Okabe-Ito colours and distinct marker shapes.](03_stochastic_files/figure-commonmark/fig-stoch-drawert-groups-output-1.svg)
+
+Figure 2: Mean versus standard deviation of surviving frog fraction
+across 2,132 parameter points from Drawert et al. (2017), classified
+into survival groups A through E.
+
+```@raw html
+</div>
+```
 
 The paper reports the fraction of points at which all 30 runs end the
 same way (§4). The package re-ran a stratified sample of 116 points, 30
@@ -455,14 +481,27 @@ step!("A", "A4. + seasons, recruitment, 10 years (Briggs 2010)", o.survive, o.lo
 plot(xlabel = "year", ylabel = "adults at the end of summer", legend = :bottomleft,
     title = "Briggs et al. (2010) Fig. 3B parameters, 40 runs")
 for (i, r) in enumerate(seasonal["fig3b"])
-    plot!(1:10, r.adults; color = r.persisted ? :steelblue : :firebrick, alpha = 0.4, linewidth = 1,
-        label = "")
+    plot!(1:10, r.adults; color = r.persisted ? "#0072B2" : "#D55E00",
+        linestyle = r.persisted ? :solid : :dash, alpha = 0.5, linewidth = 1.2, label = "")
 end
-plot!([NaN], [NaN]; color = :steelblue, label = "Bd persists")
-plot!([NaN], [NaN]; color = :firebrick, label = "Bd lost")
+plot!([NaN], [NaN]; color = "#0072B2", linestyle = :solid, label = "Bd persists")
+plot!([NaN], [NaN]; color = "#D55E00", linestyle = :dash, label = "Bd lost")
 ```
 
-![](03_stochastic_files/figure-commonmark/cell-16-output-1.svg)
+```@raw html
+<div id="fig-stoch-briggs-seasonal">
+```
+
+![Spaghetti line plot of adult counts over 10 years: runs where Bd persists (solid blue) fluctuate at reduced adult abundance, while runs where Bd is lost (dashed vermillion) rebound toward higher carrying capacity.](03_stochastic_files/figure-commonmark/fig-stoch-briggs-seasonal-output-1.svg)
+
+Figure 3: Forty ten-year stochastic trajectories of end-of-summer adult
+frog counts under Briggs et al. (2010) Fig. 3B parameters, separating
+runs where Bd persists (solid blue) from runs where Bd is lost (dashed
+vermillion).
+
+```@raw html
+</div>
+```
 
 Recruitment changes the picture. Frogs that die are replaced, loads stay
 lower because the pool is diluted, and Bd persists in about two thirds
@@ -529,18 +568,29 @@ function ladder_plot(part)
     k = length(rows)
     labels = [String(first(split(r.label, " ("))) for r in rows]
     bar((1:k) .- 0.27, [r.survive for r in rows]; orientation = :h, bar_width = 0.25,
-        label = "frogs surviving", color = :seagreen, yticks = (1:k, labels), yflip = true,
+        label = "frogs surviving", color = "#009E73", yticks = (1:k, labels), yflip = true,
         xlims = (0, 1.05), xlabel = "fraction or probability", size = (840, 100 + 50k),
         left_margin = 6Plots.mm, legend = :outertop, legend_column = 3)
     bar!((1:k), [r.lost for r in rows]; orientation = :h, bar_width = 0.25,
         label = "Bd lost", color = :gray60)
     bar!((1:k) .+ 0.27, [r.coexist for r in rows]; orientation = :h, bar_width = 0.25,
-        label = "coexistence", color = :steelblue)
+        label = "coexistence", color = "#0072B2")
 end
 ladder_plot("A")
 ```
 
-![](03_stochastic_files/figure-commonmark/cell-18-output-1.svg)
+```@raw html
+<div id="fig-stoch-part-a-ladder">
+```
+
+![Horizontal grouped bar chart across Part A model steps showing probabilities of frog survival (teal), Bd loss (grey), and coexistence (blue).](03_stochastic_files/figure-commonmark/fig-stoch-part-a-ladder-output-1.svg)
+
+Figure 4: Part A summary ladder comparing frogs surviving, Bd lost, and
+host-pathogen coexistence fractions across stochastic load-model steps.
+
+```@raw html
+</div>
+```
 
 ## Part B. Recovery and reinfection in mesocosms
 
@@ -634,11 +684,11 @@ function env_panel(env)
     sims = reduce(hcat, [[infected(r.u[:, j]) for j in eachindex(obs)] for r in ctmc[env]])
     lo = [sort(sims[j, :])[50] for j in eachindex(obs)]
     hi = [sort(sims[j, :])[1950] for j in eachindex(obs)]
-    plot!(p, obs, lo; fillrange = hi, fillalpha = 0.25, color = :steelblue, linewidth = 0,
+    plot!(p, obs, lo; fillrange = hi, fillalpha = 0.25, color = "#0072B2", linewidth = 0,
         label = "chance: 95% of runs")
     plot!(p, weeks, [infected(u) for u in ode[env].u]; color = :black, label = "equations")
     for (n, i) in enumerate(k)
-        scatter!(p, obs, [infected(data.counts[:, j, i]) for j in eachindex(obs)]; color = :firebrick,
+        scatter!(p, obs, [infected(data.counts[:, j, i]) for j in eachindex(obs)]; color = "#D55E00",
             ms = 3, label = n == 1 ? "mesocosms" : "")
     end
     p
@@ -646,7 +696,20 @@ end
 plot(env_panel(:shaded), env_panel(:unshaded); layout = (1, 2), size = (860, 340))
 ```
 
-![](03_stochastic_files/figure-commonmark/cell-22-output-1.svg)
+```@raw html
+<div id="fig-stoch-refugia-mesocosms">
+```
+
+![Two side-by-side time-series plots showing higher infected frog counts in shaded refugia than in sunlight-heated refugia, with observed mesocosm points largely falling inside the 95% stochastic CTMC envelope.](03_stochastic_files/figure-commonmark/fig-stoch-refugia-mesocosms-output-1.svg)
+
+Figure 5: Infected frog counts over 15 weeks in shaded (left) and
+sunlight-heated (right) refugia comparing mesocosm observations
+(vermillion markers), deterministic ODE trajectories (black line), and
+95% CTMC envelopes (blue ribbon).
+
+```@raw html
+</div>
+```
 
 In a mesocosm of 20 frogs over 15 weeks, chance matters little to the
 outcomes of the ladder: the equations run through the middle of the
@@ -708,7 +771,18 @@ transmission (``\beta_{un} < \beta_{sh}``) is only 0.74.
 ladder_plot("B")
 ```
 
-![](03_stochastic_files/figure-commonmark/cell-25-output-1.svg)
+```@raw html
+<div id="fig-stoch-part-b-ladder">
+```
+
+![Horizontal grouped bar chart summarizing frogs surviving (teal), Bd lost (grey), and coexistence (blue) across Part B model steps.](03_stochastic_files/figure-commonmark/fig-stoch-part-b-ladder-output-1.svg)
+
+Figure 6: Part B summary ladder comparing host survival, Bd loss, and
+coexistence probabilities across shaded and heated-refugia models.
+
+```@raw html
+</div>
+```
 
 ## All steps
 
